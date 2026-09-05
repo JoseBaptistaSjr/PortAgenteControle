@@ -89,8 +89,8 @@ para o usuário. Não esconder erro importante.
 ## 7. Estilo
 
 * funções pequenas, nomes claros
-* código, tipos e comentários em **inglês**; mensagens ao usuário em
-  **português do Brasil**
+* código, tipos, nomes de arquivo e comentários em **inglês**; mensagens ao
+  usuário em **português do Brasil**
 * tipagem explícita nas fronteiras; sem `any`
 * tratamento explícito de erro
 
@@ -195,8 +195,8 @@ Não é burocracia: é a lista que impede a documentação de ficar para depois 
 
 ```text
 Alterei:
-- packages/domain/src/apuracao.ts
-- packages/domain/test/apuracao.test.ts
+- packages/domain/src/money.ts
+- packages/domain/test/money.test.ts
 
 O que foi feito:
 - ...
