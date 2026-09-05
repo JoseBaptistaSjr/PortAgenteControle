@@ -29,8 +29,10 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
 
 - **O dia sem lançamento não tem um significado só.** Se a obra ainda não foi
   aberta para apuração, ele quer dizer *"ninguém olhou"*. Se já foi, quer dizer
-  *"olhei e não houve nada"*. É a mesma ausência de dado significando coisas
-  opostas, e tratá-la como uma só produz falta onde não houve.
+  *"olhei e não houve nada"* — a não ser que o dia ainda não tenha chegado, e aí
+  volta a ser *"ninguém olhou"*, porque ninguém olha para amanhã. É a mesma
+  ausência de dado significando coisas opostas, e tratá-la como uma só produz
+  falta onde não houve.
 - **Atestado paga a diária, mas não gera gratificação.** Duas regras sobre o
   mesmo dia, apontando para lados diferentes.
 - **O valor da diária de um período não é o do cadastro de hoje.** Quem teve
