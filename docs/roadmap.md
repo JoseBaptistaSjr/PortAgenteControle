@@ -25,7 +25,7 @@ decisões foram tomadas e o que ainda não existe.
 
 ---
 
-## Fase 1 — O domínio, puro ← *estamos aqui*
+## Fase 1 — O domínio, puro
 
 `packages/domain`, sem banco, sem HTTP, sem arquivo. É o coração do projeto, e
 cabe em pouca coisa — o que faz este domínio interessante é a densidade das
@@ -48,7 +48,7 @@ que se contradizem. Nenhuma tela ainda.
 
 ---
 
-## Fase 2 — Persistência e API
+## Fase 2 — Persistência e API ← *estamos aqui*
 
 - schema Prisma e primeira migração
 - **seed determinístico** — três obras, ~20 funcionários fictícios, uma

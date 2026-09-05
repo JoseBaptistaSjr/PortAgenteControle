@@ -1,0 +1,158 @@
+import * as Words from './amount-in-words.js';
+import { DomainError } from './errors.js';
+import type { Cents } from './money.js';
+import * as Money from './money.js';
+import type { Period } from './period.js';
+import type { Site } from './site.js';
+import type { WageBase } from './wage-base.js';
+import type { WageBreakdown } from './wage.js';
+import type { WorkDate } from './work-date.js';
+import * as WorkDates from './work-date.js';
+import * as WorkedDays from './worked-days.js';
+import type { Worker } from './worker.js';
+
+/** One line of the receipt. Only the lines that apply are built. */
+export interface ReceiptLine {
+  readonly label: string;
+  readonly amount: Cents;
+}
+
+export interface Receipt {
+  readonly workerName: string;
+  readonly siteName: string;
+  readonly start: WorkDate;
+  readonly end: WorkDate;
+  /** Wages, bonus and allowance — each present only when it is not zero. */
+  readonly lines: readonly ReceiptLine[];
+  readonly gross: Cents;
+  /** Present only when there was an advance to take off. */
+  readonly advance?: Cents;
+  readonly total: Cents;
+  readonly totalInWords: string;
+  readonly statement: string;
+  readonly notice: string;
+}
+
+export interface ReceiptInput {
+  readonly worker: Worker;
+  readonly site: Site;
+  readonly period: Period;
+  readonly base: WageBase;
+  readonly breakdown: WageBreakdown;
+}
+
+/** What the receipt says about itself, so nobody mistakes it for payroll. */
+const NOTICE =
+  'Documento de conferência: apuração de diárias, sem encargos, tributos ou retenções. Não substitui folha de pagamento nem documento legal.';
+
+/**
+ * The wording of the receipt, assembled from the calculation.
+ *
+ * The written amount comes from the figure, never beside it: when the two are
+ * typed separately they eventually disagree, and it is the words that prevail
+ * on a signed document.
+ */
+export function receipt(input: ReceiptInput): Receipt {
+  const { worker, site, period, base, breakdown } = input;
+
+  if (period.status !== 'CLOSED') {
+    throw new DomainError(
+      'O recibo só sai de período fechado: enquanto a apuração está aberta o valor ainda pode mudar.',
+    );
+  }
+  if (worker.siteId !== site.id) {
+    throw new DomainError(
+      `${worker.name} não está lotado na obra ${site.name}.`,
+    );
+  }
+  if (period.siteId !== site.id) {
+    throw new DomainError(`O período apurado não é da obra ${site.name}.`);
+  }
+  if (Money.isNegative(breakdown.toReceive)) {
+    throw new DomainError(
+      `Não há recibo a assinar: o adiantamento de ${Money.format(breakdown.advance)} passa do total apurado no período, que ficou em ${Money.format(breakdown.gross)}.`,
+    );
+  }
+
+  const total = breakdown.toReceive;
+
+  return {
+    workerName: worker.name,
+    siteName: site.name,
+    start: period.start,
+    end: period.end,
+    lines: linesOf(base, breakdown),
+    gross: breakdown.gross,
+    ...(Money.isZero(breakdown.advance) ? {} : { advance: breakdown.advance }),
+    total,
+    totalInWords: Words.spellAmount(total),
+    statement: statementOf(site, period, total),
+    notice: NOTICE,
+  };
+}
+
+function linesOf(
+  base: WageBase,
+  breakdown: WageBreakdown,
+): readonly ReceiptLine[] {
+  const lines: ReceiptLine[] = [];
+
+  if (breakdown.paidHalfDays > 0) {
+    lines.push({
+      label: `Diárias (${WorkedDays.format(breakdown.paidHalfDays)} × ${Money.format(base.dailyWage)})`,
+      amount: breakdown.wages,
+    });
+  }
+  if (!Money.isZero(breakdown.bonus)) {
+    lines.push({
+      label: `Gratificação (${WorkedDays.format(breakdown.workedHalfDays)} × ${Money.format(base.bonusPerDay)})`,
+      amount: breakdown.bonus,
+    });
+  }
+  if (!Money.isZero(breakdown.allowance)) {
+    lines.push({ label: 'Auxílio', amount: breakdown.allowance });
+  }
+
+  return lines;
+}
+
+function statementOf(site: Site, period: Period, total: Cents): string {
+  return (
+    `Recebi de ${site.name} a importância de ${Money.format(total)} ` +
+    `(${Words.spellAmount(total)}), referente às diárias apuradas no período ` +
+    `de ${WorkDates.format(period.start)} a ${WorkDates.format(period.end)}, ` +
+    `pelo que firmo o presente recibo.`
+  );
+}
+
+/** The receipt as plain text. The PDF of phase 4 renders this same content. */
+export function render(subject: Receipt): string {
+  const lines = [
+    'RECIBO DE DIÁRIAS',
+    '',
+    `Obra: ${subject.siteName}`,
+    `Funcionário: ${subject.workerName}`,
+    `Período: ${WorkDates.format(subject.start)} a ${WorkDates.format(subject.end)}`,
+    '',
+  ];
+
+  for (const line of subject.lines) {
+    lines.push(`${line.label}: ${Money.format(line.amount)}`);
+  }
+
+  lines.push(`Total bruto: ${Money.format(subject.gross)}`);
+  if (subject.advance !== undefined) {
+    lines.push(`Adiantamento: -${Money.format(subject.advance)}`);
+  }
+  lines.push(
+    '',
+    subject.statement,
+    '',
+    `${subject.workerName}`,
+    'Assinatura: ______________________________',
+    '',
+    subject.notice,
+  );
+
+  return lines.join('\n');
+}

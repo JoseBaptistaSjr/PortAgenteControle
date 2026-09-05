@@ -8,6 +8,52 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Fase 1 — O domínio, puro
+
+**Data:** 2026-09-05
+
+As regras existem, rodam em segundos e não sabem o que é um banco. Nenhuma tela
+ainda, nenhum HTTP: é a fase que sustenta o argumento de que este domínio não é
+CRUD.
+
+**O que passou a existir:**
+
+- **Dinheiro em inteiro de centavos, com tipo marcado**, e a formatação escrita
+  à mão em vez de sair do `Intl.NumberFormat` — a saída do Intl depende dos
+  dados de locale do runtime, e recibo que lê diferente em outra máquina é a
+  falha que este projeto existe para evitar.
+- **Dia de trabalho sem hora e sem fuso**, guardado como texto ISO. Não existe
+  `Date` no domínio, e não existe relógio de sistema: o relógio é interface,
+  injetado, e quem sabe o fuso da obra é a borda.
+- **A apuração diária**, com o dia sem lançamento significando coisas opostas
+  conforme o período — e um terceiro caso que a operação exige e o texto não
+  citava: o dia que ainda não chegou continua pendente, porque ninguém olha
+  para amanhã.
+- **O cálculo**, com atestado pagando diária e não gerando gratificação. As
+  duas contagens chegam separadas da apuração porque é o único ponto onde as
+  duas regras incidem sobre o mesmo dia sem uma engolir a outra.
+- **O recibo**, com o valor por extenso derivado do número. Quando o extenso é
+  digitado ao lado da cifra, cedo ou tarde os dois discordam — e é o extenso
+  que prevalece. Derivar um do outro elimina a classe inteira de erro.
+
+**O que ficou decidido:**
+
+- **Meio centavo sobe** — [ADR 0002](docs/adr/0002-arredondamento.md), com as
+  três alternativas descartadas e o motivo de cada uma. A regra mora num lugar
+  só, na única função do domínio que divide dinheiro.
+- **Um dia rende uma diária ou meia, e nada mais**, resolvido por tipo e não
+  por validação: lançar 2,5 num dia só não é rejeitado, é impossível de
+  escrever.
+- **Código, tipos, arquivos e comentários em inglês**; mensagem ao usuário em
+  português.
+
+**Barreira ativa:** a fronteira do ADR 0001 deixou de ser combinada e passou a
+ser verificada — o lint proíbe o domínio de importar banco, HTTP, sistema de
+arquivos e relógio, inclusive por `import type`, que é por onde o banco entraria
+sem deixar rastro em tempo de execução.
+
+---
+
 ## Fase 0 — Fundação
 
 **Data:** 2026-09-05
