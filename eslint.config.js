@@ -1,13 +1,13 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-// A fronteira do ADR 0001 mora aqui.
+// The boundary from ADR 0001 lives here.
 //
-// O ADR diz que ela é "verificada, não combinada": convenção que depende de
-// alguém lembrar dura até a terceira semana. As regras abaixo são a
-// verificação — packages/domain não alcança banco, HTTP, sistema de arquivos,
-// ambiente nem relógio.
-const fronteiraDoDominio = {
+// The ADR calls it "verified, not agreed upon": a convention that relies on
+// remembering lasts about three weeks. The rules below are the verification —
+// packages/domain cannot reach a database, HTTP, the file system, the
+// environment or the clock.
+const domainBoundary = {
   files: ['packages/domain/**/*.ts'],
   rules: {
     '@typescript-eslint/no-restricted-imports': [
@@ -54,9 +54,9 @@ const fronteiraDoDominio = {
       },
     ],
 
-    // Relógio e sorteio são IO disfarçados de expressão: quem os chama devolve
-    // resposta diferente a cada execução, e aí o teste não consegue fixar
-    // "hoje". CLAUDE.md seção 6.
+    // A clock and a random draw are IO wearing the clothes of an expression:
+    // whoever calls them gets a different answer on every run, and then a test
+    // cannot pin what "today" is. CLAUDE.md section 6.
     'no-restricted-syntax': [
       'error',
       {
@@ -83,5 +83,5 @@ export default tseslint.config(
   { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**'] },
   js.configs.recommended,
   tseslint.configs.recommended,
-  fronteiraDoDominio,
+  domainBoundary,
 );
