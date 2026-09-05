@@ -97,10 +97,15 @@ API na mão.
 
 ## Fase 5 — Vitrine
 
-- CI: teste e lint em todo push
 - README com captura de tela e gravação curta, tiradas do seed
 - instância publicada, se houver hospedagem gratuita que preste
 - autenticação — **só aqui, e só se fizer sentido** (ADR próprio)
+
+> **CI saiu desta fase e já existe.** A seção 9 do `CLAUDE.md` manda esperar o
+> CI em todo PR e a seção 10 manda tirar dele todo número que muda: as duas
+> valem desde o primeiro PR, não a partir da última fase. Deixá-lo para o fim
+> era escrever um fluxo que não rodava. Hoje o workflow verifica a barreira da
+> política de dados; teste de domínio e lint entram nele conforme existirem.
 
 ---
 
