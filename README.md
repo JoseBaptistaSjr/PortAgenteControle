@@ -38,8 +38,11 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
 - **O valor da diária de um período não é o do cadastro de hoje.** Quem teve
   aumento não pode ver a quinzena passada mudar de valor. A base é congelada no
   ato de abrir o período, e o histórico fica imune a edição posterior.
-- **Meia diária existe.** `2,5 dias` é entrada válida, e dinheiro não fecha com
-  ponto flutuante.
+- **Meia diária existe**, e é por isso que o centavo nem sempre fecha. Um dia
+  rende uma diária ou meia; o total da quinzena, aí sim, chega a `9,5`. E
+  `2,5 × R$ 137,55` dá meio centavo, que precisa de uma regra escrita para
+  alguém poder assinar embaixo — [ADR 0002](docs/adr/0002-arredondamento.md).
+  Dinheiro não fecha com ponto flutuante.
 
 São regras que só aparecem quando alguém precisa fechar uma quinzena de
 verdade, e cada uma está registrada em [`docs/adr/`](docs/adr/) com o motivo —
