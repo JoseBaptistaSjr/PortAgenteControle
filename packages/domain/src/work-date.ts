@@ -95,6 +95,36 @@ export function format(date: WorkDate): string {
   return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
 }
 
+/** The day right after this one, rolling over month and year. */
+export function nextDay(date: WorkDate): WorkDate {
+  const { year, month, day } = partsOf(date);
+  if (day < daysInMonth(year, month)) return of(year, month, day + 1);
+  if (month < 12) return of(year, month + 1, 1);
+  return of(year + 1, 1, 1);
+}
+
+/**
+ * Every day from `start` to `end`, both included.
+ *
+ * The tally walks days, not entries: a day with nothing recorded still has to
+ * appear, because its absence is exactly what carries meaning.
+ */
+export function range(start: WorkDate, end: WorkDate): readonly WorkDate[] {
+  if (isAfter(start, end)) {
+    throw new DomainError(
+      `O primeiro dia (${format(start)}) é depois do último (${format(end)}).`,
+    );
+  }
+  const days: WorkDate[] = [];
+  let current = start;
+  while (isBefore(current, end)) {
+    days.push(current);
+    current = nextDay(current);
+  }
+  days.push(end);
+  return days;
+}
+
 export function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }

@@ -101,3 +101,62 @@ describe('the calendar itself', () => {
     expect(WorkDates.isLeapYear(2000)).toBe(true);
   });
 });
+
+describe('walking the calendar', () => {
+  it('moves to the next day', () => {
+    expect(WorkDates.nextDay(WorkDates.workDate('2026-08-30'))).toBe(
+      '2026-08-31',
+    );
+  });
+
+  it('rolls over the end of a month, a year and a leap February', () => {
+    expect(WorkDates.nextDay(WorkDates.workDate('2026-08-31'))).toBe(
+      '2026-09-01',
+    );
+    expect(WorkDates.nextDay(WorkDates.workDate('2026-12-31'))).toBe(
+      '2027-01-01',
+    );
+    expect(WorkDates.nextDay(WorkDates.workDate('2024-02-28'))).toBe(
+      '2024-02-29',
+    );
+    expect(WorkDates.nextDay(WorkDates.workDate('2026-02-28'))).toBe(
+      '2026-03-01',
+    );
+  });
+
+  it('lists every day of a range, both ends included', () => {
+    const days = WorkDates.range(
+      WorkDates.workDate('2026-08-30'),
+      WorkDates.workDate('2026-09-02'),
+    );
+    expect(days).toEqual([
+      '2026-08-30',
+      '2026-08-31',
+      '2026-09-01',
+      '2026-09-02',
+    ]);
+  });
+
+  it('lists a single day when both ends are the same', () => {
+    const only = WorkDates.workDate('2026-08-30');
+    expect(WorkDates.range(only, only)).toEqual(['2026-08-30']);
+  });
+
+  it('counts the days of a fortnight', () => {
+    expect(
+      WorkDates.range(
+        WorkDates.workDate('2026-08-01'),
+        WorkDates.workDate('2026-08-15'),
+      ),
+    ).toHaveLength(15);
+  });
+
+  it('refuses a range that ends before it begins', () => {
+    expect(() =>
+      WorkDates.range(
+        WorkDates.workDate('2026-08-30'),
+        WorkDates.workDate('2026-08-01'),
+      ),
+    ).toThrow(DomainError);
+  });
+});

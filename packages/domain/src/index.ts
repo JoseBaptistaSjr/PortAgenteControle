@@ -1,7 +1,31 @@
 export { DomainError } from './errors.js';
+
 export type { Clock } from './clock.js';
 export { fixedClock } from './clock.js';
+
 export type { Cents } from './money.js';
 export * as Money from './money.js';
+
 export type { WorkDate, WorkDateParts } from './work-date.js';
 export * as WorkDates from './work-date.js';
+
+export type { SiteId, WorkerId } from './ids.js';
+export { siteId, workerId } from './ids.js';
+
+export type { Site } from './site.js';
+export { site } from './site.js';
+
+export type { Worker } from './worker.js';
+export { worker } from './worker.js';
+
+export type { HalfDays, DayAmount } from './worked-days.js';
+export * as WorkedDays from './worked-days.js';
+
+export type { Period, PeriodStatus } from './period.js';
+export * as Periods from './period.js';
+
+export type { DailyEntry } from './entry.js';
+export * as Entries from './entry.js';
+
+export type { DayStatus, DayTally, PeriodTally } from './attendance.js';
+export * as Attendance from './attendance.js';
