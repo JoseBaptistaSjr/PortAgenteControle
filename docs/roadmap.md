@@ -18,7 +18,7 @@ Documentação e decisões, antes de qualquer linha de código.
 - [x] Fluxo de trabalho: git, "pronto" por PR, uma casa por fato
       (`CLAUDE.md` seções 9 a 11), `CHANGELOG.md` e
       [`retrabalhos.md`](retrabalhos.md)
-- [ ] `git init`, primeiro commit, repositório remoto
+- [x] `git init`, primeiro commit, repositório remoto
 
 **Pronto quando:** alguém que abre o repositório entende o que é, por que as
 decisões foram tomadas e o que ainda não existe.
