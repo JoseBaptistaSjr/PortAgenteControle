@@ -3,10 +3,11 @@
 Controle de presença e apuração de diárias para obras — apuração diária,
 cálculo de remuneração bruta e emissão de recibo.
 
-> **Estado: fase 0 de 5 — fundação.** Só documentação e decisões por enquanto.
-> O que já está decidido e o que falta estão em
-> [`docs/roadmap.md`](docs/roadmap.md). Este README descreve o alvo; as
-> instruções de execução passam a valer na fase 2.
+> **Estado: em construção.** As regras de negócio já existem e são testadas; a
+> API, o banco e a tela ainda não. Em que fase o projeto está, e o que falta,
+> vive nos checkboxes do [`docs/roadmap.md`](docs/roadmap.md) — este README
+> descreve o alvo, não o andamento. As instruções de execução passam a valer
+> quando a API existir.
 
 ---
 

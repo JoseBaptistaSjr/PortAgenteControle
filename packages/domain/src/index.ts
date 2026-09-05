@@ -35,3 +35,8 @@ export { wageBase } from './wage-base.js';
 
 export type { WageBreakdown } from './wage.js';
 export * as Wages from './wage.js';
+
+export * as Words from './amount-in-words.js';
+
+export type { Receipt, ReceiptLine, ReceiptInput } from './receipt.js';
+export * as Receipts from './receipt.js';

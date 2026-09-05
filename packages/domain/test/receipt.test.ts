@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import * as Attendance from '../src/attendance.js';
+import { fixedClock } from '../src/clock.js';
+import * as Entries from '../src/entry.js';
+import { DomainError } from '../src/errors.js';
+import { siteId, workerId } from '../src/ids.js';
+import * as Money from '../src/money.js';
+import * as Periods from '../src/period.js';
+import type { PeriodStatus } from '../src/period.js';
+import * as Receipts from '../src/receipt.js';
+import { site } from '../src/site.js';
+import * as WorkDates from '../src/work-date.js';
+import { wageBase } from '../src/wage-base.js';
+import * as Wages from '../src/wage.js';
+import { worker } from '../src/worker.js';
+
+const SITE_ID = siteId('obra-1');
+const WORKER_ID = workerId('func-1');
+
+const SITE = site(SITE_ID, 'Obra Rua Inventada');
+const WORKER = worker(WORKER_ID, 'Fulano de Tal', SITE_ID);
+
+const day = (text: string) => WorkDates.workDate(text);
+const clock = fixedClock(day('2026-08-20'));
+
+const fortnight = (status: PeriodStatus = 'CLOSED') =>
+  Periods.period(SITE_ID, day('2026-08-01'), day('2026-08-15'), status);
+
+const build = (options: {
+  readonly entries?: readonly Entries.DailyEntry[];
+  readonly bonusPerDay?: ReturnType<typeof Money.brl>;
+  readonly allowance?: ReturnType<typeof Money.brl>;
+  readonly advance?: ReturnType<typeof Money.brl>;
+  readonly status?: PeriodStatus;
+}) => {
+  const period = fortnight(options.status ?? 'CLOSED');
+  const base = wageBase(
+    Money.brl(137, 55),
+    options.bonusPerDay ?? Money.brl(0),
+    options.allowance ?? Money.brl(0),
+  );
+  const tally = Attendance.tallyPeriod(
+    period,
+    WORKER_ID,
+    options.entries ?? [],
+    clock,
+  );
+  const breakdown = Wages.calculate(
+    period,
+    base,
+    tally,
+    options.advance ?? Money.brl(0),
+  );
+  return Receipts.receipt({
+    worker: WORKER,
+    site: SITE,
+    period,
+    base,
+    breakdown,
+  });
+};
+
+const workedOn = (dates: readonly string[]) =>
+  dates.map((each) => Entries.worked(WORKER_ID, day(each)));
+
+describe('the written amount', () => {
+  it('comes from the figure, so the two cannot disagree', () => {
+    const receipt = build({ entries: workedOn(['2026-08-03', '2026-08-04']) });
+
+    expect(Money.format(receipt.total)).toBe('R$ 275,10');
+    expect(receipt.totalInWords).toBe(
+      'duzentos e setenta e cinco reais e dez centavos',
+    );
+  });
+
+  it('carries the rounded cent into the words as well', () => {
+    // 1,5 × R$ 137,55 = R$ 206,325, which ADR 0002 sends up to R$ 206,33.
+    const receipt = build({
+      entries: [
+        Entries.worked(WORKER_ID, day('2026-08-03')),
+        Entries.worked(WORKER_ID, day('2026-08-04'), 'HALF'),
+      ],
+    });
+
+    expect(Money.format(receipt.total)).toBe('R$ 206,33');
+    expect(receipt.totalInWords).toBe(
+      'duzentos e seis reais e trinta e três centavos',
+    );
+  });
+});
+
+describe('the optional clauses', () => {
+  it('leaves out the lines that do not apply', () => {
+    const receipt = build({ entries: workedOn(['2026-08-03']) });
+
+    expect(receipt.lines).toHaveLength(1);
+    expect(receipt.lines[0]?.label).toBe('Diárias (1 × R$ 137,55)');
+    expect(receipt.advance).toBeUndefined();
+  });
+
+  it('brings in each line only when there is something to say', () => {
+    const receipt = build({
+      entries: workedOn(['2026-08-03']),
+      bonusPerDay: Money.brl(10),
+      allowance: Money.brl(50),
+      advance: Money.brl(20),
+    });
+
+    expect(receipt.lines.map((line) => line.label)).toEqual([
+      'Diárias (1 × R$ 137,55)',
+      'Gratificação (1 × R$ 10,00)',
+      'Auxílio',
+    ]);
+    expect(receipt.advance).toBe(2000);
+  });
+
+  it('says nothing about wages when nothing was tallied', () => {
+    const receipt = build({});
+    expect(receipt.lines).toHaveLength(0);
+    expect(receipt.totalInWords).toBe('zero reais');
+  });
+});
+
+describe('what the receipt refuses to be', () => {
+  it('refuses to come out of a period still open', () => {
+    expect(() => build({ status: 'OPEN' })).toThrow(
+      'O recibo só sai de período fechado: enquanto a apuração está aberta o valor ainda pode mudar.',
+    );
+  });
+
+  it('refuses to be signed for a debt', () => {
+    expect(() =>
+      build({ entries: workedOn(['2026-08-03']), advance: Money.brl(200) }),
+    ).toThrow(/Não há recibo a assinar/);
+  });
+
+  it('refuses a worker from another site', () => {
+    const other = site(siteId('obra-2'), 'Outra Obra');
+    const period = fortnight();
+    const base = wageBase(Money.brl(137, 55));
+    const breakdown = Wages.calculate(
+      period,
+      base,
+      Attendance.tallyPeriod(period, WORKER_ID, [], clock),
+    );
+
+    expect(() =>
+      Receipts.receipt({
+        worker: WORKER,
+        site: other,
+        period,
+        base,
+        breakdown,
+      }),
+    ).toThrow(DomainError);
+  });
+});
+
+describe('the wording', () => {
+  it('says what it is and what it is not', () => {
+    const receipt = build({ entries: workedOn(['2026-08-03']) });
+
+    expect(receipt.statement).toBe(
+      'Recebi de Obra Rua Inventada a importância de R$ 137,55 ' +
+        '(cento e trinta e sete reais e cinquenta e cinco centavos), ' +
+        'referente às diárias apuradas no período de 01/08/2026 a 15/08/2026, ' +
+        'pelo que firmo o presente recibo.',
+    );
+    expect(receipt.notice).toMatch(/Não substitui folha de pagamento/);
+  });
+
+  it('renders as text with every part a signed receipt needs', () => {
+    const text = Receipts.render(
+      build({
+        entries: workedOn(['2026-08-03', '2026-08-04']),
+        advance: Money.brl(20),
+      }),
+    );
+
+    expect(text).toContain('RECIBO DE DIÁRIAS');
+    expect(text).toContain('Obra: Obra Rua Inventada');
+    expect(text).toContain('Funcionário: Fulano de Tal');
+    expect(text).toContain('Período: 01/08/2026 a 15/08/2026');
+    expect(text).toContain('Total bruto: R$ 275,10');
+    expect(text).toContain('Adiantamento: -R$ 20,00');
+    expect(text).toContain('duzentos e cinquenta e cinco reais e dez centavos');
+    expect(text).toContain('Assinatura: ');
+  });
+});
