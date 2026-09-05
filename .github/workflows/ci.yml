@@ -1,8 +1,8 @@
 # CI — roda em todo push na main e em todo PR.
 #
-# Hoje o repositório não tem código: o que existe para verificar é a barreira
-# da política de dados, e é ela que roda aqui. Teste de domínio e lint de
-# TypeScript entram neste mesmo workflow conforme forem existindo.
+# Dois jobs separados de propósito: a barreira da política de dados não depende
+# de node nem de instalação, então ela continua respondendo mesmo quando o
+# ecossistema JavaScript estiver quebrado.
 
 name: CI
 
@@ -32,3 +32,28 @@ jobs:
 
       - name: Teste do pre-commit
         run: .githooks/test-pre-commit.sh
+
+  dominio:
+    name: Domínio — tipos, lint e teste
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # A versão do node mora no .nvmrc e em lugar nenhum mais: aqui e na
+      # máquina de quem desenvolve é a mesma linha.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Lint e formatação
+        run: npm run lint
+
+      - name: Teste
+        run: npm test

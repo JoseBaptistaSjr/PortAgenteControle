@@ -8,7 +8,7 @@ que faria ele terminar pela metade.
 
 ---
 
-## Fase 0 — Fundação ← *estamos aqui*
+## Fase 0 — Fundação
 
 Documentação e decisões, antes de qualquer linha de código.
 
@@ -25,7 +25,7 @@ decisões foram tomadas e o que ainda não existe.
 
 ---
 
-## Fase 1 — O domínio, puro
+## Fase 1 — O domínio, puro ← *estamos aqui*
 
 `packages/domain`, sem banco, sem HTTP, sem arquivo. É o coração do projeto, e
 cabe em pouca coisa — o que faz este domínio interessante é a densidade das
