@@ -58,6 +58,6 @@ antes de existir código. Nenhum arquivo chegou a passar; o que passou foi a
 afirmação de que a barreira funcionava.
 **A correção** · [PR #1](https://github.com/JoseBaptistaSjr/PortAgenteControle/pull/1)
 — `set -f`, `IFS` só de quebra de linha e `-c core.quotepath=false`.
-**O que impede de voltar** · **Nada ainda.** A verificação foi manual. Enquanto
-não existir `.githooks/test-pre-commit.sh` afirmando os casos com espaço, com
-`%` e com acento, a porta continua encostada.
+**O que impede de voltar** · `.githooks/test-pre-commit.sh`, que afirma os três
+nomes que escaparam e falha contra o hook anterior à correção. Roda à mão até
+haver CI — enquanto isso, é barreira que depende de alguém executar.
