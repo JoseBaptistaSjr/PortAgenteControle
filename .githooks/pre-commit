@@ -11,9 +11,19 @@
 
 set -e
 
+# Nome de arquivo é dado, não código: a expansão abaixo não pode tratá-lo como
+# tal. Sem estas duas linhas, "notas de agosto.csv" vira três nomes — nenhum
+# deles o do arquivo — e "relatório 100%.csv" nunca chega ao case.
+set -f          # nome com * ou ? não vira glob
+IFS='
+'               # divide só em quebra de linha, nunca em espaço
+
 barrado=""
 
-adicionados=$(git diff --cached --name-only --diff-filter=ACM)
+# core.quotepath=false: no padrão, git escreve nome acentuado como
+# "apura\303\247\303\243o.csv" — entre aspas — e aí nenhum padrão do case
+# casa com a extensão. Num projeto em português, essa é a passagem mais larga.
+adicionados=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACM)
 
 for arquivo in $adicionados; do
     case "$arquivo" in
@@ -32,7 +42,7 @@ done
 
 if [ -n "$barrado" ]; then
     printf '\nCommit bloqueado — política de dados.\n\n'
-    printf "$barrado"
+    printf '%b' "$barrado"
     printf '\nEste repositório é público e não versiona arquivo de dados.\n'
     printf 'Dados de demonstração são gerados por código, em apps/api/seed/.\n'
     printf 'Ver docs/dados-ficticios.md.\n\n'
