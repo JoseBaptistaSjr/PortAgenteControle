@@ -19,7 +19,7 @@
 
 set -u
 
-aqui=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+aqui=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 hook=${1:-$aqui/pre-commit}
 
 if [ ! -x "$hook" ]; then
