@@ -1,0 +1,74 @@
+# Política de dados
+
+Este repositório é **público** e o domínio que ele modela lida com dados
+pessoais: nome, função, admissão, falta, atestado e quanto cada pessoa recebeu.
+
+Num sistema de verdade isso é dado sensível. Aqui não pode existir.
+
+---
+
+## A regra
+
+**Nenhum dado pessoal real entra neste repositório.** Nem nome de pessoa, nem de
+obra, nem de empresa, nem de cliente. Em lugar nenhum: nem em código, nem em
+teste, nem em documentação, nem em mensagem de commit, nem em captura de tela.
+
+A regra não tem exceção temporária. "Só para testar" é exatamente como o dado
+entra e fica.
+
+## A barreira, que não depende de lembrar
+
+Regra escrita protege quem já leu. O que protege de verdade é não haver lugar
+onde o dado real caiba.
+
+### 1. Não existe arquivo de dados versionado
+
+Nenhum `.json`, `.csv`, `.sql` ou `.xlsx` de conteúdo. **O seed é código** — um
+módulo em `apps/api/seed/` que gera obras, funcionários e lançamentos a partir
+de listas de nomes inventados e de uma semente fixa.
+
+Isso resolve o problema pela estrutura, não pela vigilância: não há arquivo de
+dados para alguém sobrescrever com o real, porque não há arquivo de dados.
+
+Efeito colateral bem-vindo: o seed é **determinístico**. O mesmo comando produz
+sempre o mesmo banco, então um teste pode afirmar que determinada pessoa tem
+9,5 diárias no período e continuar valendo amanhã.
+
+### 2. Os nomes fictícios são obviamente fictícios
+
+Nada de nome comum brasileiro que possa coincidir com alguém. As obras levam
+nome de rua inventada; as pessoas, nomes de uma lista propositalmente neutra.
+Se um nome parece real, ele está errado — mesmo que tenha sido inventado.
+
+### 3. O `pre-commit` bloqueia o que não deveria estar aqui
+
+Formato de planilha e de documento (`.xlsx`, `.ods`, `.odt`, `.pdf`), dump de
+banco (`.sql`, `.dump`), `.env`, e as pastas de dado e de saída que este
+repositório não versiona (`data/`, `output/`, `logs/`).
+
+Ativação, uma vez por clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+### 4. Captura de tela sai do seed
+
+Print e gravação de tela para o README vêm do banco semeado. Vale também para o
+recibo em PDF de exemplo.
+
+## O histórico também conta
+
+Dado apagado num commit posterior continua no histórico, e um repositório
+público é clonado inteiro. Não existe "removo depois".
+
+Por isso a barreira é no `pre-commit`, antes de o commit existir — e não numa
+revisão de PR, que é tarde.
+
+## Sobre o domínio ser realista
+
+As regras modeladas aqui são específicas: o dia sem lançamento que significa
+duas coisas conforme o período esteja aberto, o atestado que paga diária mas não
+gera gratificação, a base de remuneração que congela para o histórico não mudar.
+
+Regra pode ser realista. **Dado, não.**

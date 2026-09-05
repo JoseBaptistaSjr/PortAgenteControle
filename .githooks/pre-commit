@@ -1,0 +1,44 @@
+#!/bin/sh
+#
+# Barreira da política de dados — docs/dados-ficticios.md
+#
+# Este repositório é público e o domínio lida com dado pessoal. Dado apagado
+# num commit posterior continua no histórico, então a barreira é aqui, antes de
+# o commit existir.
+#
+# Ativação, uma vez por clone:
+#   git config core.hooksPath .githooks
+
+set -e
+
+barrado=""
+
+adicionados=$(git diff --cached --name-only --diff-filter=ACM)
+
+for arquivo in $adicionados; do
+    case "$arquivo" in
+        # Formato de dado e de documento: aqui não entra arquivo de conteúdo,
+        # porque o seed é código.
+        *.sql|*.dump|*.sqlite3|*.db|*.csv|*.xlsx|*.xls|*.ods|*.odt|*.pdf)
+            barrado="$barrado  $arquivo  (formato de dado ou documento)\n" ;;
+        # Segredo.
+        .env|.env.*|*.pem|*.key)
+            barrado="$barrado  $arquivo  (segredo)\n" ;;
+        # Pastas de dado e de saída: este repositório não versiona nenhuma.
+        data/*|output/*|backups/*|.backups/*|logs/*|logo/*)
+            barrado="$barrado  $arquivo  (pasta de dado ou de saída)\n" ;;
+    esac
+done
+
+if [ -n "$barrado" ]; then
+    printf '\nCommit bloqueado — política de dados.\n\n'
+    printf "$barrado"
+    printf '\nEste repositório é público e não versiona arquivo de dados.\n'
+    printf 'Dados de demonstração são gerados por código, em apps/api/seed/.\n'
+    printf 'Ver docs/dados-ficticios.md.\n\n'
+    printf 'Se este arquivo realmente deve entrar, remova-o do stage e\n'
+    printf 'ajuste o hook no mesmo commit, explicando por quê.\n\n'
+    exit 1
+fi
+
+exit 0

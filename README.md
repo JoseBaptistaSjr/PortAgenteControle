@@ -1,0 +1,102 @@
+# PortAgenteControle
+
+Controle de presença e apuração de diárias para obras — apuração diária,
+cálculo de remuneração bruta e emissão de recibo.
+
+> **Estado: fase 0 de 5 — fundação.** Só documentação e decisões por enquanto.
+> O que já está decidido e o que falta estão em
+> [`docs/roadmap.md`](docs/roadmap.md). Este README descreve o alvo; as
+> instruções de execução passam a valer na fase 2.
+
+---
+
+## O problema
+
+Uma empreiteira pequena mantém frentes de trabalho espalhadas pela cidade. Cada
+canteiro tem seu regime — uns batem ponto por semana, outros por dia. No fim da
+quinzena alguém precisa responder, por escrito e sem errar:
+
+- quem trabalhou quantos dias, em qual obra;
+- quanto cada um tem a receber;
+- e imprimir um recibo que a pessoa vai assinar.
+
+Na prática isso vive em planilha solta, papel e memória. O erro não aparece na
+hora: aparece no recibo, depois de assinado.
+
+## Por que o domínio é interessante
+
+Não é CRUD. As regras se contradizem de um jeito que só a operação real revela:
+
+- **O dia sem lançamento não tem um significado só.** Se a obra ainda não foi
+  aberta para apuração, ele quer dizer *"ninguém olhou"*. Se já foi, quer dizer
+  *"olhei e não houve nada"*. É a mesma ausência de dado significando coisas
+  opostas, e tratá-la como uma só produz falta onde não houve.
+- **Atestado paga a diária, mas não gera gratificação.** Duas regras sobre o
+  mesmo dia, apontando para lados diferentes.
+- **O valor da diária de um período não é o do cadastro de hoje.** Quem teve
+  aumento não pode ver a quinzena passada mudar de valor. A base é congelada no
+  ato de abrir o período, e o histórico fica imune a edição posterior.
+- **Meia diária existe.** `2,5 dias` é entrada válida, e dinheiro não fecha com
+  ponto flutuante.
+
+São regras que só aparecem quando alguém precisa fechar uma quinzena de
+verdade, e cada uma está registrada em [`docs/adr/`](docs/adr/) com o motivo —
+não só com a conclusão.
+
+## Arquitetura
+
+```text
+packages/domain/   as regras: apuração, cálculo, recibo
+                   puro — não importa banco, não importa HTTP
+apps/api/          Fastify + Prisma + PostgreSQL
+apps/web/          Vite + React + TypeScript
+```
+
+O domínio é um pacote à parte de propósito: o mesmo tipo de `Recibo` vale nos
+dois lados, a fórmula da remuneração roda em teste sem subir nada, e trocar
+banco ou tela não toca em regra. O motivo está no
+[ADR 0001](docs/adr/0001-stack-e-fronteiras.md).
+
+## Como rodar
+
+> A partir da fase 2. Hoje ainda não há código.
+
+```bash
+docker compose up
+```
+
+Sobe API, banco e web, **com o banco já semeado**. Não há passo manual, não é
+preciso criar usuário nem importar planilha: abre e o sistema está cheio, com
+uma quinzena fechada e outra em aberto.
+
+## Dados
+
+**Não existe dado real neste repositório, e não existe arquivo de dados
+versionado.** O conteúdo de demonstração é gerado por código, com nomes e obras
+fictícios, a partir de semente fixa — o mesmo comando produz sempre o mesmo
+banco. A regra e o porquê estão em
+[`docs/dados-ficticios.md`](docs/dados-ficticios.md).
+
+## Escopo
+
+**Dentro:** cadastro de obras e funcionários, apuração diária, fechamento de
+período, cálculo de remuneração bruta e recibo em PDF.
+
+**Fora, por decisão:** encargos, tributos, folha de pagamento oficial, rescisão
+e salário-família. O número que sai daqui é **insumo bruto para conferência
+humana**, não documento com valor legal — e o próprio recibo diz isso.
+
+Também fora: integração com contabilidade, app mobile, notificações e
+importação de planilha. A lista completa, com o motivo de cada corte, está no
+[roadmap](docs/roadmap.md).
+
+## Documentação
+
+| | |
+|---|---|
+| [`docs/roadmap.md`](docs/roadmap.md) | as cinco fases e o que fica fora |
+| [`docs/adr/`](docs/adr/) | decisões de arquitetura, com o motivo |
+| [`docs/dados-ficticios.md`](docs/dados-ficticios.md) | política de dados e geração do seed |
+| [`docs/retrabalhos.md`](docs/retrabalhos.md) | o que deu errado, como apareceu e o que impede de voltar |
+| [`CHANGELOG.md`](CHANGELOG.md) | o que foi entregue, por fase |
+| [`CLAUDE.md`](CLAUDE.md) | guia de desenvolvimento e fluxo de trabalho |

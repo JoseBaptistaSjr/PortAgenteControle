@@ -1,0 +1,39 @@
+# Dependências
+node_modules/
+.pnp.*
+
+# Build
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Testes
+coverage/
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# Ferramentas de IA
+.claude/
+
+# --- Política de dados (docs/dados-ficticios.md) ---
+# Este projeto não versiona arquivo de dados: o seed é código.
+# As linhas abaixo são rede de segurança, não permissão.
+data/
+output/
+*.sql
+*.dump
+*.sqlite3
+*.xlsx
+*.ods
+*.odt
+*.csv
