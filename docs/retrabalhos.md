@@ -45,4 +45,19 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
-*Nenhuma ainda. As primeiras começam na fase 1.*
+### A barreira da política de dados não via nome acentuado
+
+**Quando** · Fase 0, desde o commit inicial. O hook já estava ativo e o
+`CHANGELOG.md` já o declarava "barreira ativa".
+**A causa** · O hook tratava nome de arquivo como código: dividia o nome em
+espaços, e o git escreve nome acentuado entre aspas e escapado
+(`"apura\303\247\303\243o.csv"`), então nenhum padrão do `case` casava com a
+extensão. Num projeto em português, sobre apuração, essa não é a exceção rara.
+**Como apareceu** · Não apareceu em uso — apareceu numa leitura do repositório,
+antes de existir código. Nenhum arquivo chegou a passar; o que passou foi a
+afirmação de que a barreira funcionava.
+**A correção** · [PR #1](https://github.com/JoseBaptistaSjr/PortAgenteControle/pull/1)
+— `set -f`, `IFS` só de quebra de linha e `-c core.quotepath=false`.
+**O que impede de voltar** · **Nada ainda.** A verificação foi manual. Enquanto
+não existir `.githooks/test-pre-commit.sh` afirmando os casos com espaço, com
+`%` e com acento, a porta continua encostada.
