@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+
+# A documentação é quebrada à mão em 80 colunas, com a quebra escolhida frase a
+# frase. Prettier reflui tudo e o diff deixa de ser legível — o texto é o
+# produto aqui, não código formatado.
+*.md
