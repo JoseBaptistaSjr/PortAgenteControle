@@ -103,3 +103,51 @@ describe('rendering', () => {
     expect(Money.format(Money.brl(1)).charCodeAt(2)).toBe(32);
   });
 });
+
+describe('multiplying, where the cent may not close', () => {
+  it('rounds half a cent up, which is the case ADR 0002 exists for', () => {
+    // 2,5 × R$ 137,55 = 34.387,5 centavos.
+    expect(Money.scale(Money.brl(137, 55), 5, 2)).toBe(34388);
+    expect(Money.format(Money.scale(Money.brl(137, 55), 5, 2))).toBe(
+      'R$ 343,88',
+    );
+  });
+
+  it('leaves an exact result alone', () => {
+    expect(Money.scale(Money.brl(137, 55), 4, 2)).toBe(27510);
+    expect(Money.scale(Money.brl(137, 55), 2, 1)).toBe(27510);
+    expect(Money.scale(Money.brl(137, 55), 1, 1)).toBe(13755);
+  });
+
+  it('sends exactly half a cent to the larger value', () => {
+    expect(Money.scale(Money.cents(1), 1, 2)).toBe(1);
+    expect(Money.scale(Money.cents(3), 1, 2)).toBe(2);
+    expect(Money.scale(Money.cents(5), 1, 2)).toBe(3);
+  });
+
+  it('sends a negative half cent to the larger value too, not the heavier', () => {
+    // "Para cima" means toward the larger number: -34.387,5 becomes -34.387.
+    expect(Money.scale(Money.brl(-137, 55), 5, 2)).toBe(-34387);
+    expect(Money.scale(Money.cents(-1), 1, 2)).toBe(0);
+  });
+
+  it('multiplies by nothing and gets nothing', () => {
+    expect(Money.scale(Money.brl(137, 55), 0, 2)).toBe(0);
+  });
+
+  it('refuses a factor that is not a ratio of whole numbers', () => {
+    expect(() => Money.scale(Money.brl(137, 55), 2.5, 1)).toThrow(
+      /razão de inteiros/,
+    );
+    expect(() => Money.scale(Money.brl(137, 55), 5, 0)).toThrow(
+      /Divisor precisa ser positivo/,
+    );
+    expect(() => Money.scale(Money.brl(137, 55), 5, -2)).toThrow(DomainError);
+  });
+
+  it('refuses a product too large to close in an exact cent', () => {
+    expect(() =>
+      Money.scale(Money.cents(Number.MAX_SAFE_INTEGER), 3, 2),
+    ).toThrow(/passa da faixa/);
+  });
+});

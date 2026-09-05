@@ -72,6 +72,42 @@ export function compare(a: Cents, b: Cents): -1 | 0 | 1 {
 }
 
 /**
+ * Multiplies an amount by the fraction `numerator / denominator`, rounding half
+ * up — half a cent goes to the larger value, and for a negative amount "larger"
+ * still means closer to zero.
+ *
+ * This is the only place in the domain where money is divided, because the
+ * rounding rule has to exist in exactly one place: it decides the number a
+ * person signs for. See ADR 0002.
+ */
+export function scale(
+  value: Cents,
+  numerator: number,
+  denominator: number,
+): Cents {
+  if (!Number.isInteger(numerator) || !Number.isInteger(denominator)) {
+    throw new DomainError(
+      `Fator de multiplicação precisa ser razão de inteiros; recebido ${numerator}/${denominator}.`,
+    );
+  }
+  if (denominator <= 0) {
+    throw new DomainError(
+      `Divisor precisa ser positivo; recebido ${denominator}.`,
+    );
+  }
+
+  const product = value * numerator;
+  // Half up, kept in whole numbers: floor((2·product + denominator) / 2·denominator).
+  const doubled = 2 * product + denominator;
+  if (!Number.isSafeInteger(product) || !Number.isSafeInteger(doubled)) {
+    throw new DomainError(
+      `Multiplicação de ${format(value)} por ${numerator}/${denominator} passa da faixa que fecha em centavo exato.`,
+    );
+  }
+  return cents(Math.floor(doubled / (2 * denominator)));
+}
+
+/**
  * Renders the amount the way a receipt shows it: `R$ 1.234,56`.
  *
  * Written by hand instead of through `Intl.NumberFormat` on purpose. Intl

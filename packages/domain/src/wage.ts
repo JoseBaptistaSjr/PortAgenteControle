@@ -1,0 +1,81 @@
+import type { PeriodTally } from './attendance.js';
+import { DomainError } from './errors.js';
+import type { Cents } from './money.js';
+import { ZERO } from './money.js';
+import * as Money from './money.js';
+import type { Period } from './period.js';
+import type { WageBase } from './wage-base.js';
+import type { HalfDays } from './worked-days.js';
+import * as WorkedDays from './worked-days.js';
+
+/**
+ * The result of the calculation, opened line by line.
+ *
+ * Every line is shown because the receipt shows them: a total whose parts are
+ * not visible cannot be checked by hand, and checking by hand is what this
+ * number is for. It is gross input for a person to confirm, never a payroll
+ * document — see the README.
+ */
+export interface WageBreakdown {
+  /** Wages actually worked, in halves. */
+  readonly workedHalfDays: HalfDays;
+  /** Days covered by a sick note: paid, but earning no bonus. */
+  readonly sickNoteDays: number;
+  /** Everything the daily wage is paid for: worked plus sick notes. */
+  readonly paidHalfDays: HalfDays;
+
+  readonly wages: Cents;
+  readonly bonus: Cents;
+  readonly allowance: Cents;
+  /** Wages plus bonus plus allowance, before the advance comes off. */
+  readonly gross: Cents;
+  readonly advance: Cents;
+  /** What is left to hand over. Negative means the advance was larger. */
+  readonly toReceive: Cents;
+}
+
+/**
+ * Daily wage × days tallied, plus bonus and allowance, minus the advance.
+ *
+ * A sick note pays the daily wage and earns no bonus. The two totals stay
+ * apart all the way here because that is the only place both rules can be
+ * applied to the same day without one quietly swallowing the other.
+ */
+export function calculate(
+  period: Period,
+  base: WageBase,
+  tally: PeriodTally,
+  advance: Cents = ZERO,
+): WageBreakdown {
+  if (period.status === 'NOT_OPENED') {
+    throw new DomainError(
+      'O período ainda não foi aberto: não existe base de remuneração congelada para calcular.',
+    );
+  }
+  if (Money.isNegative(advance)) {
+    throw new DomainError(
+      `O adiantamento não pode ser negativo; recebido ${Money.format(advance)}.`,
+    );
+  }
+
+  const paidHalfDays = WorkedDays.add(
+    tally.workedHalfDays,
+    WorkedDays.halfDays(tally.sickNoteDays * 2),
+  );
+
+  const wages = Money.scale(base.dailyWage, paidHalfDays, 2);
+  const bonus = Money.scale(base.bonusPerDay, tally.workedHalfDays, 2);
+  const gross = Money.sum([wages, bonus, base.allowance]);
+
+  return {
+    workedHalfDays: tally.workedHalfDays,
+    sickNoteDays: tally.sickNoteDays,
+    paidHalfDays,
+    wages,
+    bonus,
+    allowance: base.allowance,
+    gross,
+    advance,
+    toReceive: Money.subtract(gross, advance),
+  };
+}
