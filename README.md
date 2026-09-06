@@ -3,11 +3,11 @@
 Controle de presença e apuração de diárias para obras — apuração diária,
 cálculo de remuneração bruta e emissão de recibo.
 
-> **Estado: em construção.** As regras de negócio já existem e são testadas; a
-> API, o banco e a tela ainda não. Em que fase o projeto está, e o que falta,
-> vive nos checkboxes do [`docs/roadmap.md`](docs/roadmap.md) — este README
-> descreve o alvo, não o andamento. As instruções de execução passam a valer
-> quando a API existir.
+> **Estado: a fatia vertical roda inteira** — domínio, banco, API, tela e o
+> recibo em PDF, com um `docker compose up`. Em que fase o projeto está, e o
+> que ainda falta, vive nos checkboxes do
+> [`docs/roadmap.md`](docs/roadmap.md) — este README descreve o alvo, não o
+> andamento.
 
 ![A apuração de uma quinzena: cada dia é uma célula, e os dias que ainda não chegaram aparecem hachurados](docs/imagens/apuracao.png)
 
