@@ -9,12 +9,18 @@ cálculo de remuneração bruta e emissão de recibo.
 > [`docs/roadmap.md`](docs/roadmap.md) — este README descreve o alvo, não o
 > andamento.
 
-![A apuração de uma quinzena: cada dia é uma célula, e os dias que ainda não chegaram aparecem hachurados](docs/imagens/apuracao.png)
+![A apuração de uma quinzena numa obra já conferida: cada dia é uma célula, o fim de semana e os dias que ainda não chegaram aparecem apagados, e a coluna de faltas separa as abonadas](docs/imagens/apuracao.png)
 
-> A quinzena em apuração. Os dias hachurados à direita ainda não chegaram —
-> ninguém olha para amanhã, e a tela não deixa lançá-los. `●` é presença, `◐` é
-> meia diária, `A` é atestado, `—` é falta, `⊘` é falta abonada e `·` é fim de
-> semana. Tudo o que se vê aí é gerado por código, com nomes inventados.
+> A quinzena em apuração, numa obra **já conferida**: por isso o dia útil sem
+> lançamento vale presença (`●`), e só a exceção foi escrita — falta (`—`),
+> falta abonada (`⊘`) e atestado (`A`). O fim de semana (`·`) não é falta, e os
+> dias hachurados à direita ainda não chegaram: ninguém olha para amanhã, e a
+> tela não deixa lançá-los.
+>
+> Repare na coluna de faltas: `1 (1 abonada)`. As duas contam como falta, e só
+> uma custa a gratificação da quinzena. A meia diária (`◐`) existe e não caiu
+> nesta quinzena. Tudo o que se vê aí é gerado por código, com nomes
+> inventados.
 
 ---
 
@@ -103,8 +109,8 @@ por pessoa.
 
 | | |
 |---|---|
-| ![Painel de obras](docs/imagens/obras.png) | ![Recibo](docs/imagens/recibo.png) |
-| O painel de obras, com a quinzena fechada e a aberta | O recibo, com o valor por extenso derivado do número |
+| ![Painel de obras: as três obras com o mesmo intervalo de datas, e a quinzena aberta conferida em uma só](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
+| O painel: **o mesmo intervalo nas três obras** — o fechamento é da empresa —, e a quinzena aberta conferida só numa delas | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
 
 Cada tela tem endereço próprio, então dá para mandar o link direto para a que
 interessa — `#/periodo/quinzena-2/obra/obra-1` abre a apuração acima. O endereço
