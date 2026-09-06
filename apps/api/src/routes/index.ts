@@ -239,7 +239,13 @@ export function registerRoutes(
 
   app.post<{
     Params: { periodId: string; siteId: string };
-    Body: { workerId?: string; day?: string; kind?: string; amount?: string };
+    Body: {
+      workerId?: string;
+      day?: string;
+      kind?: string;
+      amount?: string;
+      waived?: boolean;
+    };
   }>(
     '/periodos/:periodId/obras/:siteId/lancamentos',
     async (request, reply) => {
@@ -266,6 +272,13 @@ export function registerRoutes(
 
       const kind = kindOf(body.kind);
       const amount = kind === 'WORKED' ? amountOf(body.amount) : undefined;
+      // Só falta se abona. Marcar qualquer outra coisa como abonada seria
+      // guardar um estado que o domínio nunca vai ler.
+      if (body.waived === true && kind !== 'ABSENCE') {
+        throw new DomainError(
+          'Só se abona falta: atestado e dia trabalhado não zeram a gratificação, então não há o que abonar.',
+        );
+      }
 
       await repository.recordEntry({
         periodId: record.id,
@@ -273,6 +286,7 @@ export function registerRoutes(
         day,
         kind,
         amount,
+        waived: body.waived === true,
       });
 
       reply.code(201);

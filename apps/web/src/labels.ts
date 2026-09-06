@@ -25,6 +25,9 @@ export function statusLabel(status: DayStatus): string {
 /** A whole day shows filled, half a day shows hollow. */
 export function statusMark(day: DayTally): string {
   if (day.status === 'WORKED') return day.halfDays === 1 ? '◐' : '●';
+  // A falta abonada continua sendo falta, mas não pode parecer a mesma coisa:
+  // uma custa a gratificação da quinzena e a outra não.
+  if (day.status === 'ABSENT' && day.waived) return '⊘';
   return LABELS[day.status].short;
 }
 
@@ -44,6 +47,9 @@ export function statusDetail(day: DayTally, conferred: boolean): string {
 }
 
 export function statusTitle(day: DayTally): string {
+  if (day.status === 'ABSENT' && day.waived) {
+    return `${day.formatted} — Falta abonada (não zera a gratificação)`;
+  }
   const amount =
     day.status === 'WORKED' && day.halfDays === 1 ? ' (meia diária)' : '';
   return `${day.formatted} — ${statusLabel(day.status)}${amount}`;
@@ -63,11 +69,16 @@ export function statusTitle(day: DayTally): string {
  * must never be able to put a falta on a Saturday, which would cost the
  * bonus of the whole fortnight for a day nobody was due to work.
  */
-export type EntryChoice = 'FULL' | 'HALF' | 'SICK_NOTE' | 'ABSENCE' | 'NONE';
+export type EntryChoice =
+  'FULL' | 'HALF' | 'SICK_NOTE' | 'ABSENCE' | 'ABSENCE_WAIVED' | 'NONE';
 
 export function nextChoice(day: DayTally): EntryChoice {
   if (day.weekend) return day.status === 'WORKED' ? 'NONE' : 'FULL';
-  if (day.status === 'ABSENT') return 'SICK_NOTE';
+  // O abono vem logo depois da falta porque é dela que ele fala, e porque é
+  // esse o gesto de quem acabou de lançar um feriado.
+  if (day.status === 'ABSENT') {
+    return day.waived ? 'SICK_NOTE' : 'ABSENCE_WAIVED';
+  }
   if (day.status === 'SICK_NOTE') return 'HALF';
   if (day.status === 'WORKED' && day.halfDays === 1) return 'NONE';
   return 'ABSENCE';

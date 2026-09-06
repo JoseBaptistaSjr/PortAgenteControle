@@ -18,6 +18,7 @@ const DAYS = [
     status: 'ABSENT',
     halfDays: 0,
     weekend: false,
+    waived: false,
   },
   {
     day: '2026-08-17',
@@ -25,6 +26,7 @@ const DAYS = [
     status: 'WORKED',
     halfDays: 2,
     weekend: false,
+    waived: false,
   },
   {
     day: '2026-08-18',
@@ -32,6 +34,7 @@ const DAYS = [
     status: 'WORKED',
     halfDays: 1,
     weekend: false,
+    waived: false,
   },
   {
     day: '2026-08-19',
@@ -39,6 +42,7 @@ const DAYS = [
     status: 'SICK_NOTE',
     halfDays: 0,
     weekend: false,
+    waived: false,
   },
   {
     day: '2026-08-27',
@@ -46,6 +50,7 @@ const DAYS = [
     status: 'PENDING',
     halfDays: 0,
     weekend: false,
+    waived: false,
   },
 ];
 
@@ -92,6 +97,7 @@ const TALLY = {
         workedDays: '1,5',
         sickNoteDays: 1,
         absentDays: 1,
+        waivedDays: 0,
         pendingDays: 1,
         weekendDays: 0,
       },
@@ -245,14 +251,16 @@ describe('recording and checking, on the same screen', () => {
     });
   });
 
-  it('turns a falta into a sick note on the next click', async () => {
+  it('offers the abono right after the falta', async () => {
+    // O gesto de quem acabou de lançar um feriado: marcar a falta e, no
+    // clique seguinte, dizer que ela não custa a gratificação.
     await openBoard();
     screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta').click();
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
-    expect(posted[0]?.body).toMatchObject({ kind: 'SICK_NOTE' });
+    expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
   });
 
   it('undoes half a day instead of leaving it stuck', async () => {

@@ -15,6 +15,7 @@ const day = (
   formatted: '20/08/2026',
   halfDays: 0,
   weekend: false,
+  waived: false,
   ...overrides,
 });
 
@@ -49,7 +50,10 @@ describe('what a click means next', () => {
     // Only the exception is written down, so the cycle records one and the
     // last step deletes it instead of writing another.
     expect(nextChoice(day({ status: 'WORKED', halfDays: 2 }))).toBe('ABSENCE');
-    expect(nextChoice(day({ status: 'ABSENT' }))).toBe('SICK_NOTE');
+    expect(nextChoice(day({ status: 'ABSENT' }))).toBe('ABSENCE_WAIVED');
+    expect(nextChoice(day({ status: 'ABSENT', waived: true }))).toBe(
+      'SICK_NOTE',
+    );
     expect(nextChoice(day({ status: 'SICK_NOTE' }))).toBe('HALF');
     expect(nextChoice(day({ status: 'WORKED', halfDays: 1 }))).toBe('NONE');
   });
@@ -67,6 +71,23 @@ describe('what a click means next', () => {
     expect(
       nextChoice(day({ status: 'WORKED', halfDays: 2, ...saturday })),
     ).toBe('NONE');
+  });
+});
+
+describe('the abono, on the grid', () => {
+  it('does not look like a plain falta, because it does not cost the same', () => {
+    expect(statusMark(day({ status: 'ABSENT' }))).toBe('—');
+    expect(statusMark(day({ status: 'ABSENT', waived: true }))).toBe('⊘');
+  });
+
+  it('says in words what it spares', () => {
+    expect(statusTitle(day({ status: 'ABSENT', waived: true }))).toBe(
+      '20/08/2026 — Falta abonada (não zera a gratificação)',
+    );
+  });
+
+  it('is offered right after the falta, which is the gesture of a holiday', () => {
+    expect(nextChoice(day({ status: 'ABSENT' }))).toBe('ABSENCE_WAIVED');
   });
 });
 

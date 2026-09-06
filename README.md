@@ -13,8 +13,8 @@ cálculo de remuneração bruta e emissão de recibo.
 
 > A quinzena em apuração. Os dias hachurados à direita ainda não chegaram —
 > ninguém olha para amanhã, e a tela não deixa lançá-los. `●` é presença, `◐` é
-> meia diária, `A` é atestado, `—` é falta e `·` é fim de semana. Tudo o que se
-> vê aí é gerado por código, com nomes inventados.
+> meia diária, `A` é atestado, `—` é falta, `⊘` é falta abonada e `·` é fim de
+> semana. Tudo o que se vê aí é gerado por código, com nomes inventados.
 
 ---
 
@@ -46,6 +46,11 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
   [ADR 0005](docs/adr/0005-o-dia-vazio-e-presenca.md).
 - **Atestado paga a diária, mas não gera gratificação.** Duas regras sobre o
   mesmo dia, apontando para lados diferentes.
+- **Uma falta custa a gratificação da quinzena inteira — a não ser que seja
+  abonada.** Não trinta reais: quinze dias. E o abono faz uma coisa só, tira
+  esse efeito e nada mais: o dia continua sendo falta, continua sem pagar
+  diária e continua na contagem. Um escape que fizesse mais do que isso seria
+  a forma óbvia de errar — [ADR 0007](docs/adr/0007-o-abono.md).
 - **O valor da diária de um período não é o do cadastro de hoje.** Quem teve
   aumento não pode ver a quinzena passada mudar de valor. A base é congelada no
   ato de abrir o período, e o histórico fica imune a edição posterior.

@@ -305,6 +305,84 @@ describe('an absence and the bonus', () => {
   });
 });
 
+describe('the abono, and exactly how far it goes', () => {
+  const base = wageBase(Money.brl(137, 55), Money.brl(10));
+  const missedDay = '2026-08-03';
+
+  it('stops the absence from wiping the bonus, which is its whole job', () => {
+    const excused = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([Entries.absence(WORKER, day(missedDay), true)]),
+    );
+
+    expect(excused.bonusForfeited).toBe(false);
+    // Nove dias trabalhados: o dia abonado continua não sendo trabalhado.
+    expect(Money.format(excused.bonus)).toBe('R$ 90,00');
+  });
+
+  it('changes nothing else at all — the limit, asserted', () => {
+    // Abono que faz mais do que impedir a zeragem é a forma óbvia de errar
+    // aqui. Este teste existe para que essa forma falhe.
+    const excused = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([Entries.absence(WORKER, day(missedDay), true)]),
+    );
+    const notExcused = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([Entries.absence(WORKER, day(missedDay), false)]),
+    );
+
+    // O dia continua sem pagar diária: as duas contas de salário são iguais.
+    expect(Money.format(excused.wages)).toBe(Money.format(notExcused.wages));
+    expect(excused.workedHalfDays).toBe(notExcused.workedHalfDays);
+    expect(excused.paidHalfDays).toBe(notExcused.paidHalfDays);
+    expect(Money.format(excused.allowance)).toBe(
+      Money.format(notExcused.allowance),
+    );
+    expect(Money.format(excused.advance)).toBe(
+      Money.format(notExcused.advance),
+    );
+
+    // A única diferença é a gratificação.
+    expect(Money.isZero(notExcused.bonus)).toBe(true);
+    expect(Money.format(excused.bonus)).toBe('R$ 90,00');
+  });
+
+  it('does not cover an absence somebody did not excuse', () => {
+    // Duas faltas, uma abonada: a outra ainda zera. O abono é do dia, e o que
+    // ele impede é aquele dia zerar — não o período ficar imune.
+    const result = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([
+        Entries.absence(WORKER, day('2026-08-03'), true),
+        Entries.absence(WORKER, day('2026-08-04'), false),
+      ]),
+    );
+
+    expect(result.bonusForfeited).toBe(true);
+    expect(Money.isZero(result.bonus)).toBe(true);
+  });
+
+  it('leaves the fortnight paying its bonus when every absence is excused', () => {
+    const result = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([
+        Entries.absence(WORKER, day('2026-08-03'), true),
+        Entries.absence(WORKER, day('2026-08-04'), true),
+      ]),
+    );
+
+    expect(result.bonusForfeited).toBe(false);
+    // Oito dias trabalhados, e os dois abonados continuam fora da conta.
+    expect(Money.format(result.bonus)).toBe('R$ 80,00');
+  });
+});
+
 describe('what the calculation refuses', () => {
   it('refuses a site nobody checked, because no base was frozen', () => {
     expect(() =>

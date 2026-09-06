@@ -315,14 +315,16 @@ divergências serem **decididas**, não descobertas depois num recibo.
 > [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md) inverteu o padrão, tornou a
 > falta um lançamento e trouxe a conferência como ato próprio.
 
-### 11.1 Não existe abono — e agora ele faz falta
+### 11.1 O abono — resolvido
 
 O negócio permite marcar uma falta como **abonada**, e o único efeito disso é
-impedir que ela zere a gratificação.
+impedir que ela zere a gratificação. Existe: uma marca no lançamento de falta,
+com esse efeito e nenhum outro —
+[ADR 0007](adr/0007-o-abono.md).
 
-Enquanto o abono não existir, uma falta única custa a gratificação da quinzena
-inteira **sem exceção possível** — mais duro do que a empresa pratica. O ADR
-0004 está aplicado pela metade sem isto, e é o próximo trabalho da fila.
+O limite é afirmado por teste, e não só escrito: uma falta abonada e uma não
+abonada produzem salário, dias pagos, auxílio e adiantamento idênticos, e a
+única diferença está na gratificação.
 
 ### 11.2 A gratificação é por pessoa, não valor único
 
@@ -372,9 +374,9 @@ na observação do período.
 As fases 1 a 5 do [roadmap](roadmap.md) estão fechadas: entidades, apuração,
 base congelada, fórmula, recibo, API, tela e vitrine.
 
-O que falta é sobretudo decisão — as divergências da seção 11. A 11.1, o abono,
-é a única que tem código pendente por consequência direta de uma decisão já
-tomada.
+O que falta é sobretudo decisão — as divergências da seção 11. A 11.1 e a 11.5
+foram resolvidas; a 11.4, o meio dia, é a única que sobrou com código pendente
+por consequência direta de uma decisão já tomada.
 
 A 11.5 foi resolvida pelo [ADR 0006](adr/0006-periodo-da-empresa.md): o
 fechamento passou a ser da empresa e a conferência ganhou casa própria. Sobrou

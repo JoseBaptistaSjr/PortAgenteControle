@@ -196,6 +196,52 @@ describe('the absence, which is recorded and never inferred', () => {
   });
 });
 
+describe('the abono, on the grid', () => {
+  it('is a mark on the absence, not a status of its own', () => {
+    // Uma falta abonada continua sendo falta, e continua parecendo uma. O que
+    // muda não é o dia — é o que ele custa, três módulos adiante.
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [Entries.absence(WORKER, day('2026-08-05'), true)],
+      clockOn('2026-08-20'),
+    );
+
+    expect(statusOn(tally, '2026-08-05')).toBe('ABSENT');
+    expect(tally.absentDays).toBe(1);
+    expect(tally.waivedDays).toBe(1);
+    // E continua sem render diária nenhuma.
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('9');
+  });
+
+  it('counts the excused apart from the rest', () => {
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [
+        Entries.absence(WORKER, day('2026-08-05'), true),
+        Entries.absence(WORKER, day('2026-08-06'), false),
+      ],
+      clockOn('2026-08-20'),
+    );
+
+    expect(tally.absentDays).toBe(2);
+    expect(tally.waivedDays).toBe(1);
+  });
+
+  it('marks nothing else as excused', () => {
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [Entries.sickNote(WORKER, day('2026-08-03'))],
+      clockOn('2026-08-20'),
+    );
+
+    expect(tally.waivedDays).toBe(0);
+    expect(tally.days.every((each) => !each.waived)).toBe(true);
+  });
+});
+
 describe('what was recorded', () => {
   it('counts half a day as half, and the rest of the fortnight as whole', () => {
     const tally = Attendance.tallyPeriod(

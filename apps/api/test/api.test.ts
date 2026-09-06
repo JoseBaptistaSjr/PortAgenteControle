@@ -227,6 +227,95 @@ withDatabase('the API over a seeded database', () => {
       });
   });
 
+  it('abona uma falta, e o abono não muda mais nada', async () => {
+    const dayOff = '2026-08-24';
+    const grid = async (): Promise<{
+      status: string | undefined;
+      waived: boolean | undefined;
+      absent: number;
+      waivedDays: number;
+    }> => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
+      });
+      const body = response.json() as {
+        workers: ReadonlyArray<{
+          id: string;
+          tally: {
+            absentDays: number;
+            waivedDays: number;
+            days: ReadonlyArray<{
+              day: string;
+              status: string;
+              waived: boolean;
+            }>;
+          };
+        }>;
+      };
+      const worker = body.workers[0];
+      const cell = worker?.tally.days.find((each) => each.day === dayOff);
+      return {
+        status: cell?.status,
+        waived: cell?.waived,
+        absent: worker?.tally.absentDays ?? -1,
+        waivedDays: worker?.tally.waivedDays ?? -1,
+      };
+    };
+
+    const worker = (
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
+        })
+      ).json() as { workers: ReadonlyArray<{ id: string }> }
+    ).workers[0]?.id;
+
+    // O seed já traz faltas abonadas, então o que se mede é a diferença.
+    const before = await grid();
+    expect(before.status).not.toBe('ABSENT');
+
+    const recorded = await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/lancamentos`,
+      payload: { workerId: worker, day: dayOff, kind: 'ABSENCE', waived: true },
+    });
+    expect(recorded.statusCode).toBe(201);
+
+    const after = await grid();
+    // Continua sendo falta, e continua contando como falta.
+    expect(after.status).toBe('ABSENT');
+    expect(after.waived).toBe(true);
+    expect(after.absent).toBe(before.absent + 1);
+    expect(after.waivedDays).toBe(before.waivedDays + 1);
+
+    await app.inject({
+      method: 'DELETE',
+      url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/lancamentos/${worker ?? ''}/${dayOff}`,
+    });
+  });
+
+  it('recusa abonar o que não é falta', async () => {
+    // Atestado e dia trabalhado não zeram a gratificação, então não há o que
+    // abonar — guardar a marca seria guardar um estado que ninguém lê.
+    const response = await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
+      payload: {
+        workerId: WORKER,
+        day: PENDING_DAY,
+        kind: 'SICK_NOTE',
+        waived: true,
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /Só se abona falta/,
+    );
+  });
+
   it('calculates the closed fortnight, cents and all', async () => {
     const response = await app.inject({
       method: 'GET',

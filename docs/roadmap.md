@@ -156,22 +156,23 @@ compensa atacá-los — o **porquê** de cada um mora lá, e não se repete aqui
       gratificação do sistema. O domínio passou a saber o que é fim de semana:
       [ADR 0004](adr/0004-a-falta-zera-a-gratificacao.md).
 
-- [ ] **o abono** — divergência 11.1, e a mais urgente das que sobraram. No
-      negócio uma falta pode ser abonada, e o único efeito disso é impedir que
-      ela zere a gratificação. Sem esse escape, uma falta única custa a
-      quinzena inteira **sem exceção possível**, o que é mais duro do que a
-      empresa pratica: o ADR 0004 está aplicado pela metade enquanto isto não
-      existir.
-      **Pronto quando:** um lançamento pode ser marcado como abonado; o abono
-      não transforma o dia em trabalhado, não acrescenta diária e não muda
-      nenhum outro valor — só impede a zeragem; e um teste afirma exatamente
-      esse limite, porque abono que faz mais do que isso é a forma óbvia de
-      errar aqui.
+- [x] **o abono** — divergência 11.1. Uma falta pode ser marcada como abonada
+      e deixa de zerar a gratificação, e **não faz mais nada** — o limite está
+      afirmado por teste, não só escrito. O ADR 0004 deixou de estar aplicado
+      pela metade — [ADR 0007](adr/0007-o-abono.md).
 
-- [ ] **meio dia como status** — divergência 11.4. Hoje é `WORKED` com meia
-      diária e não zera a gratificação; no negócio zera, como a falta.
-      **Depende do abono:** endurecer a regra antes de existir escape deixa o
-      sistema mais severo que a empresa em dois pontos em vez de um.
+- [ ] **abonar a coluna inteira de uma vez** — sobrou do abono. Feriado vale
+      para todo mundo no mesmo dia, e hoje a marca é lançada pessoa por
+      pessoa. O modelo não precisa mudar: é gesto de tela em cima da marca que
+      já existe.
+      **Pronto quando:** der para abonar o dia de uma obra inteira num gesto,
+      e desfazer do mesmo jeito.
+
+- [ ] **meio dia como status** — divergência 11.4, e agora a única da seção 11
+      com código pendente. Hoje é `WORKED` com meia diária e não zera a
+      gratificação; no negócio zera, como a falta. **O abono já existe**, então
+      a dependência que segurava este item saiu do caminho — e a marca está no
+      lugar certo para o meio dia também poder ser abonado.
 
 - [ ] **a gratificação é valor único ou campo por pessoa?** — divergência 11.2.
       O código tem `bonusPerDay` congelado por pessoa; o negócio tem 30,00 por

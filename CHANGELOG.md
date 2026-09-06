@@ -21,6 +21,39 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A falta pode ser abonada
+
+**Data:** 2026-09-06
+
+Uma falta zera a gratificação da quinzena inteira, e até agora **sem exceção
+possível** — mais duro do que a empresa que o sistema modela. No negócio a falta
+pode ser abonada, e o uso principal é **feriado**: um dia em que ninguém
+trabalhou, todo mundo consta ausente, e nada disso deveria custar nada.
+
+**O efeito é um só, e o limite está afirmado por teste.** Uma falta abonada não
+zera a gratificação — e não faz mais nada. Não vira dia trabalhado, não
+acrescenta diária, não mexe em auxílio, adiantamento nem contagem de dias
+pagos. Continua sendo falta, aparecendo como falta e contando na coluna de
+faltas. O teste compara uma falta abonada com uma não abonada e exige que todo
+o resto seja idêntico, porque abono que faz mais do que isso é a forma óbvia de
+errar aqui.
+
+**Na tela**, o abono vem logo depois da falta no ciclo do clique — é o gesto de
+quem acabou de lançar um feriado —, tem marca própria (`⊘` contra `—`) e a
+coluna de faltas passa a dizer quantas são abonadas.
+
+**A barreira que nasceu junto é o que vale mais.** A primeira versão passava em
+todos os testes e produzia **zero** pessoas que mantivessem a gratificação por
+causa do abono: a regra existia e o efeito dela não aparecia em tela nenhuma.
+Um teste do seed passou a exigir que a demonstração contenha os três desfechos —
+quem perdeu, quem manteve sem nada a abonar, e quem manteve só por causa do
+abono. Regra que a vitrine não mostra é regra que ninguém acredita que existe.
+
+Razão, o limite e as alternativas descartadas no
+[ADR 0007](docs/adr/0007-o-abono.md).
+
+---
+
 ## O fechamento passou a ser da empresa
 
 **Data:** 2026-09-06

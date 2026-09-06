@@ -33,6 +33,15 @@ export type DailyEntry =
       readonly kind: 'ABSENCE';
       readonly workerId: WorkerId;
       readonly date: WorkDate;
+      /**
+       * Whether the absence was excused — typically a holiday.
+       *
+       * It does exactly one thing: stop this day from wiping the bonus of the
+       * period. It does **not** make the day worked, does not add a daily
+       * wage and does not change any other figure. An abono that did more
+       * than this would be the obvious way to get it wrong.
+       */
+      readonly waived: boolean;
     };
 
 export function worked(
@@ -54,6 +63,10 @@ export function sickNote(workerId: WorkerId, date: WorkDate): DailyEntry {
  * entry would make every day nobody got around to look at into an absence,
  * and an absence costs the bonus of the whole period — see ADR 0005.
  */
-export function absence(workerId: WorkerId, date: WorkDate): DailyEntry {
-  return { kind: 'ABSENCE', workerId, date };
+export function absence(
+  workerId: WorkerId,
+  date: WorkDate,
+  waived = false,
+): DailyEntry {
+  return { kind: 'ABSENCE', workerId, date, waived };
 }

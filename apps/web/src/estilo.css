@@ -241,3 +241,10 @@ tbody th {
 .selo-a-conferir {
   background: color-mix(in srgb, var(--pendente) 22%, transparent);
 }
+
+/* A falta abonada continua sendo falta, e continua na coluna de faltas — o
+   que muda é que ela não custa a gratificação, e a contagem diz isso. */
+.abonadas {
+  color: var(--pendente);
+  font-size: 0.85em;
+}
