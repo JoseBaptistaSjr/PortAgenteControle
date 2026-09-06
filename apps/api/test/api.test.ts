@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { PDFDocument } from 'pdf-lib';
 import { fixedClock, WorkDates } from '@portagentecontrole/domain';
 import { createClient } from '../src/db/client.js';
 import { Repository } from '../src/repository.js';
@@ -192,6 +193,42 @@ withDatabase('the API over a seeded database', () => {
     expect(body.text).toContain('Não substitui folha de pagamento');
   });
 
+  it('hands over one PDF per site, with a page per person', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${CLOSED_PERIOD}/recibos.pdf`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toBe('application/pdf');
+    expect(response.headers['content-disposition']).toContain('inline');
+    expect(response.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+
+    // Uma folha por pessoa da obra, que é como o maço é assinado.
+    const workers = (
+      await app.inject({
+        method: 'GET',
+        url: `/periodos/${CLOSED_PERIOD}/apuracao`,
+      })
+    ).json() as { workers: readonly unknown[] };
+    const document = await PDFDocument.load(response.rawPayload);
+    expect(document.getPageCount()).toBe(workers.workers.length);
+  });
+
+  it('hands over a single receipt as its own file', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${CLOSED_PERIOD}/funcionarios/${WORKER}/recibo.pdf`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-disposition']).toContain(
+      `recibo-${WORKER}.pdf`,
+    );
+    const document = await PDFDocument.load(response.rawPayload);
+    expect(document.getPageCount()).toBe(1);
+  });
+
   describe('what it refuses, in Portuguese and without a stack trace', () => {
     it('refuses a receipt from a period still open', async () => {
       const response = await app.inject({
@@ -236,6 +273,17 @@ withDatabase('the API over a seeded database', () => {
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
         /quinzena já apurada/,
+      );
+    });
+
+    it('refuses a PDF from a period still open', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/recibos.pdf`,
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /só sai de período fechado/,
       );
     });
 

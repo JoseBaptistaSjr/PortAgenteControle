@@ -79,7 +79,7 @@ API na mão.
 
 ---
 
-## Fase 4 — O recibo ← *estamos aqui*
+## Fase 4 — O recibo
 
 - geração do PDF
 - valor por extenso em português — módulo pequeno, muito teste
@@ -95,7 +95,7 @@ API na mão.
 
 ---
 
-## Fase 5 — Vitrine
+## Fase 5 — Vitrine ← *estamos aqui*
 
 - README com captura de tela e gravação curta, tiradas do seed
 - instância publicada, se houver hospedagem gratuita que preste

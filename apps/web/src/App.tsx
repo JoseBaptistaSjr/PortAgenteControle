@@ -8,7 +8,11 @@ import type { ReceiptView, SiteSummary } from './types.js';
 type Screen =
   | { readonly name: 'sites' }
   | { readonly name: 'period'; readonly periodId: string }
-  | { readonly name: 'receipt'; readonly receipt: ReceiptView };
+  | {
+      readonly name: 'receipt';
+      readonly receipt: ReceiptView;
+      readonly pdfUrl: string;
+    };
 
 export function App(): React.JSX.Element {
   const [sites, setSites] = useState<readonly SiteSummary[] | undefined>();
@@ -33,6 +37,7 @@ export function App(): React.JSX.Element {
         setScreen({
           name: 'receipt',
           receipt: await api.receipt(periodId, workerId),
+          pdfUrl: api.receiptPdfUrl(periodId, workerId),
         });
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause));
@@ -77,7 +82,9 @@ export function App(): React.JSX.Element {
         />
       )}
 
-      {screen.name === 'receipt' && <ReceiptSheet receipt={screen.receipt} />}
+      {screen.name === 'receipt' && (
+        <ReceiptSheet receipt={screen.receipt} pdfUrl={screen.pdfUrl} />
+      )}
     </main>
   );
 }

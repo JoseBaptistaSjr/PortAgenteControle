@@ -175,7 +175,15 @@ export function PeriodBoard({
       {!open && (
         <p className="ajuda">
           Período fechado: os valores estão congelados e o recibo pode ser
-          emitido. Clique no valor a receber.
+          emitido. Clique no valor a receber, ou baixe{' '}
+          <a
+            href={api.receiptsPdfUrl(periodId)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            o maço de recibos da obra em PDF
+          </a>
+          .
         </p>
       )}
     </section>

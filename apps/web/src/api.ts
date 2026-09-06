@@ -68,6 +68,13 @@ export const api = {
     });
   },
 
+  /** Endereço, não requisição: o PDF é aberto pelo navegador, que sabe
+   * exibi-lo melhor do que qualquer coisa que a tela fizesse com os bytes. */
+  receiptsPdfUrl: (periodId: string) => `/api/periodos/${periodId}/recibos.pdf`,
+
+  receiptPdfUrl: (periodId: string, workerId: string) =>
+    `/api/periodos/${periodId}/funcionarios/${workerId}/recibo.pdf`,
+
   close: (periodId: string) =>
     request<{ id: string; status: string }>(
       `/periodos/${periodId}/fechamento`,

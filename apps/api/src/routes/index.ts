@@ -1,5 +1,6 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
+import type { Receipt } from '@portagentecontrole/domain';
 import {
   Attendance,
   DomainError,
@@ -9,6 +10,7 @@ import {
 } from '@portagentecontrole/domain';
 import type { Repository } from '../repository.js';
 import * as present from '../presenter.js';
+import { receiptsPdf } from '../pdf/receipt-pdf.js';
 
 /**
  * The vertical slice, over HTTP: list sites, tally a period, record a day,
@@ -103,28 +105,34 @@ export function registerRoutes(
     },
   );
 
-  app.get<{ Params: { periodId: string; workerId: string } }>(
-    '/periodos/:periodId/funcionarios/:workerId/recibo',
-    async (request) => {
-      const record = await repository.period(request.params.periodId);
-      const inputs = await repository.tallyInputs(record);
-      const input = inputs.find(
-        (each) => each.worker.id === request.params.workerId,
+  /** O recibo de uma pessoa, ou de todas: a montagem é a mesma, e uma cópia a
+   * mais seria uma chance a mais de as duas divergirem. */
+  const receiptsOf = async (
+    periodId: string,
+    workerId?: string,
+  ): Promise<readonly Receipt[]> => {
+    const record = await repository.period(periodId);
+    const inputs = await repository.tallyInputs(record);
+    const chosen =
+      workerId === undefined
+        ? inputs
+        : inputs.filter((each) => each.worker.id === workerId);
+
+    if (chosen.length === 0) {
+      throw new DomainError(
+        `Funcionário ${workerId ?? ''} não trabalha na obra deste período.`,
       );
-      if (input === undefined) {
-        throw new DomainError(
-          `Funcionário ${request.params.workerId} não trabalha na obra deste período.`,
-        );
-      }
+    }
 
-      const sites = await repository.sites();
-      const site = sites.find((each) => each.id === record.period.siteId);
-      /* c8 ignore next 3 -- o período veio do banco com a obra junto */
-      if (site === undefined) {
-        throw new DomainError('Obra do período não encontrada.');
-      }
+    const sites = await repository.sites();
+    const site = sites.find((each) => each.id === record.period.siteId);
+    /* c8 ignore next 3 -- o período veio do banco com a obra junto */
+    if (site === undefined) {
+      throw new DomainError('Obra do período não encontrada.');
+    }
 
-      const receipt = Receipts.receipt({
+    return chosen.map((input) =>
+      Receipts.receipt({
         worker: input.worker,
         site,
         period: record.period,
@@ -140,9 +148,44 @@ export function registerRoutes(
           ),
           input.advance,
         ),
-      });
+      }),
+    );
+  };
 
+  app.get<{ Params: { periodId: string; workerId: string } }>(
+    '/periodos/:periodId/funcionarios/:workerId/recibo',
+    async (request) => {
+      const [receipt] = await receiptsOf(
+        request.params.periodId,
+        request.params.workerId,
+      );
+      /* c8 ignore next -- receiptsOf recusa lista vazia antes de chegar aqui */
+      if (receipt === undefined)
+        throw new DomainError('Recibo não encontrado.');
       return { ...present.receipt(receipt), text: Receipts.render(receipt) };
+    },
+  );
+
+  /**
+   * Um PDF por obra, com os recibos em sequência — é assim que eles são
+   * impressos e assinados, um maço por obra, não um arquivo por pessoa.
+   */
+  app.get<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/recibos.pdf',
+    async (request, reply) => {
+      const receipts = await receiptsOf(request.params.periodId);
+      return sendPdf(reply, `recibos-${request.params.periodId}.pdf`, receipts);
+    },
+  );
+
+  app.get<{ Params: { periodId: string; workerId: string } }>(
+    '/periodos/:periodId/funcionarios/:workerId/recibo.pdf',
+    async (request, reply) => {
+      const receipts = await receiptsOf(
+        request.params.periodId,
+        request.params.workerId,
+      );
+      return sendPdf(reply, `recibo-${request.params.workerId}.pdf`, receipts);
     },
   );
 
@@ -232,4 +275,17 @@ async function periodCovers(
     !WorkDates.isBefore(day, record.period.start) &&
     !WorkDates.isAfter(day, record.period.end)
   );
+}
+
+/** `inline` e não `attachment`: quem confere quer ver antes de salvar. */
+async function sendPdf(
+  reply: FastifyReply,
+  filename: string,
+  receipts: readonly Receipt[],
+): Promise<Buffer> {
+  const bytes = await receiptsPdf(receipts);
+  void reply
+    .type('application/pdf')
+    .header('Content-Disposition', `inline; filename="${filename}"`);
+  return Buffer.from(bytes);
 }
