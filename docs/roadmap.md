@@ -27,6 +27,9 @@ decisões foram tomadas e o que ainda não existe.
 
 ## Fase 1 — O domínio, puro
 
+Especificação completa em [`dominio.md`](dominio.md) — as regras estão lá, esta
+fase as traduz em código.
+
 `packages/domain`, sem banco, sem HTTP, sem arquivo. É o coração do projeto, e
 cabe em pouca coisa — o que faz este domínio interessante é a densidade das
 regras, não o tamanho.

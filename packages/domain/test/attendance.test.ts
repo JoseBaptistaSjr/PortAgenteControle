@@ -31,8 +31,10 @@ describe('the day with nothing recorded', () => {
       clockOn('2026-08-20'),
     );
 
-    expect(tally.pendingDays).toBe(15);
+    expect(tally.pendingDays).toBe(10);
     expect(tally.absentDays).toBe(0);
+    // The other five are the weekends, and they were never anybody's to look at.
+    expect(tally.weekendDays).toBe(5);
   });
 
   it('means "looked and nothing happened" once the period is open', () => {
@@ -43,8 +45,9 @@ describe('the day with nothing recorded', () => {
       clockOn('2026-08-20'),
     );
 
-    expect(tally.absentDays).toBe(15);
+    expect(tally.absentDays).toBe(10);
     expect(tally.pendingDays).toBe(0);
+    expect(tally.weekendDays).toBe(5);
   });
 
   it('is the same absence of data meaning opposite things', () => {
@@ -80,22 +83,25 @@ describe('the day with nothing recorded', () => {
       clockOn('2026-08-10'),
     );
 
-    expect(statusOn(tally, '2026-08-09')).toBe('ABSENT');
+    expect(statusOn(tally, '2026-08-07')).toBe('ABSENT');
     expect(statusOn(tally, '2026-08-10')).toBe('ABSENT');
     expect(statusOn(tally, '2026-08-11')).toBe('PENDING');
-    expect(tally.absentDays).toBe(10);
-    expect(tally.pendingDays).toBe(5);
+    // Six workdays up to and including today; four still ahead.
+    expect(tally.absentDays).toBe(6);
+    expect(tally.pendingDays).toBe(4);
   });
 
   it('counts the day it is today, because today can be looked at', () => {
+    // The 3rd is the first workday of this fortnight; the 1st and 2nd are the
+    // weekend it opens on.
     const tally = Attendance.tallyPeriod(
       fortnight('OPEN'),
       WORKER,
       [],
-      clockOn('2026-08-01'),
+      clockOn('2026-08-03'),
     );
 
-    expect(statusOn(tally, '2026-08-01')).toBe('ABSENT');
+    expect(statusOn(tally, '2026-08-03')).toBe('ABSENT');
     expect(tally.absentDays).toBe(1);
   });
 
@@ -107,8 +113,39 @@ describe('the day with nothing recorded', () => {
       clockOn('2026-08-05'),
     );
 
-    expect(tally.absentDays).toBe(15);
+    expect(tally.absentDays).toBe(10);
     expect(tally.pendingDays).toBe(0);
+    expect(tally.weekendDays).toBe(5);
+  });
+
+  it('expects nothing on a Saturday or a Sunday', () => {
+    // Nobody works the weekend by default, so an empty one is not an absence.
+    // Reading it as one would invent ten faltas a month for a perfect worker.
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [],
+      clockOn('2026-08-20'),
+    );
+
+    expect(statusOn(tally, '2026-08-01')).toBe('WEEKEND');
+    expect(statusOn(tally, '2026-08-02')).toBe('WEEKEND');
+    expect(statusOn(tally, '2026-08-03')).toBe('ABSENT');
+  });
+
+  it('still counts a Saturday that was actually worked', () => {
+    // A Saturday shift is a real thing on a building site: the entry decides,
+    // and the weekend default only fills in where nothing was recorded.
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [Entries.worked(WORKER, day('2026-08-08'))],
+      clockOn('2026-08-20'),
+    );
+
+    expect(statusOn(tally, '2026-08-08')).toBe('WORKED');
+    expect(tally.weekendDays).toBe(4);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('1');
   });
 });
 

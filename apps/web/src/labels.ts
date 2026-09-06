@@ -15,6 +15,7 @@ const LABELS: Record<
   SICK_NOTE: { long: 'Atestado', short: 'A' },
   ABSENT: { long: 'Falta', short: '—' },
   PENDING: { long: 'Ninguém lançou ainda', short: '' },
+  WEEKEND: { long: 'Fim de semana', short: '·' },
 };
 
 export function statusLabel(status: DayStatus): string {

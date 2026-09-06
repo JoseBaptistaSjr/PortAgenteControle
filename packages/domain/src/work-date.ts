@@ -125,6 +125,36 @@ export function range(start: WorkDate, end: WorkDate): readonly WorkDate[] {
   return days;
 }
 
+/**
+ * Day of the week, `0` for Sunday through `6` for Saturday.
+ *
+ * Sakamoto's method, arithmetic only. `Date` would answer this in one call and
+ * is kept out for the reason at the top of this module: it carries an instant,
+ * and an instant belongs to a timezone. A day of work does not.
+ */
+const MONTH_OFFSETS = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4] as const;
+
+export function dayOfWeek(date: WorkDate): number {
+  const { month, day } = partsOf(date);
+  // March is treated as the first month, so leap day lands at the year's end.
+  const year = month < 3 ? partsOf(date).year - 1 : partsOf(date).year;
+  const leaps =
+    Math.floor(year / 4) - Math.floor(year / 100) + Math.floor(year / 400);
+  return (year + leaps + (MONTH_OFFSETS[month - 1] ?? 0) + day) % 7;
+}
+
+/**
+ * Saturday or Sunday.
+ *
+ * A weekend day is not a workday, so nothing is expected on it — which is why
+ * the tally does not read it as an absence. Work recorded on one still counts:
+ * a Saturday shift is a real thing on a building site, and the entry says so.
+ */
+export function isWeekend(date: WorkDate): boolean {
+  const weekday = dayOfWeek(date);
+  return weekday === 0 || weekday === 6;
+}
+
 export function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }

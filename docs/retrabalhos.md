@@ -45,6 +45,40 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### A gratificação era paga por dia, e a regra é por período
+
+**Quando** · 2026-09-06, com as fases 1 a 5 já fechadas. A fórmula calculava
+`bonus = bonusPerDay × workedHalfDays`: uma falta custava a gratificação
+daquele dia, e mais nada.
+
+**A causa** · a regra do negócio nunca tinha sido escrita em lugar nenhum. A
+gratificação premia ter comparecido à quinzena inteira, então uma falta zera as
+duas semanas — não trinta reais. Sem a especificação à mão, a implementação
+adotou a forma que *parece* certa, que é a proporcional.
+
+**Como apareceu** · não foi teste nem erro em execução. Apareceu ao escrever
+[`dominio.md`](dominio.md): pôr as regras no papel e conferi-las contra o
+código, uma a uma. Nenhum teste podia ter pego — os testes descreviam
+fielmente a fórmula errada.
+
+**A correção** · [ADR 0004](adr/0004-a-falta-zera-a-gratificacao.md). E ela
+esbarrou num segundo defeito que estava escondido atrás do primeiro: o domínio
+não tinha noção de dia útil, então sábado e domingo sem lançamento contavam
+como falta. Isso já estava errado na tela — "Faltas: 5" para quem não faltou —
+mas era cosmético enquanto a falta não custava dinheiro. Corrigir só a
+gratificação teria zerado a de todo mundo, sempre: a regra certa aplicada ao
+fato errado.
+
+**O que impede de voltar** · três coisas, em ordem de força:
+
+1. `wage.test.ts` afirma os dois lados do valor — nove dias trabalhados com uma
+   falta pagam **R$ 0,00** de gratificação, e não R$ 90,00;
+2. testes separados garantem que fim de semana e dia pendente **não** disparam
+   a zeragem, que é como o defeito voltaria pela porta dos fundos;
+3. `dominio.md` passou a existir. A causa real foi a regra não estar escrita, e
+   é isso que o documento corrige — a seção 11 dele lista as divergências que
+   **ainda** não foram decididas, para serem decididas em vez de descobertas.
+
 ### A fase 2 estava fechada na documentação e ausente da `main`
 
 **Quando** · Fase 2, no merge do PR da API. O roadmap e o CHANGELOG na `main`

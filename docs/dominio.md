@@ -1,0 +1,367 @@
+# O domínio
+
+Especificação das regras de negócio. É a entrada da fase 1 — o que
+`packages/domain` precisa saber, sem decidir ainda como armazenar nem como
+exibir.
+
+Regras podem ser realistas. **Dado, não** —
+[`dados-ficticios.md`](dados-ficticios.md).
+
+---
+
+## 1. A empresa e o ciclo
+
+Uma construtora mantém frentes de trabalho (**obras**) espalhadas pela cidade.
+Cada obra tem funcionários e um regime próprio de anotação de presença.
+
+O trabalho do escritório é organizado por **fechamentos**: intervalos de datas
+escolhidos por quem opera o sistema, dentro dos quais os lançamentos acontecem.
+Não há calendário fixo embutido — o operador abre o período com as datas que
+quiser.
+
+### Fechamentos quinzenais
+
+Dois por mês, e **não são iguais**:
+
+| | O que carrega |
+|---|---|
+| **Primeira quinzena** | descontos de empréstimo em folha; eventualmente adiantamento |
+| **Segunda quinzena** | salário-família; eventualmente desconto de adiantamento |
+
+Exemplo de datas reais: primeira de 31/08 a 11/09, segunda de 14/09 a 25/09.
+Note que a primeira quinzena de setembro **começa em agosto** — o período é do
+operador, não do calendário.
+
+### Fechamento mensal
+
+Não recebe lançamento. Agrega o que as quinzenas já registraram num intervalo
+mensal, também escolhido pelo operador (ex.: 01/09 a 30/09), e serve para
+relatórios — inclusive o da cesta básica.
+
+### O ciclo de vida de um fechamento
+
+```
+    criar (datas escolhidas)
+      ↓
+    ABERTO ──────── lançamentos acontecem aqui
+      ↓
+    conferência por obra ──── congela a base de remuneração
+      ↓                       e muda o significado do dia vazio
+    FECHADO ─────── emissão de relatórios
+```
+
+**A conferência é o ato central do sistema**, e a razão está na seção 3.
+
+---
+
+## 2. Entidades
+
+### Obra
+
+| Campo | Valores |
+|---|---|
+| nome | texto |
+| localização / endereço | texto |
+| tipo de folha | `semanal` · `diaria` |
+| tipo de controle de frequência | `interno_diario` · `encarregado_periodico` |
+| ativa | sim / não |
+
+O **tipo de folha** decide qual documento de ponto a obra gera. O **controle de
+frequência** descreve como a informação chega ao escritório: apurada
+diariamente ali, ou informada em bloco pelo encarregado.
+
+### Funcionário
+
+| Campo | Valores |
+|---|---|
+| obra | a que pertence |
+| nome | texto |
+| função | texto |
+| tipo de vínculo | `com_carteira` · `sem_carteira` · `terceirizado` |
+| data de admissão | data |
+| valor da diária | monetário |
+| regime de remuneração | ver abaixo |
+| ativo | sim / não |
+
+**Regime de remuneração** — e ele é **eixo independente do tipo de vínculo**.
+O vínculo diz *que relação a pessoa tem com a empresa*; o regime diz *como ela
+é remunerada*. Um terceirizado pode estar fora do cálculo; um registrado
+também pode.
+
+| Regime | Efeito |
+|---|---|
+| `proprio` | diária + gratificação |
+| `sem_gratificacao` | diária, sem gratificação |
+| `fora_do_calculo` | presença é registrada; remuneração não é calculada |
+
+`fora_do_calculo` **não é erro de cadastro nem lacuna** — é marcação
+deliberada, e quem está assim aparece no relatório marcado, nunca omitido.
+Sumir com alguém seria o sistema esquecendo uma pessoa.
+
+---
+
+## 3. Apuração diária — a regra mais sutil do sistema
+
+O dia de trabalho tem quatro status:
+
+| Status | Conta para salário | Conta para gratificação |
+|---|---|---|
+| `OK` | 1 dia | sim |
+| `ATESTADO` | 1 dia | **não** |
+| `MEIO_DIA` | 0,5 dia | **não**, e zera o período |
+| `FALTA` | 0 | **não**, e zera o período |
+
+**Só a exceção é gravada.** A grade do funcionário no período é **derivada**,
+nunca armazenada: dia útil sem lançamento vale `OK` por padrão.
+
+### Por que esse padrão precisa da conferência
+
+O dia sem lançamento significa duas coisas opostas:
+
+- **antes de a obra ser conferida:** *"ninguém apurou este dia"*;
+- **depois de conferida:** *"apurei e não houve nada"* → `OK`.
+
+Sem esse ato explícito, tratar silêncio como presença inventaria dias
+trabalhados para obras que ninguém olhou. **A conferência é o que torna a
+ausência de dado legível**, e é ela que autoriza o padrão `OK`.
+
+Conferir uma obra num fechamento também **congela a base de remuneração**
+daquele período (seção 4).
+
+### Abono
+
+Um dia de `FALTA` ou `MEIO_DIA` pode ser marcado como **abonado**. O abono tem
+**um único efeito**: impede aquele dia de zerar a gratificação do período.
+
+Ele **não** transforma o dia em `OK`, **não** acrescenta dia ao salário e
+**não** altera nenhum outro valor. É deliberadamente estreito.
+
+---
+
+## 4. Base de remuneração congelada
+
+Quando a obra é conferida num fechamento, os valores vigentes no cadastro de
+cada funcionário são **copiados** para aquele período: valor da diária, regime
+e auxílio.
+
+O cálculo lê a **cópia**, nunca o cadastro atual.
+
+**Por quê:** quem recebe aumento não pode ver a quinzena passada mudar de
+valor. Sem o congelamento, todo relatório histórico seria recalculado com os
+valores de hoje — e um recibo já assinado deixaria de bater com o sistema.
+
+Se o valor da diária estiver ausente no momento do congelamento, a base guarda
+**ausente**, não zero. O cálculo então **recusa** e diz por quê; nunca estima.
+
+---
+
+## 5. A fórmula
+
+```
+dias contados  = dias OK + dias ATESTADO + 0,5 × dias MEIO_DIA
+salário        = diária congelada × dias contados
+gratificação   = 30 × dias OK
+                 zerada no período inteiro se houver
+                 FALTA ou MEIO_DIA não abonado
+auxílio        = valor fixo congelado para o período
+descontos      = parcelas de adiantamento cobradas neste fechamento
+
+total bruto    = salário + gratificação + auxílio − descontos
+```
+
+Quatro pontos que parecem incoerência e não são:
+
+**Atestado paga a diária e não gera gratificação.** O salário remunera o
+vínculo; a gratificação premia assiduidade. Atestado é ausência legítima que
+não é assiduidade.
+
+**A gratificação zera o período inteiro, não o dia.** Uma falta na quinzena
+custa a gratificação dos quinze dias, não trinta reais.
+
+**A gratificação é valor único do projeto**, não campo de cadastro: 30 por dia
+`OK`, igual para todos.
+
+**Regime sem gratificação recebe só diária.** `sem_gratificacao` nunca soma a
+parcela, mesmo com o período limpo.
+
+### A fronteira
+
+O número produzido é **bruto**, insumo para conferência humana. **Não** são
+calculados: encargos, tributos, folha de pagamento oficial, rescisão e
+salário-família — deste último cabe guardar a marcação, nunca o valor.
+
+---
+
+## 6. Adiantamentos
+
+Um adiantamento é registrado com valor total e é cobrado em **parcelas**,
+cada uma vinculada a um fechamento específico.
+
+**A cobrança nunca é automática.** Só entra no desconto a parcela que o
+operador decidiu cobrar naquele período. O saldo devedor é **derivado** das
+parcelas cobradas, nunca armazenado — saldo guardado é saldo que desencontra.
+
+---
+
+## 7. Cesta básica
+
+Relatório que diz quem está apto a receber a cesta ao fim do mês, avaliado
+sobre o período do fechamento mensal.
+
+**Desclassifica:**
+
+| Critério | Detalhe |
+|---|---|
+| vínculo | só `com_carteira` é elegível; terceirizado e sem carteira, não |
+| falta | qualquer falta no período |
+| atestado | qualquer atestado no período |
+| admissão recente | admitido **depois do dia 10** do mês do período |
+
+**Não desclassifica:** ausência de informação no período. Quem não tem registro
+nenhum é elegível — a regra pune ocorrência registrada, não silêncio.
+
+> **Ponto em aberto para a reconstrução:** `MEIO_DIA` hoje não desclassifica.
+> Como ele zera a gratificação por ser ausência não abonada, é provável que
+> devesse desclassificar também. Decidir explicitamente e registrar em ADR.
+
+---
+
+## 8. Documentos gerados
+
+| Documento | Quando |
+|---|---|
+| Folha de ponto **semanal** | obras de tipo `semanal`; segunda a sábado, com campo de assinatura por dia |
+| Folha de ponto **diária** | obras de tipo `diaria`; um dia, uma assinatura |
+| Relatório de fechamento | por fechamento, com faltas, atestados e observações |
+| Relatório mensal | agrega as quinzenas no intervalo do mês |
+| Relatório de cesta básica | elegíveis e não elegíveis, com motivo |
+| Relatório de remuneração | a fórmula da seção 5, por funcionário |
+| **Recibo** | um por funcionário, em PDF, agrupado por obra |
+
+### O recibo
+
+Esqueleto fixo com três cláusulas opcionais:
+
+```
+                    RECIBO
+                  R$ 1.500,00
+
+RECEBI DA CONSTRUTORA <EMPRESA> O VALOR DE R$ 1.500,00 (MIL E QUINHENTOS
+REAIS) REFERENTE A 10 DIÁRIAS ENTRE OS DIAS 17/08/2026 A 28/08/2026.
+   ├─ opcional: E O VALOR DE R$ 300,00 (TREZENTOS REAIS) COMO GRATIFICAÇÃO.
+   └─ opcional: E TIVE UM DESCONTO DE R$ 340,00 (…) REFERENTE A UM
+      ADIANTAMENTO SALARIAL. RESULTANDO NO TOTAL DE R$ 260,00 (…).
+
+<CIDADE>, 28/08/2026.
+_______________________________
+NOME DO FUNCIONÁRIO
+```
+
+**Duas recusas obrigatórias:**
+
+- **quem não é calculável não vira recibo** — `fora_do_calculo` e "sem diária"
+  saem numa lista de pendências com o motivo. Recibo de R$ 0,00 é pior que
+  recibo nenhum;
+- **obra não conferida não emite** — sem conferência a base não está congelada
+  e o número ainda pode mudar. Recibo é documento que alguém assina; não sai de
+  uma prévia.
+
+Número de diárias aceita meio: `2,5`.
+
+---
+
+## 9. Observações do período
+
+Texto livre por funcionário e por fechamento, **uma por par**. É onde se
+registra o que o sistema não modela: empréstimo, salário-família, acordo
+pontual, explicação de uma falta.
+
+Aparece na tela de apuração e sai no relatório de fechamento.
+
+> **Requisito da reconstrução:** a observação deve ser visível e editável
+> **como coluna na tela de fechamentos**, não apenas na tela de apuração.
+
+---
+
+## 10. Regras de dados e de datas
+
+**Datas.** Entrada aceita `DD/MM/AA`, `DD/MM/AAAA` e `AAAA-MM-DD`; exibição
+sempre `DD/MM/AAAA`. Dia de trabalho é data **sem hora e sem fuso**.
+
+Na folha semanal, o início **deve ser segunda-feira** — o sistema bloqueia e
+avisa, nunca ajusta em silêncio.
+
+**Dinheiro.** Inteiro de centavos. As somas precisam fechar exatamente: o saldo
+de um adiantamento quitado é zero, não `0,0000001`.
+
+**Fim de semana.** Sábado e domingo não são dias úteis para o padrão `OK`.
+
+---
+
+## 11. Onde o código diverge desta especificação
+
+Medido em 2026-09-06 contra `packages/domain`. Esta seção existe para as
+divergências serem **decididas**, não descobertas depois num recibo.
+
+> **Já resolvido:** a gratificação era paga por dia e agora zera o período
+> inteiro com uma falta, e o fim de semana deixou de ser contado como falta —
+> [ADR 0004](adr/0004-a-falta-zera-a-gratificacao.md).
+
+### 11.1 Não existe abono — e agora ele faz falta
+
+O negócio permite marcar uma falta como **abonada**, e o único efeito disso é
+impedir que ela zere a gratificação.
+
+Enquanto o abono não existir, uma falta única custa a gratificação da quinzena
+inteira **sem exceção possível** — mais duro do que a empresa pratica. O ADR
+0004 está aplicado pela metade sem isto, e é o próximo trabalho da fila.
+
+### 11.2 A gratificação é por pessoa, não valor único
+
+`WageBase.bonusPerDay` é campo congelado por pessoa. No negócio é **valor único
+do projeto**: 30,00 por dia trabalhado, igual para todos.
+
+O código é mais geral que a regra. Não está errado, mas é generalidade que
+ninguém pediu e que precisa ser preenchida corretamente em todo cadastro.
+
+### 11.3 O adiantamento é um valor, não parcelas
+
+`calculate` recebe `advance: Cents`. O negócio tem adiantamento com **parcelas**,
+cada uma cobrada num fechamento escolhido, e saldo devedor **derivado** das
+parcelas — nunca armazenado.
+
+### 11.4 Meio dia é quantidade, não status
+
+O código modela meio dia como `WORKED` com `halfDays`, e ele **não** zera a
+gratificação. No negócio é status próprio que zera, como a falta.
+
+Depende da 11.1: sem abono, transformar meio dia em zeragem endurece mais ainda
+uma regra que já está sem escape.
+
+### 11.5 O período pertence a uma obra
+
+`Period.siteId` amarra o período a uma obra. No negócio o fechamento é **da
+empresa**, com datas únicas, e é a **conferência** que acontece por obra.
+
+Não é erro — é simplificação defensável, e evita a tabela de conferência
+inteira. Mas muda o que "abrir o período" significa: aqui abre-se obra a obra;
+lá abre-se o período uma vez e confere-se obra a obra.
+
+### 11.6 Fora do escopo atual, e é deliberado
+
+Cesta básica (seção 7), relatório mensal, folhas de ponto semanal e diária,
+distinção entre primeira e segunda quinzena, empréstimo e salário-família.
+
+Os dois últimos também não existem no negócio como campo: são **texto livre**
+na observação do período.
+
+---
+
+## 12. Escopo
+
+As fases 1 a 5 do [roadmap](roadmap.md) estão fechadas: entidades, apuração,
+base congelada, fórmula, recibo, API, tela e vitrine.
+
+O que falta é sobretudo decisão — as divergências da seção 11. A 11.1, o abono,
+é a única que tem código pendente por consequência direta de uma decisão já
+tomada.

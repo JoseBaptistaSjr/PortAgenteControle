@@ -26,6 +26,7 @@ describe('what a day looks like', () => {
     // A day nobody looked at has to look empty. Drawing anything there would
     // be the screen inventing a fact the tally refused to invent.
     expect(statusMark(day({ status: 'ABSENT' }))).toBe('—');
+    expect(statusMark(day({ status: 'WEEKEND' }))).toBe('·');
     expect(statusMark(day({ status: 'PENDING' }))).toBe('');
     expect(statusMark(day({ status: 'SICK_NOTE' }))).toBe('A');
   });
@@ -57,6 +58,8 @@ describe('what the screen refuses to let anyone record', () => {
   const today = '2026-08-26';
 
   it('refuses everything once the period is closed', () => {
+    // Um sábado continua lançável: turno de sábado existe em obra.
+    expect(canRecord('OPEN', day({ status: 'WEEKEND' }), today)).toBe(true);
     expect(canRecord('CLOSED', day({ status: 'ABSENT' }), today)).toBe(false);
     expect(canRecord('NOT_OPENED', day({ status: 'PENDING' }), today)).toBe(
       false,

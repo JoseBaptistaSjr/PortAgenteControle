@@ -40,6 +40,7 @@ export function tally(subject: PeriodTally): Record<string, unknown> {
     sickNoteDays: subject.sickNoteDays,
     absentDays: subject.absentDays,
     pendingDays: subject.pendingDays,
+    weekendDays: subject.weekendDays,
   };
 }
 
@@ -50,6 +51,7 @@ export function breakdown(subject: WageBreakdown): Record<string, unknown> {
     sickNoteDays: subject.sickNoteDays,
     wages: amount(subject.wages),
     bonus: amount(subject.bonus),
+    bonusForfeited: subject.bonusForfeited,
     allowance: amount(subject.allowance),
     gross: amount(subject.gross),
     advance: amount(subject.advance),

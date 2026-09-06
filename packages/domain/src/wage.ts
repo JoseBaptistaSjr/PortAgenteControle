@@ -26,6 +26,14 @@ export interface WageBreakdown {
 
   readonly wages: Cents;
   readonly bonus: Cents;
+  /**
+   * True when an absence wiped the bonus for the whole period.
+   *
+   * A zero bonus alone does not say why: a base with no bonus and a period
+   * that lost it look identical from the amount. The screen and the report
+   * need to tell one from the other, so the reason travels with the number.
+   */
+  readonly bonusForfeited: boolean;
   readonly allowance: Cents;
   /** Wages plus bonus plus allowance, before the advance comes off. */
   readonly gross: Cents;
@@ -40,6 +48,11 @@ export interface WageBreakdown {
  * A sick note pays the daily wage and earns no bonus. The two totals stay
  * apart all the way here because that is the only place both rules can be
  * applied to the same day without one quietly swallowing the other.
+ *
+ * **One absence wipes the bonus for the whole period** — not for the day it
+ * fell on. The bonus rewards showing up for the entire fortnight, so it is
+ * all or nothing; see ADR 0004. A `PENDING` day is not an absence and costs
+ * nothing: nobody has looked at it yet.
  */
 export function calculate(
   period: Period,
@@ -64,7 +77,12 @@ export function calculate(
   );
 
   const wages = Money.scale(base.dailyWage, paidHalfDays, 2);
-  const bonus = Money.scale(base.bonusPerDay, tally.workedHalfDays, 2);
+
+  const bonusForfeited = tally.absentDays > 0;
+  const bonus = bonusForfeited
+    ? ZERO
+    : Money.scale(base.bonusPerDay, tally.workedHalfDays, 2);
+
   const gross = Money.sum([wages, bonus, base.allowance]);
 
   return {
@@ -73,6 +91,7 @@ export function calculate(
     paidHalfDays,
     wages,
     bonus,
+    bonusForfeited,
     allowance: base.allowance,
     gross,
     advance,
