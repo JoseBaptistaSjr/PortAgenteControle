@@ -101,3 +101,8 @@ jobs:
       - run: npm run db:generate
       - run: npm run db:migrate
       - run: npm run db:seed
+
+      # A suíte da API se pula sozinha sem DATABASE_URL, para que `npm test`
+      # continue rodando em segundos sem Docker. Aqui há banco, então ela roda.
+      - name: API contra o banco semeado
+        run: npm run test:integration

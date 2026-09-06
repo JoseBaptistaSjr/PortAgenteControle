@@ -8,6 +8,49 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Fase 2 — Persistência e API
+
+**Data:** 2026-09-05
+
+`docker compose up` num clone limpo entrega uma API respondendo com dados, sem
+passo manual — que era o "pronto quando" da fase.
+
+**O que passou a existir:**
+
+- **Schema Prisma e a primeira migração**, com o banco espelhando o domínio:
+  dinheiro em coluna de inteiro, dia de trabalho em `DATE`. O banco recusa por
+  conta própria um segundo lançamento no mesmo dia para a mesma pessoa, que é a
+  mesma regra da apuração — regra que mora num lugar só vale até alguém
+  escrever na tabela à mão.
+- **A base de remuneração guardada por período**, e não por funcionário. É o
+  que impede a quinzena passada de mudar de valor depois de um aumento, e a
+  demonstração tem alguém que recebeu aumento entre as duas quinzenas
+  justamente para isso aparecer.
+- **O seed determinístico**, código e semente fixa: três obras, vinte pessoas
+  de nome inventado, uma quinzena fechada e outra apurada só até certo dia,
+  para que os dias pendentes existam.
+- **A API em Fastify**, expondo a fatia inteira: listar obras, apurar, lançar,
+  fechar o período, calcular e emitir o recibo. Nenhuma regra mora nas rotas —
+  elas carregam dado, chamam o domínio e devolvem o que voltou.
+
+**O que ficou decidido:**
+
+- **A data cruza a fronteira num lugar só, e sempre por UTC.** Lida com acessor
+  de hora local, a coluna `DATE` do dia 30 volta como dia 29 a oeste de
+  Greenwich; o teste roda em UTC+14 e em UTC−12 para provar que não anda.
+- **Prisma 7.10.0, não a `latest`**, que hoje aponta para uma release
+  candidate. A 7 tirou a URL do schema e passou a exigir driver adapter.
+- **`DEMO_TODAY` fixa o "hoje" da demonstração.** O seed tem calendário fixo;
+  sem fixar o hoje junto, a quinzena aberta cairia no passado e todo dia
+  pendente viraria falta, escondendo a regra que a demonstração existe para
+  mostrar. É o relógio injetável do domínio ganhando uso fora do teste.
+
+**Barreira ativa:** o CI passou a subir Postgres, aplicar a migração, rodar o
+seed e exercitar a API contra ele. Migração que não aplica deixa de ser
+descoberta por quem clona.
+
+---
+
 ## Fase 1 — O domínio, puro
 
 **Data:** 2026-09-05

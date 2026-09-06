@@ -65,17 +65,23 @@ banco ou tela não toca em regra. O motivo está no
 
 ## Como rodar
 
-> **Ainda não vale por inteiro.** As regras e o banco já existem; a API e a
-> web, não. Enquanto isso o que roda é `npm test`, que exercita o domínio
-> inteiro sem Docker e sem rede.
-
 ```bash
 docker compose up
 ```
 
-Sobe API, banco e web, **com o banco já semeado**. Não há passo manual, não é
-preciso criar usuário nem importar planilha: abre e o sistema está cheio, com
-uma quinzena fechada e outra em aberto.
+Sobe API e banco **já semeado**. Não há passo manual, não é preciso criar
+usuário nem importar planilha: abre e o sistema está cheio, com uma quinzena
+fechada e outra em aberto. A tela entra na fase 3; até lá o que responde é a
+API:
+
+```bash
+curl localhost:3000/obras
+curl localhost:3000/periodos/obra-1-quinzena-2/apuracao
+curl localhost:3000/periodos/obra-1-quinzena-1/funcionarios/func-01/recibo
+```
+
+Para mexer no código sem Docker, `npm test` roda o domínio inteiro em segundos,
+sem banco e sem rede.
 
 ## Dados
 
