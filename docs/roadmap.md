@@ -48,7 +48,7 @@ que se contradizem. Nenhuma tela ainda.
 
 ---
 
-## Fase 2 — Persistência e API ← *estamos aqui*
+## Fase 2 — Persistência e API
 
 - schema Prisma e primeira migração
 - **seed determinístico** — três obras, ~20 funcionários fictícios, uma
@@ -61,7 +61,7 @@ respondendo com dados, sem passo manual.
 
 ---
 
-## Fase 3 — A web
+## Fase 3 — A web ← *estamos aqui*
 
 Vite + React + TypeScript, consumindo o domínio compartilhado.
 

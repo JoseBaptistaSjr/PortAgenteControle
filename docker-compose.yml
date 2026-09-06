@@ -27,5 +27,23 @@ services:
       timeout: 3s
       retries: 20
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://portagente:portagente@db:5432/portagente
+      # O seed tem calendário fixo. Sem fixar o "hoje" junto, a quinzena aberta
+      # cairia no passado e todo dia pendente viraria falta — escondendo
+      # justamente a regra que a demonstração existe para mostrar.
+      DEMO_TODAY: '2026-08-26'
+      PORT: '3000'
+      HOST: '0.0.0.0'
+    ports:
+      - '3000:3000'
+
 volumes:
   postgres-data:
