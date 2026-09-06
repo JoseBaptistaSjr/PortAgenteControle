@@ -13,6 +13,9 @@ build/
 .env.*
 !.env.example
 
+# Código gerado (Prisma). Sai de `npm run db:generate`, não do commit.
+apps/api/src/generated/
+
 # Testes
 coverage/
 
@@ -31,6 +34,10 @@ coverage/
 data/
 output/
 *.sql
+# Exceção estreita: migração do Prisma é código — cria tabela, não carrega
+# dado. Sem esta linha ela some do commit em silêncio, e o clone novo fica sem
+# banco nenhum.
+!apps/api/prisma/migrations/**/migration.sql
 *.dump
 *.sqlite3
 *.xlsx

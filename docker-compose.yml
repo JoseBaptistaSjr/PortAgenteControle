@@ -1,0 +1,31 @@
+# Um comando, sem passo manual: `docker compose up` sobe o banco já semeado.
+#
+# É requisito de arquitetura, não conveniência — ADR 0001, item 4. Projeto que
+# exige dez minutos de configuração antes de mostrar qualquer coisa não é
+# avaliado.
+#
+# A senha aqui é de demonstração e está à vista de propósito: este banco só
+# existe na máquina de quem clonou, com dados fictícios gerados por código.
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: portagente
+      POSTGRES_PASSWORD: portagente
+      POSTGRES_DB: portagente
+    ports:
+      - '5432:5432'
+    volumes:
+      # A partir da 18 a imagem quer a montagem em /var/lib/postgresql, e não
+      # em .../data: ela guarda os dados numa subpasta por versão maior, que é
+      # o que permite `pg_upgrade` sem esbarrar no limite do mount.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U portagente -d portagente']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

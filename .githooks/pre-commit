@@ -27,6 +27,11 @@ adicionados=$(git -c core.quotepath=false diff --cached --name-only --diff-filte
 
 for arquivo in $adicionados; do
     case "$arquivo" in
+        # Migração do Prisma é código: cria tabela, não carrega dado. Única
+        # exceção ao bloqueio de .sql, e estreita de propósito — só um arquivo
+        # chamado migration.sql, e só dentro de prisma/migrations/.
+        */prisma/migrations/*/migration.sql)
+            continue ;;
         # Formato de dado e de documento: aqui não entra arquivo de conteúdo,
         # porque o seed é código.
         *.sql|*.dump|*.sqlite3|*.db|*.csv|*.xlsx|*.xls|*.ods|*.odt|*.pdf)

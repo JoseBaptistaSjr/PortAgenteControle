@@ -46,6 +46,11 @@ Formato de planilha e de documento (`.xlsx`, `.ods`, `.odt`, `.pdf`), dump de
 banco (`.sql`, `.dump`), `.env`, e as pastas de dado e de saída que este
 repositório não versiona (`data/`, `output/`, `logs/`).
 
+Uma exceção, estreita: `prisma/migrations/*/migration.sql`. Migração é código —
+cria tabela, não carrega dado — e sem ela um clone novo não tem banco. O
+`.gitignore` abre a mesma exceção, e o teste do hook cobre os dois lados: a
+migração passa, qualquer outro `.sql` na mesma pasta não.
+
 Ativação, uma vez por clone:
 
 ```bash

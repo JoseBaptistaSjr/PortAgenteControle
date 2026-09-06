@@ -49,6 +49,13 @@ jobs:
 
       - run: npm ci
 
+      # O cliente do Prisma é gerado, não versionado: sem isto o typecheck do
+      # apps/api não encontra os tipos das tabelas.
+      - name: Cliente do Prisma
+        run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://portagente:portagente@localhost:5432/portagente
+
       - name: Tipos
         run: npm run typecheck
 
@@ -57,3 +64,40 @@ jobs:
 
       - name: Teste
         run: npm test
+
+  banco:
+    name: Migração e seed contra Postgres
+    runs-on: ubuntu-latest
+
+    # Sem isto, ninguém descobre que a migração não aplica ou que o seed não
+    # escreve até alguém clonar o repositório e tentar.
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: portagente
+          POSTGRES_PASSWORD: portagente
+          POSTGRES_DB: portagente
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portagente -d portagente"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://portagente:portagente@localhost:5432/portagente
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:migrate
+      - run: npm run db:seed

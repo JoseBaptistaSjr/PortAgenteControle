@@ -12,9 +12,12 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p packages/domain/tsconfig.json",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:generate": "npm run prisma:generate --workspace @portagentecontrole/api",
+    "db:migrate": "npm run prisma:migrate --workspace @portagentecontrole/api",
+    "db:seed": "npm run seed --workspace @portagentecontrole/api"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
