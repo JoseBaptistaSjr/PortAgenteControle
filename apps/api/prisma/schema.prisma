@@ -1,0 +1,100 @@
+// The database mirrors the domain, and nothing more.
+//
+// Money is an integer of cents, never a decimal column. A day of work is a
+// DATE, with no time and no timezone — the same reason the domain holds it as
+// text. The rules themselves live in packages/domain: this file only says what
+// is stored and what the database itself refuses to store.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PeriodStatus {
+  NOT_OPENED
+  OPEN
+  CLOSED
+}
+
+enum EntryKind {
+  WORKED
+  SICK_NOTE
+}
+
+enum DayAmount {
+  FULL
+  HALF
+}
+
+model Site {
+  id      String   @id
+  name    String
+  workers Worker[]
+  periods Period[]
+}
+
+model Worker {
+  id      String           @id
+  name    String
+  siteId  String
+  site    Site             @relation(fields: [siteId], references: [id])
+  entries DailyEntry[]
+  bases   PeriodWageBase[]
+
+  @@index([siteId])
+}
+
+model Period {
+  id       String       @id
+  siteId   String
+  site     Site         @relation(fields: [siteId], references: [id])
+  startsOn DateTime     @db.Date
+  endsOn   DateTime     @db.Date
+  status   PeriodStatus
+
+  entries DailyEntry[]
+  bases   PeriodWageBase[]
+
+  @@unique([siteId, startsOn, endsOn])
+  @@index([siteId, status])
+}
+
+model DailyEntry {
+  id       String     @id
+  workerId String
+  worker   Worker     @relation(fields: [workerId], references: [id])
+  periodId String
+  period   Period     @relation(fields: [periodId], references: [id])
+  onDay    DateTime   @db.Date
+  kind     EntryKind
+  /// Only a worked day carries an amount; a sick note has none.
+  amount   DayAmount?
+
+  /// One entry per person per day. The domain refuses a second one, and so
+  /// does the database — a rule kept in one place only is a rule kept until
+  /// someone writes to the table by hand.
+  @@unique([workerId, onDay])
+  @@index([periodId])
+}
+
+/// The wage base frozen when the period was opened.
+///
+/// It is stored per period on purpose: reading today's registration would make
+/// last fortnight change value after someone gets a raise, and a receipt
+/// already signed would stop adding up.
+model PeriodWageBase {
+  periodId         String
+  period           Period @relation(fields: [periodId], references: [id])
+  workerId         String
+  worker           Worker @relation(fields: [workerId], references: [id])
+  dailyWageCents   Int
+  bonusPerDayCents Int    @default(0)
+  allowanceCents   Int    @default(0)
+  advanceCents     Int    @default(0)
+
+  @@id([periodId, workerId])
+}

@@ -80,7 +80,16 @@ const domainBoundary = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      // Código gerado pelo Prisma: não se revisa nem se formata o que sai de
+      // uma ferramenta.
+      'apps/api/src/generated/**',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   domainBoundary,

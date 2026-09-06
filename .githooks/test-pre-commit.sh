@@ -103,6 +103,7 @@ bloqueia 'ponto.ods'             'planilha'
 bloqueia 'recibo.pdf'            'documento'
 bloqueia 'dump.sql'              'dump de banco'
 bloqueia 'base.sqlite3'          'banco'
+bloqueia 'apps/api/prisma/migrations/despejo.sql' 'sql que não é migração'
 
 echo
 echo 'Segredo:'
@@ -123,6 +124,7 @@ passa 'docs/adr/0002-arredondamento.md'
 passa 'packages/domain/src/apuração.ts'
 passa 'apps/api/seed/nomes.ts'
 passa 'nome com espaço.ts'
+passa 'apps/api/prisma/migrations/20260906000550_inicial/migration.sql'
 
 echo
 if [ $falhas -eq 0 ]; then
