@@ -24,8 +24,9 @@ onde o dado real caiba.
 ### 1. Não existe arquivo de dados versionado
 
 Nenhum `.json`, `.csv`, `.sql` ou `.xlsx` **de conteúdo**. **O seed é código** —
-um módulo em `apps/api/seed/` que gera obras, funcionários e lançamentos a
-partir de listas de nomes inventados e de uma semente fixa.
+um módulo em `apps/api/seed/` que gera obras, funcionários, fechamentos,
+conferências e lançamentos a partir de listas de nomes inventados e de uma
+semente fixa.
 
 O `.sql` da migração do Prisma é a única exceção, e não é conteúdo: cria tabela,
 não carrega linha. O item 3 abaixo diz como a barreira a distingue.
@@ -34,8 +35,10 @@ Isso resolve o problema pela estrutura, não pela vigilância: não há arquivo 
 dados para alguém sobrescrever com o real, porque não há arquivo de dados.
 
 Efeito colateral bem-vindo: o seed é **determinístico**. O mesmo comando produz
-sempre o mesmo banco, então um teste pode afirmar que determinada pessoa tem
-9,5 diárias no período e continuar valendo amanhã.
+sempre o mesmo banco, então um teste pode afirmar quantas diárias determinada
+pessoa tem no período, e continuar valendo amanhã. O número em si mora no
+teste, nunca aqui: escrevê-lo nesta frase seria uma segunda cópia para
+desencontrar na primeira vez que o seed mudasse — e ele já mudou.
 
 ### 2. Os nomes fictícios são obviamente fictícios
 
