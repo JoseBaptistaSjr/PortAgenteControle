@@ -97,9 +97,12 @@ API na mão.
 
 ## Fase 5 — Vitrine ← *estamos aqui*
 
-- README com captura de tela e gravação curta, tiradas do seed
-- instância publicada, se houver hospedagem gratuita que preste
-- autenticação — **só aqui, e só se fizer sentido** (ADR próprio)
+- [x] README com captura de tela, tirada do seed
+- [ ] gravação curta — falta ferramenta de captura de vídeo na máquina; as três
+      capturas cobrem as três telas enquanto isso
+- [ ] instância publicada, se houver hospedagem gratuita que preste
+- [x] autenticação — decidida: **não entra**, e o porquê está no
+      [ADR 0003](adr/0003-sem-autenticacao.md)
 
 > **CI saiu desta fase e já existe.** A seção 9 do `CLAUDE.md` manda esperar o
 > CI em todo PR e a seção 10 manda tirar dele todo número que muda: as duas
