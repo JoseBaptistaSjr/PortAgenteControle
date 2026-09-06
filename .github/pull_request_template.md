@@ -7,6 +7,7 @@
 ```bash
 npm test
 npm run lint
+npm run typecheck
 ```
 
 <!-- Inclua comandos manuais relevantes, se houver. -->
