@@ -163,6 +163,16 @@ tbody th {
   color: var(--falta);
 }
 
+/* Nada é esperado num sábado ou domingo, então a célula não pede
+   preenchimento — mas continua clicável: sábado trabalhado existe. */
+.dia-weekend {
+  background: color-mix(in srgb, var(--linha) 28%, transparent);
+}
+
+.dia-weekend button {
+  color: var(--pendente);
+}
+
 .dia-pending {
   background: repeating-linear-gradient(
     45deg,

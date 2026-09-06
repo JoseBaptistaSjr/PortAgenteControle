@@ -26,6 +26,20 @@ const clock = fixedClock(day('2026-08-20'));
 const fortnight = (status: PeriodStatus = 'CLOSED') =>
   Periods.period(SITE_ID, day('2026-08-01'), day('2026-08-15'), status);
 
+/** Every workday of the fortnight below — the weekends are not in it. */
+const EVERY_WORKDAY = [
+  '2026-08-03',
+  '2026-08-04',
+  '2026-08-05',
+  '2026-08-06',
+  '2026-08-07',
+  '2026-08-10',
+  '2026-08-11',
+  '2026-08-12',
+  '2026-08-13',
+  '2026-08-14',
+];
+
 const build = (options: {
   readonly entries?: readonly Entries.DailyEntry[];
   readonly bonusPerDay?: ReturnType<typeof Money.brl>;
@@ -100,18 +114,31 @@ describe('the optional clauses', () => {
 
   it('brings in each line only when there is something to say', () => {
     const receipt = build({
-      entries: workedOn(['2026-08-03']),
+      entries: workedOn(EVERY_WORKDAY),
       bonusPerDay: Money.brl(10),
       allowance: Money.brl(50),
       advance: Money.brl(20),
     });
 
     expect(receipt.lines.map((line) => line.label)).toEqual([
-      'Diárias (1 × R$ 137,55)',
-      'Gratificação (1 × R$ 10,00)',
+      'Diárias (10 × R$ 137,55)',
+      'Gratificação (10 × R$ 10,00)',
       'Auxílio',
     ]);
     expect(receipt.advance).toBe(2000);
+  });
+
+  it('drops the bonus clause entirely when an absence wiped it', () => {
+    // The receipt says nothing about a gratificação that was not earned. It
+    // has to: the clause is a sentence someone signs.
+    const receipt = build({
+      entries: workedOn(EVERY_WORKDAY.slice(1)),
+      bonusPerDay: Money.brl(10),
+    });
+
+    expect(receipt.lines.map((line) => line.label)).toEqual([
+      'Diárias (9 × R$ 137,55)',
+    ]);
   });
 
   it('says nothing about wages when nothing was tallied', () => {

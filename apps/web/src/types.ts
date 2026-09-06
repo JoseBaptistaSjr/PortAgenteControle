@@ -4,7 +4,8 @@ export interface Amount {
   readonly formatted: string;
 }
 
-export type DayStatus = 'WORKED' | 'SICK_NOTE' | 'ABSENT' | 'PENDING';
+export type DayStatus =
+  'WORKED' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
 
 export interface DayTally {
   readonly day: string;
@@ -19,6 +20,7 @@ export interface Tally {
   readonly sickNoteDays: number;
   readonly absentDays: number;
   readonly pendingDays: number;
+  readonly weekendDays: number;
 }
 
 export interface PeriodSummary {
@@ -59,6 +61,8 @@ export interface Breakdown {
   readonly sickNoteDays: number;
   readonly wages: Amount;
   readonly bonus: Amount;
+  /** True when an absence wiped the bonus, as opposed to there being none. */
+  readonly bonusForfeited: boolean;
   readonly allowance: Amount;
   readonly gross: Amount;
   readonly advance: Amount;

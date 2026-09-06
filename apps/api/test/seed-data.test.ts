@@ -57,7 +57,10 @@ describe('the same command builds the same database', () => {
     const tally = tallyFor('Charlie Fulano');
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('9,5');
     expect(tally.sickNoteDays).toBe(1);
-    expect(tally.absentDays).toBe(4);
+    // Two absences, and two Sundays that are not absences. Before the weekend
+    // was modelled, the Sundays were counted here too and this said four.
+    expect(tally.absentDays).toBe(2);
+    expect(tally.weekendDays).toBe(2);
   });
 });
 

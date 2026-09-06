@@ -149,7 +149,11 @@ export function PeriodBoard({
                       <button
                         type="button"
                         onClick={() => onReceipt(worker.id)}
-                        title="Ver recibo"
+                        title={
+                          wage?.breakdown.bonusForfeited === true
+                            ? 'Ver recibo — gratificação perdida por falta no período'
+                            : 'Ver recibo'
+                        }
                       >
                         {wage?.breakdown.toReceive.formatted ?? '—'}
                       </button>

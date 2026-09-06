@@ -150,6 +150,7 @@ importação de planilha. A lista completa, com o motivo de cada corte, está no
 
 | | |
 |---|---|
+| [`docs/dominio.md`](docs/dominio.md) | **as regras de negócio** — a especificação do domínio |
 | [`docs/roadmap.md`](docs/roadmap.md) | as cinco fases e o que fica fora |
 | [`docs/adr/`](docs/adr/) | decisões de arquitetura, com o motivo |
 | [`docs/dados-ficticios.md`](docs/dados-ficticios.md) | política de dados e geração do seed |

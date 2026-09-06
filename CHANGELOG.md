@@ -21,6 +21,33 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A falta zera a gratificação do período
+
+**Data:** 2026-09-06
+
+A fórmula pagava a gratificação por dia trabalhado; a regra do negócio é que
+uma falta zera a gratificação da quinzena inteira. Numa quinzena de dez dias
+com uma falta, a diferença é entre R$ 90,00 e R$ 0,00 — e o número vai para um
+recibo que alguém assina. A diária dos dias trabalhados continua sendo paga: a
+falta custa a gratificação, não o salário.
+
+Corrigir isso esbarrou num defeito escondido atrás dele. O domínio não sabia o
+que é dia útil, então sábado e domingo sem lançamento contavam como falta —
+cosmético enquanto a falta não custava dinheiro, fatal no instante em que
+passou a custar. O fim de semana virou o quinto status do dia, e sábado
+**trabalhado** continua contando: turno de sábado é coisa real em obra.
+
+O motivo agora viaja junto com o número. `bonusForfeited` distingue "perdeu a
+gratificação" de "nunca teve", que pelo valor são idênticos — as duas mostram
+R$ 0,00. No recibo, a cláusula de gratificação simplesmente não sai.
+
+Razão, alternativas descartadas e o que ficou em aberto — o **abono**, que é o
+escape que o negócio tem e o código ainda não — no
+[ADR 0004](docs/adr/0004-a-falta-zera-a-gratificacao.md). Como o defeito
+apareceu está em [`docs/retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## Fase 4 — O recibo em PDF
 
 **Data:** 2026-09-05
