@@ -124,6 +124,38 @@ withDatabase('the API over a seeded database', () => {
     expect(day?.halfDays).toBe(1);
   });
 
+  it('undoes a record, leaving the day with nothing on it again', async () => {
+    // Apagar não é esconder: o dia volta a não ter nada registrado, que é um
+    // estado com significado próprio, e a tela precisa disso para corrigir
+    // lançamento errado.
+    await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/lancamentos`,
+      payload: { workerId: WORKER, day: PENDING_DAY },
+    });
+
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: `/periodos/${OPEN_PERIOD}/lancamentos/${WORKER}/${PENDING_DAY}`,
+    });
+    expect(removed.statusCode).toBe(200);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${OPEN_PERIOD}/apuracao`,
+    });
+    const body = response.json() as {
+      workers: ReadonlyArray<{
+        id: string;
+        tally: { days: ReadonlyArray<{ day: string; status: string }> };
+      }>;
+    };
+    const day = body.workers
+      .find((each) => each.id === WORKER)
+      ?.tally.days.find((each) => each.day === PENDING_DAY);
+    expect(day?.status).toBe('PENDING');
+  });
+
   it('calculates the closed fortnight, cents and all', async () => {
     const response = await app.inject({
       method: 'GET',
@@ -193,6 +225,17 @@ withDatabase('the API over a seeded database', () => {
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
         /fora do período/,
+      );
+    });
+
+    it('refuses to undo a record on a closed period', async () => {
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/periodos/${CLOSED_PERIOD}/lancamentos/${WORKER}/2026-08-03`,
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /quinzena já apurada/,
       );
     });
 

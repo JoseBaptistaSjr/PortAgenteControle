@@ -49,7 +49,8 @@ apps/api/            Fastify + Prisma
   seed/              geração dos dados fictícios
   test/
 apps/web/            Vite + React
-  src/
+  src/               tela, componentes e cliente da API
+  test/
 docs/                documentação e ADRs
 .githooks/           pre-commit e o teste dele
 docker-compose.yml   ambiente completo, com o banco semeado

@@ -69,10 +69,15 @@ banco ou tela não toca em regra. O motivo está no
 docker compose up
 ```
 
-Sobe API e banco **já semeado**. Não há passo manual, não é preciso criar
-usuário nem importar planilha: abre e o sistema está cheio, com uma quinzena
-fechada e outra em aberto. A tela entra na fase 3; até lá o que responde é a
-API:
+Sobe web, API e banco **já semeado**. Não há passo manual, não é preciso criar
+usuário nem importar planilha: abre <http://localhost:5173> e o sistema está
+cheio, com uma quinzena fechada e outra em aberto.
+
+Na tela: clique numa quinzena para abrir a apuração — cada dia é uma célula, e
+um clique lança. A quinzena fechada mostra o valor a receber de cada pessoa, e
+o clique nele abre o recibo.
+
+A API responde em <http://localhost:3000>, se você preferir olhar por lá:
 
 ```bash
 curl localhost:3000/obras
@@ -80,7 +85,7 @@ curl localhost:3000/periodos/obra-1-quinzena-2/apuracao
 curl localhost:3000/periodos/obra-1-quinzena-1/funcionarios/func-01/recibo
 ```
 
-Para mexer no código sem Docker, `npm test` roda o domínio inteiro em segundos,
+Para mexer no código sem Docker, `npm test` roda domínio e tela em segundos,
 sem banco e sem rede.
 
 ## Dados

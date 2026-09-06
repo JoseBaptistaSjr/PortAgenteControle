@@ -183,6 +183,22 @@ export function registerRoutes(
     return { ok: true };
   });
 
+  app.delete<{
+    Params: { periodId: string; workerId: string; day: string };
+  }>('/periodos/:periodId/lancamentos/:workerId/:day', async (request) => {
+    const record = await repository.period(request.params.periodId);
+    if (record.period.status === 'CLOSED') {
+      throw new DomainError(
+        'O período está fechado: não se apaga lançamento de quinzena já apurada.',
+      );
+    }
+    await repository.removeEntry(
+      request.params.workerId,
+      WorkDates.workDate(request.params.day),
+    );
+    return { ok: true };
+  });
+
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/fechamento',
     async (request) => {
