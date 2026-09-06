@@ -27,6 +27,14 @@ export type DayStatus =
 export interface DayTally {
   readonly date: WorkDate;
   readonly status: DayStatus;
+  /**
+   * Whether an absence on this day was excused.
+   *
+   * It is not a status of its own: an excused absence is still an absence,
+   * and still shows as one. What it changes is a single thing, three modules
+   * away — it does not wipe the bonus.
+   */
+  readonly waived: boolean;
   /** Only a worked day yields wages; a sick note is paid by the calculation,
    * under its own rule. */
   readonly halfDays: HalfDays;
@@ -38,6 +46,8 @@ export interface PeriodTally {
   readonly sickNoteDays: number;
   /** Workdays with a recorded absence. Never inferred from silence. */
   readonly absentDays: number;
+  /** How many of those absences were excused. */
+  readonly waivedDays: number;
   readonly pendingDays: number;
   /** Saturdays and Sundays nobody worked. Never absences. */
   readonly weekendDays: number;
@@ -69,33 +79,60 @@ export function tallyDay(
 ): DayTally {
   if (entry !== undefined) {
     if (entry.kind === 'SICK_NOTE') {
-      return { date: day, status: 'SICK_NOTE', halfDays: WorkedDays.NONE };
+      return {
+        date: day,
+        status: 'SICK_NOTE',
+        waived: false,
+        halfDays: WorkedDays.NONE,
+      };
     }
     if (entry.kind === 'ABSENCE') {
-      return { date: day, status: 'ABSENT', halfDays: WorkedDays.NONE };
+      return {
+        date: day,
+        status: 'ABSENT',
+        waived: entry.waived,
+        halfDays: WorkedDays.NONE,
+      };
     }
     return {
       date: day,
       status: 'WORKED',
+      waived: false,
       halfDays: WorkedDays.ofAmount(entry.amount),
     };
   }
 
   if (WorkDates.isWeekend(day)) {
-    return { date: day, status: 'WEEKEND', halfDays: WorkedDays.NONE };
+    return {
+      date: day,
+      status: 'WEEKEND',
+      waived: false,
+      halfDays: WorkedDays.NONE,
+    };
   }
 
   if (!site.conferred) {
-    return { date: day, status: 'PENDING', halfDays: WorkedDays.NONE };
+    return {
+      date: day,
+      status: 'PENDING',
+      waived: false,
+      halfDays: WorkedDays.NONE,
+    };
   }
 
   if (WorkDates.isAfter(day, clock.today())) {
-    return { date: day, status: 'PENDING', halfDays: WorkedDays.NONE };
+    return {
+      date: day,
+      status: 'PENDING',
+      waived: false,
+      halfDays: WorkedDays.NONE,
+    };
   }
 
   return {
     date: day,
     status: 'WORKED',
+    waived: false,
     halfDays: WorkedDays.ofAmount('FULL'),
   };
 }
@@ -117,6 +154,8 @@ export function tallyPeriod(
     workedHalfDays: WorkedDays.sum(days.map((day) => day.halfDays)),
     sickNoteDays: countOf(days, 'SICK_NOTE'),
     absentDays: countOf(days, 'ABSENT'),
+    waivedDays: days.filter((day) => day.status === 'ABSENT' && day.waived)
+      .length,
     pendingDays: countOf(days, 'PENDING'),
     weekendDays: countOf(days, 'WEEKEND'),
   };

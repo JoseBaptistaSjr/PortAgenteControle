@@ -59,6 +59,7 @@ async function main(): Promise<void> {
           onDay: toColumnDate(entry.day),
           kind: entry.kind,
           amount: entry.amount ?? null,
+          waived: entry.waived,
         })),
       }),
     ]);

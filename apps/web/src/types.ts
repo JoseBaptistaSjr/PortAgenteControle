@@ -14,6 +14,8 @@ export interface DayTally {
   readonly halfDays: number;
   /** Saturday or Sunday. Decided by the domain, never by the screen. */
   readonly weekend: boolean;
+  /** Whether an absence on this day was excused. */
+  readonly waived: boolean;
 }
 
 export interface Tally {
@@ -21,6 +23,7 @@ export interface Tally {
   readonly workedDays: string;
   readonly sickNoteDays: number;
   readonly absentDays: number;
+  readonly waivedDays: number;
   readonly pendingDays: number;
   readonly weekendDays: number;
 }

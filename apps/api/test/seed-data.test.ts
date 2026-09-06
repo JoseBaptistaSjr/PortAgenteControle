@@ -160,6 +160,84 @@ describe('what the demo has to show', () => {
   });
 });
 
+describe('the demonstration shows the bonus rule in all three states', () => {
+  // Uma regra cujo efeito não aparece em lugar nenhum da demonstração é uma
+  // regra que ninguém vai acreditar que existe. Este teste é o que impede o
+  // abono de virar código morto na vitrine.
+  const outcomes = () => {
+    const clock = fixedClock(WorkDates.workDate('2026-08-26'));
+    let clean = 0;
+    let savedByWaiver = 0;
+    let forfeited = 0;
+
+    for (const period of data.periods) {
+      for (const site of data.sites) {
+        const conferred = data.conferences.some(
+          (each) => each.periodId === period.id && each.siteId === site.id,
+        );
+        if (!conferred) continue;
+
+        const subject = Periods.sitePeriod(
+          Periods.period(period.start, period.end, period.status),
+          siteId(site.id),
+          true,
+        );
+
+        for (const person of data.workers.filter(
+          (each) => each.siteId === site.id,
+        )) {
+          const base = data.bases.find(
+            (each) =>
+              each.periodId === period.id && each.workerId === person.id,
+          );
+          if (base === undefined || base.bonusPerDayCents === 0) continue;
+
+          const entries = data.entries
+            .filter(
+              (each) =>
+                each.periodId === period.id && each.workerId === person.id,
+            )
+            .map((entry) => {
+              const id = workerId(entry.workerId);
+              if (entry.kind === 'SICK_NOTE')
+                return Entries.sickNote(id, entry.day);
+              if (entry.kind === 'ABSENCE')
+                return Entries.absence(id, entry.day, entry.waived);
+              return Entries.worked(id, entry.day, entry.amount ?? 'FULL');
+            });
+
+          const tally = Attendance.tallyPeriod(
+            subject,
+            workerId(person.id),
+            entries,
+            clock,
+          );
+
+          if (tally.absentDays > tally.waivedDays) forfeited += 1;
+          else if (tally.absentDays > 0) savedByWaiver += 1;
+          else clean += 1;
+        }
+      }
+    }
+
+    return { clean, savedByWaiver, forfeited };
+  };
+
+  it('has somebody who lost the bonus to an absence', () => {
+    expect(outcomes().forfeited).toBeGreaterThan(0);
+  });
+
+  it('has somebody who kept it only because the absence was excused', () => {
+    // O caso que prova que o abono faz alguma coisa. Sem ele no seed, a regra
+    // existiria e a demonstração nunca a mostraria.
+    expect(outcomes().savedByWaiver).toBeGreaterThan(0);
+  });
+
+  it('has somebody who kept it with nothing to excuse', () => {
+    expect(outcomes().clean).toBeGreaterThan(0);
+  });
+});
+
 describe('the names are invented, and look it', () => {
   it('calls people what a placeholder is called', () => {
     for (const worker of data.workers) {

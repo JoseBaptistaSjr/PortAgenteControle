@@ -27,7 +27,7 @@ export interface WageBreakdown {
   readonly wages: Cents;
   readonly bonus: Cents;
   /**
-   * True when an absence wiped the bonus for the whole period.
+   * True when an unexcused absence wiped the bonus for the whole period.
    *
    * A zero bonus alone does not say why: a base with no bonus and a period
    * that lost it look identical from the amount. The screen and the report
@@ -53,6 +53,10 @@ export interface WageBreakdown {
  * fell on. The bonus rewards showing up for the entire fortnight, so it is
  * all or nothing; see ADR 0004. Only a *recorded* absence does it: a pending
  * day, a weekend and a plain checked day all cost nothing.
+ *
+ * And only an **unexcused** one. An abono — a holiday, most of the time —
+ * takes that single effect away and nothing else: the day stays an absence,
+ * pays no daily wage and adds no bonus of its own. See ADR 0007.
  */
 export function calculate(
   site: SitePeriod,
@@ -80,7 +84,8 @@ export function calculate(
 
   const wages = Money.scale(base.dailyWage, paidHalfDays, 2);
 
-  const bonusForfeited = tally.absentDays > 0;
+  // Uma falta abonada continua sendo falta: ela só deixa de zerar o período.
+  const bonusForfeited = tally.absentDays > tally.waivedDays;
   const bonus = bonusForfeited
     ? ZERO
     : Money.scale(base.bonusPerDay, tally.workedHalfDays, 2);

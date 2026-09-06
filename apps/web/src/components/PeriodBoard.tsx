@@ -122,8 +122,9 @@ export function PeriodBoard({
       {open && conferred && (
         <p className="ajuda">
           Obra conferida: dia útil sem lançamento vale presença. Clique num dia
-          para registrar a exceção — falta → atestado → meia diária → volta a
-          presente. Dia que ainda não chegou não se lança.
+          para registrar a exceção — falta → falta abonada → atestado → meia
+          diária → volta a presente. Dia que ainda não chegou não se lança. Uma
+          falta zera a gratificação da quinzena inteira; abonada, não.
         </p>
       )}
 
@@ -175,7 +176,16 @@ export function PeriodBoard({
                     );
                   })}
                   <td className="numero">{worker.tally.workedDays}</td>
-                  <td className="numero">{worker.tally.absentDays}</td>
+                  <td className="numero">
+                    {worker.tally.absentDays}
+                    {worker.tally.waivedDays > 0 && (
+                      <span className="abonadas">
+                        {' '}
+                        ({worker.tally.waivedDays} abonada
+                        {worker.tally.waivedDays > 1 ? 's' : ''})
+                      </span>
+                    )}
+                  </td>
                   <td className="numero">{worker.tally.pendingDays}</td>
                   {calculation !== undefined && (
                     <td className="numero">

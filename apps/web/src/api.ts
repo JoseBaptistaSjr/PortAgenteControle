@@ -64,8 +64,13 @@ export const api = {
         workerId,
         day,
         kind:
-          choice === 'SICK_NOTE' || choice === 'ABSENCE' ? choice : 'WORKED',
+          choice === 'SICK_NOTE'
+            ? 'SICK_NOTE'
+            : choice === 'ABSENCE' || choice === 'ABSENCE_WAIVED'
+              ? 'ABSENCE'
+              : 'WORKED',
         amount: choice === 'HALF' ? 'HALF' : undefined,
+        waived: choice === 'ABSENCE_WAIVED' ? true : undefined,
       }),
     });
   },
