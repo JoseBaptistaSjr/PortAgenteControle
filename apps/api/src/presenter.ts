@@ -31,6 +31,7 @@ export function day(tally: DayTally): Record<string, unknown> {
     status: tally.status,
     halfDays: tally.halfDays,
     waived: tally.waived,
+    forfeits: tally.forfeits,
     // A tela precisa distinguir sábado de dia útil para saber o que um clique
     // significa, e quem sabe o que é fim de semana é o domínio, não ela.
     weekend: WorkDates.isWeekend(tally.date),
@@ -54,8 +55,11 @@ export function tally(subject: PeriodTally): Record<string, unknown> {
     workedDays: WorkedDays.format(subject.workedHalfDays),
     workedHalfDays: subject.workedHalfDays,
     sickNoteDays: subject.sickNoteDays,
+    fullWorkedDays: subject.fullWorkedDays,
     absentDays: subject.absentDays,
+    partialDays: subject.partialDays,
     waivedDays: subject.waivedDays,
+    forfeitingDays: subject.forfeitingDays,
     pendingDays: subject.pendingDays,
     weekendDays: subject.weekendDays,
   };

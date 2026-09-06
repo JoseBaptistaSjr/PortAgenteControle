@@ -243,7 +243,6 @@ export function registerRoutes(
       workerId?: string;
       day?: string;
       kind?: string;
-      amount?: string;
       waived?: boolean;
     };
   }>(
@@ -271,12 +270,11 @@ export function registerRoutes(
       }
 
       const kind = kindOf(body.kind);
-      const amount = kind === 'WORKED' ? amountOf(body.amount) : undefined;
-      // Só falta se abona. Marcar qualquer outra coisa como abonada seria
-      // guardar um estado que o domínio nunca vai ler.
-      if (body.waived === true && kind !== 'ABSENCE') {
+      // Só se abona o que zera a gratificação. Marcar qualquer outra coisa
+      // seria guardar um estado que o domínio nunca vai ler.
+      if (body.waived === true && kind !== 'ABSENCE' && kind !== 'HALF_DAY') {
         throw new DomainError(
-          'Só se abona falta: atestado e dia trabalhado não zeram a gratificação, então não há o que abonar.',
+          'Só se abona falta ou meia diária: atestado e dia trabalhado não zeram a gratificação, então não há o que abonar.',
         );
       }
 
@@ -285,7 +283,6 @@ export function registerRoutes(
         workerId: body.workerId,
         day,
         kind,
-        amount,
         waived: body.waived === true,
       });
 
@@ -372,20 +369,15 @@ export function registerRoutes(
   );
 }
 
-function kindOf(value: string | undefined): 'WORKED' | 'SICK_NOTE' | 'ABSENCE' {
+function kindOf(
+  value: string | undefined,
+): 'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENCE' {
   if (value === 'SICK_NOTE') return 'SICK_NOTE';
   if (value === 'ABSENCE') return 'ABSENCE';
+  if (value === 'HALF_DAY') return 'HALF_DAY';
   if (value === undefined || value === 'WORKED') return 'WORKED';
   throw new DomainError(
-    `"${value}" não é um lançamento: são falta, atestado ou dia trabalhado.`,
-  );
-}
-
-function amountOf(value: string | undefined): 'FULL' | 'HALF' {
-  if (value === undefined || value === 'FULL') return 'FULL';
-  if (value === 'HALF') return 'HALF';
-  throw new DomainError(
-    `Um dia vale uma diária ou meia; "${value}" não é nenhuma das duas.`,
+    `"${value}" não é um lançamento: são falta, meia diária, atestado ou dia trabalhado.`,
   );
 }
 

@@ -111,7 +111,7 @@ withDatabase('the API over a seeded database', () => {
     const posted = await app.inject({
       method: 'POST',
       url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
-      payload: { workerId: WORKER, day: PENDING_DAY, amount: 'HALF' },
+      payload: { workerId: WORKER, day: PENDING_DAY, kind: 'HALF_DAY' },
     });
     expect(posted.statusCode).toBe(201);
 
@@ -134,7 +134,8 @@ withDatabase('the API over a seeded database', () => {
     const worker = body.workers.find((each) => each.id === WORKER);
     const day = worker?.tally.days.find((each) => each.day === PENDING_DAY);
 
-    expect(day?.status).toBe('WORKED');
+    // Meia diária é status próprio: paga metade e zera a gratificação.
+    expect(day?.status).toBe('HALF_DAY');
     expect(day?.halfDays).toBe(1);
   });
 

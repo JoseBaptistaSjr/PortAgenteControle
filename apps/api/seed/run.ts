@@ -58,7 +58,6 @@ async function main(): Promise<void> {
           periodId: entry.periodId,
           onDay: toColumnDate(entry.day),
           kind: entry.kind,
-          amount: entry.amount ?? null,
           waived: entry.waived,
         })),
       }),

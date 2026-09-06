@@ -31,6 +31,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** O que o ciclo da tela quer dizer, no vocabulário da API. */
+function kindOf(choice: EntryChoice): string {
+  if (choice === 'SICK_NOTE') return 'SICK_NOTE';
+  if (choice === 'ABSENCE' || choice === 'ABSENCE_WAIVED') return 'ABSENCE';
+  if (choice === 'HALF_DAY' || choice === 'HALF_DAY_WAIVED') return 'HALF_DAY';
+  return 'WORKED';
+}
+
 export const api = {
   sites: () => request<readonly SiteSummary[]>('/obras'),
 
@@ -63,14 +71,11 @@ export const api = {
       body: JSON.stringify({
         workerId,
         day,
-        kind:
-          choice === 'SICK_NOTE'
-            ? 'SICK_NOTE'
-            : choice === 'ABSENCE' || choice === 'ABSENCE_WAIVED'
-              ? 'ABSENCE'
-              : 'WORKED',
-        amount: choice === 'HALF' ? 'HALF' : undefined,
-        waived: choice === 'ABSENCE_WAIVED' ? true : undefined,
+        kind: kindOf(choice),
+        waived:
+          choice === 'ABSENCE_WAIVED' || choice === 'HALF_DAY_WAIVED'
+            ? true
+            : undefined,
       }),
     });
   },

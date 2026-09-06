@@ -1,10 +1,6 @@
 import type { Cents, WorkDate } from '@portagentecontrole/domain';
 import { Money, WorkDates } from '@portagentecontrole/domain';
-import type {
-  DayAmount,
-  EntryKind,
-  PeriodStatus,
-} from '../generated/prisma/enums.js';
+import type { EntryKind, PeriodStatus } from '../generated/prisma/enums.js';
 
 /**
  * Where the database types and the domain types meet.
@@ -33,4 +29,4 @@ export function toCents(value: number): Cents {
   return Money.cents(value);
 }
 
-export type { DayAmount, EntryKind, PeriodStatus };
+export type { EntryKind, PeriodStatus };

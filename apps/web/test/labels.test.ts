@@ -16,13 +16,15 @@ const day = (
   halfDays: 0,
   weekend: false,
   waived: false,
+  forfeits: false,
   ...overrides,
 });
 
 describe('what a day looks like', () => {
   it('fills a whole day and hollows half of one', () => {
     expect(statusMark(day({ status: 'WORKED', halfDays: 2 }))).toBe('●');
-    expect(statusMark(day({ status: 'WORKED', halfDays: 1 }))).toBe('◐');
+    // Meia diária é status próprio, e não um dia trabalhado menor.
+    expect(statusMark(day({ status: 'HALF_DAY', halfDays: 1 }))).toBe('◐');
   });
 
   it('shows an absence and shows nothing at all for a pending day', () => {
@@ -38,10 +40,14 @@ describe('what a day looks like', () => {
     expect(statusTitle(day({ status: 'PENDING' }))).toBe(
       '20/08/2026 — Ninguém conferiu ainda',
     );
-    expect(statusTitle(day({ status: 'WORKED', halfDays: 1 }))).toBe(
-      '20/08/2026 — Trabalhou (meia diária)',
+    expect(statusTitle(day({ status: 'HALF_DAY', halfDays: 1 }))).toBe(
+      '20/08/2026 — Meia diária',
     );
     expect(statusTitle(day({ status: 'ABSENT' }))).toBe('20/08/2026 — Falta');
+    // Quando o dia custa a quinzena, o título diz isso.
+    expect(statusTitle(day({ status: 'ABSENT', forfeits: true }))).toBe(
+      '20/08/2026 — Falta (zera a gratificação da quinzena)',
+    );
   });
 });
 
@@ -54,8 +60,13 @@ describe('what a click means next', () => {
     expect(nextChoice(day({ status: 'ABSENT', waived: true }))).toBe(
       'SICK_NOTE',
     );
-    expect(nextChoice(day({ status: 'SICK_NOTE' }))).toBe('HALF');
-    expect(nextChoice(day({ status: 'WORKED', halfDays: 1 }))).toBe('NONE');
+    expect(nextChoice(day({ status: 'SICK_NOTE' }))).toBe('HALF_DAY');
+    expect(nextChoice(day({ status: 'HALF_DAY', halfDays: 1 }))).toBe(
+      'HALF_DAY_WAIVED',
+    );
+    expect(
+      nextChoice(day({ status: 'HALF_DAY', halfDays: 1, waived: true })),
+    ).toBe('NONE');
   });
 
   it('marks an exception on a day nobody has checked yet', () => {
@@ -80,10 +91,13 @@ describe('the abono, on the grid', () => {
     expect(statusMark(day({ status: 'ABSENT', waived: true }))).toBe('⊘');
   });
 
-  it('says in words what it spares', () => {
+  it('says in words what it spares, para os dois casos', () => {
     expect(statusTitle(day({ status: 'ABSENT', waived: true }))).toBe(
       '20/08/2026 — Falta abonada (não zera a gratificação)',
     );
+    expect(
+      statusTitle(day({ status: 'HALF_DAY', halfDays: 1, waived: true })),
+    ).toBe('20/08/2026 — Meia diária abonada (não zera a gratificação)');
   });
 
   it('is offered right after the falta, which is the gesture of a holiday', () => {

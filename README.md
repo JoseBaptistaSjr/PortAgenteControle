@@ -57,6 +57,12 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
   esse efeito e nada mais: o dia continua sendo falta, continua sem pagar
   diária e continua na contagem. Um escape que fizesse mais do que isso seria
   a forma óbvia de errar — [ADR 0007](docs/adr/0007-o-abono.md).
+- **Meia diária custa o mesmo que a falta, e meia diária de sábado não custa
+  nada.** Sair no meio do dia não é presença menor: é não ter comparecido, e a
+  gratificação premia ter comparecido à quinzena. Mas num sábado nada era
+  esperado, então quem trabalhou metade dele trabalhou a mais — e a regra que
+  pune a metade não pode alcançá-lo
+  ([ADR 0008](docs/adr/0008-meio-dia-como-status.md)).
 - **O valor da diária de um período não é o do cadastro de hoje.** Quem teve
   aumento não pode ver a quinzena passada mudar de valor. A base é congelada no
   ato de abrir o período, e o histórico fica imune a edição posterior.
@@ -100,8 +106,8 @@ nada nelas — é o estado que a demonstração existe para mostrar, e o painel 
 as duas leituras lado a lado, no mesmo intervalo de datas.
 
 Lance as exceções — um clique num dia percorre falta → falta abonada →
-atestado → meia diária → volta a presente — e depois **Conferir obra**: a grade
-inteira vira presença, menos o que você lançou.
+atestado → meia diária → meia abonada → volta a presente — e depois **Conferir
+obra**: a grade inteira vira presença, menos o que você lançou.
 
 A quinzena fechada mostra o valor a receber de cada pessoa, o clique nele abre o
 recibo, e o recibo sai em PDF pronto para assinar — um maço por obra, uma folha

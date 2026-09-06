@@ -72,9 +72,7 @@ describe('daily wage times the days tallied', () => {
     // Monday and Tuesday. The Monday is present by default; only the half
     // Tuesday had to be written down.
     const period = windowOf('2026-08-03', '2026-08-04');
-    const tally = tallyIn(period, [
-      Entries.worked(WORKER, day('2026-08-04'), 'HALF'),
-    ]);
+    const tally = tallyIn(period, [Entries.halfDay(WORKER, day('2026-08-04'))]);
 
     const result = Wages.calculate(period, wageBase(Money.brl(137, 55)), tally);
 
@@ -157,18 +155,33 @@ describe('the sick note', () => {
 });
 
 describe('bonus, allowance and advance', () => {
-  it('pays half a bonus for half a day worked', () => {
-    // A half day is worked, not missed: the bonus shrinks by half a day
-    // instead of being wiped.
+  it('wipes the bonus for half a day, exactly like an absence', () => {
+    // Meia diária não é presença menor: é não ter comparecido, e a
+    // gratificação premia ter comparecido à quinzena inteira. ADR 0008.
     const result = Wages.calculate(
       fortnight(),
       wageBase(Money.brl(137, 55), Money.brl(11)),
-      tallyOf([Entries.worked(WORKER, day(EVERY_WORKDAY[0] ?? ''), 'HALF')]),
+      tallyOf([Entries.halfDay(WORKER, day(EVERY_WORKDAY[0] ?? ''))]),
     );
 
-    // 9,5 × R$ 11,00 — meio dia abaixo dos R$ 110,00 da quinzena cheia.
-    expect(Money.format(result.bonus)).toBe('R$ 104,50');
+    expect(result.bonusForfeited).toBe(true);
+    expect(Money.isZero(result.bonus)).toBe(true);
+    // E continua pagando a metade da diária daquele dia.
+    expect(Money.format(result.wages)).toBe('R$ 1.306,73');
+  });
+
+  it('pays no bonus for the half day itself, even when it was excused', () => {
+    // Abonada, a meia diária deixa de zerar o período — e continua não
+    // gerando gratificação nenhuma para si mesma.
+    const result = Wages.calculate(
+      fortnight(),
+      wageBase(Money.brl(137, 55), Money.brl(11)),
+      tallyOf([Entries.halfDay(WORKER, day(EVERY_WORKDAY[0] ?? ''), true)]),
+    );
+
     expect(result.bonusForfeited).toBe(false);
+    // Nove dias inteiros × R$ 11,00. A metade não entra.
+    expect(Money.format(result.bonus)).toBe('R$ 99,00');
   });
 
   it('adds the allowance flat, whatever the days', () => {

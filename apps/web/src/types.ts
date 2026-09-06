@@ -5,7 +5,7 @@ export interface Amount {
 }
 
 export type DayStatus =
-  'WORKED' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
+  'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
 
 export interface DayTally {
   readonly day: string;
@@ -14,16 +14,21 @@ export interface DayTally {
   readonly halfDays: number;
   /** Saturday or Sunday. Decided by the domain, never by the screen. */
   readonly weekend: boolean;
-  /** Whether an absence on this day was excused. */
+  /** Whether a shortfall on this day was excused. */
   readonly waived: boolean;
+  /** Whether this day wipes the bonus of the whole period. */
+  readonly forfeits: boolean;
 }
 
 export interface Tally {
   readonly days: readonly DayTally[];
   readonly workedDays: string;
   readonly sickNoteDays: number;
+  readonly fullWorkedDays: number;
   readonly absentDays: number;
+  readonly partialDays: number;
   readonly waivedDays: number;
+  readonly forfeitingDays: number;
   readonly pendingDays: number;
   readonly weekendDays: number;
 }

@@ -340,13 +340,15 @@ ninguém pediu e que precisa ser preenchida corretamente em todo cadastro.
 cada uma cobrada num fechamento escolhido, e saldo devedor **derivado** das
 parcelas — nunca armazenado.
 
-### 11.4 Meio dia é quantidade, não status
+### 11.4 Meio dia era quantidade — resolvido
 
-O código modela meio dia como `WORKED` com `halfDays`, e ele **não** zera a
-gratificação. No negócio é status próprio que zera, como a falta.
+O código modelava meio dia como `WORKED` com `halfDays`, e ele não zerava a
+gratificação. Hoje é status próprio: paga meia diária, não gera gratificação e
+zera a do período, como a falta — e pode ser abonado pelo mesmo gesto
+([ADR 0008](adr/0008-meio-dia-como-status.md)).
 
-Depende da 11.1: sem abono, transformar meio dia em zeragem endurece mais ainda
-uma regra que já está sem escape.
+Uma distinção que a resolução trouxe e a especificação não citava: **meia diária
+de sábado não zera nada**, porque nada era esperado ali.
 
 ### 11.5 O período pertencia a uma obra — resolvido
 
@@ -375,10 +377,11 @@ Este arquivo diz o que o negócio faz, e a seção 11 diz onde o código ainda n
 faz. **Onde o projeto está não se lê aqui** — mora nos checkboxes do
 [roadmap](roadmap.md), que é a casa única desse fato.
 
-Das divergências da seção 11, três foram resolvidas — o padrão do dia (ADR
-0005), o período da empresa (ADR 0006) e o abono (ADR 0007). A 11.4, o meio
-dia, é a única que sobrou com código pendente por consequência direta de uma
-decisão já tomada; as outras esperam decisão, não código.
+Das divergências da seção 11, quatro foram resolvidas — o padrão do dia (ADR
+0005), o período da empresa (ADR 0006), o abono (ADR 0007) e o meio dia (ADR
+0008). **As que sobraram esperam decisão, não código**: a 11.2, se a
+gratificação é valor único ou campo por pessoa, e a 11.3, o adiantamento em
+parcelas.
 
 Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
 são divergências e sim trabalho que elas destravaram: **criar um fechamento**

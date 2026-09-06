@@ -157,17 +157,14 @@ o estado e a ordem.
 - [x] **o abono** — divergência 11.1. Uma falta abonada deixa de zerar a
       gratificação, e **não faz mais nada**: o limite está afirmado por teste —
       [ADR 0007](adr/0007-o-abono.md).
+- [x] **meio dia como status** — divergência 11.4. Deixou de ser "um dia
+      trabalhado menor": paga metade, não gera gratificação e zera a do
+      período, como a falta — e pode ser abonado
+      ([ADR 0008](adr/0008-meio-dia-como-status.md)).
 
-**Em aberto, na ordem em que compensa atacar:**
-
-- [ ] **meio dia como status** — divergência 11.4, e a única da seção 11 com
-      código pendente por consequência de decisão já tomada. Hoje é `WORKED`
-      com meia diária e não zera a gratificação; no negócio zera, como a falta.
-      O abono já existe, então a dependência que segurava este item saiu do
-      caminho, e a marca está no lugar certo para o meio dia também poder ser
-      abonado.
-      **Pronto quando:** meio dia zerar a gratificação como a falta, e puder
-      ser abonado pelo mesmo gesto.
+**Em aberto, na ordem em que compensa atacar.** As duas primeiras esperam
+**decisão**, não código: a seção 11 não tem mais nada com implementação
+pendente.
 
 - [ ] **a gratificação é valor único ou campo por pessoa?** — divergência 11.2.
       O código tem `bonusPerDay` congelado por pessoa; o negócio tem 30,00 por

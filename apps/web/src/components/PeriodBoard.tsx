@@ -139,7 +139,12 @@ export function PeriodBoard({
                 </th>
               ))}
               <th scope="col">Diárias</th>
-              <th scope="col">Faltas</th>
+              <th
+                scope="col"
+                title="Faltas e meias diárias — o que zera a gratificação"
+              >
+                Descontos
+              </th>
               <th scope="col">Pendentes</th>
               {calculation !== undefined && <th scope="col">A receber</th>}
             </tr>
@@ -161,7 +166,13 @@ export function PeriodBoard({
                     return (
                       <td
                         key={day.day}
-                        className={`dia dia-${day.status.toLowerCase()}`}
+                        className={[
+                          'dia',
+                          `dia-${day.status.toLowerCase()}`,
+                          day.waived ? 'dia-abonado' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
                       >
                         <button
                           type="button"
@@ -177,7 +188,7 @@ export function PeriodBoard({
                   })}
                   <td className="numero">{worker.tally.workedDays}</td>
                   <td className="numero">
-                    {worker.tally.absentDays}
+                    {worker.tally.absentDays + worker.tally.partialDays}
                     {worker.tally.waivedDays > 0 && (
                       <span className="abonadas">
                         {' '}
