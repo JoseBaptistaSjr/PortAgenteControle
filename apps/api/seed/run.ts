@@ -4,7 +4,7 @@ import { databaseUrl } from '../src/env.js';
 import { buildSeedData } from './data.js';
 
 /**
- * When the closed fortnight was checked.
+ * When a site was checked.
  *
  * Fixed, like the rest of the seed: stamping "now" would make the database
  * different on every run, and the whole point is that it is not.
@@ -26,6 +26,7 @@ async function main(): Promise<void> {
     await prisma.$transaction([
       prisma.dailyEntry.deleteMany(),
       prisma.periodWageBase.deleteMany(),
+      prisma.conference.deleteMany(),
       prisma.period.deleteMany(),
       prisma.worker.deleteMany(),
       prisma.site.deleteMany(),
@@ -35,13 +36,18 @@ async function main(): Promise<void> {
       prisma.period.createMany({
         data: data.periods.map((period) => ({
           id: period.id,
-          siteId: period.siteId,
           startsOn: toColumnDate(period.start),
           endsOn: toColumnDate(period.end),
           status: period.status,
+        })),
+      }),
+      prisma.conference.createMany({
+        data: data.conferences.map((conference) => ({
+          periodId: conference.periodId,
+          siteId: conference.siteId,
           // The instant is fixed like everything else here: a seed that
           // stamped "now" would produce a different database every run.
-          conferredOn: period.conferred ? CONFERRED_AT : null,
+          conferredOn: CONFERRED_AT,
         })),
       }),
       prisma.periodWageBase.createMany({ data: [...data.bases] }),
@@ -59,7 +65,8 @@ async function main(): Promise<void> {
 
     console.log(
       `Banco semeado: ${data.sites.length} obras, ${data.workers.length} funcionários, ` +
-        `${data.periods.length} períodos e ${data.entries.length} lançamentos.`,
+        `${data.periods.length} períodos, ${data.conferences.length} conferências ` +
+        `e ${data.entries.length} lançamentos.`,
     );
   } finally {
     await prisma.$disconnect();

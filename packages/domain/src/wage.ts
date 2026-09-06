@@ -3,7 +3,7 @@ import { DomainError } from './errors.js';
 import type { Cents } from './money.js';
 import { ZERO } from './money.js';
 import * as Money from './money.js';
-import type { Period } from './period.js';
+import type { SitePeriod } from './period.js';
 import type { WageBase } from './wage-base.js';
 import type { HalfDays } from './worked-days.js';
 import * as WorkedDays from './worked-days.js';
@@ -55,14 +55,14 @@ export interface WageBreakdown {
  * day, a weekend and a plain checked day all cost nothing.
  */
 export function calculate(
-  period: Period,
+  site: SitePeriod,
   base: WageBase,
   tally: PeriodTally,
   advance: Cents = ZERO,
 ): WageBreakdown {
   // Checking is what freezes the base and what gives the empty days their
   // meaning. Calculating before it would price a grid nobody has read.
-  if (!period.conferred) {
+  if (!site.conferred) {
     throw new DomainError(
       'A obra ainda não foi conferida neste período: sem a conferência a base de remuneração não está congelada, e os dias vazios ainda não significam nada.',
     );

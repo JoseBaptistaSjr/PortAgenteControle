@@ -12,21 +12,36 @@
  */
 export type Route =
   | { readonly name: 'sites' }
-  | { readonly name: 'period'; readonly periodId: string }
+  | {
+      readonly name: 'period';
+      readonly periodId: string;
+      readonly siteId: string;
+    }
   | {
       readonly name: 'receipt';
       readonly periodId: string;
+      readonly siteId: string;
       readonly workerId: string;
     };
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 
-  if (parts[0] === 'periodo' && parts[1] !== undefined) {
-    if (parts[2] === 'recibo' && parts[3] !== undefined) {
-      return { name: 'receipt', periodId: parts[1], workerId: parts[3] };
+  // O fechamento é da empresa e a apuração é de uma obra dentro dele, então o
+  // endereço carrega os dois: nenhum dos dois sozinho identifica uma tela.
+  if (parts[0] === 'periodo' && parts[1] !== undefined && parts[2] === 'obra') {
+    const siteId = parts[3];
+    if (siteId !== undefined) {
+      if (parts[4] === 'recibo' && parts[5] !== undefined) {
+        return {
+          name: 'receipt',
+          periodId: parts[1],
+          siteId,
+          workerId: parts[5],
+        };
+      }
+      return { name: 'period', periodId: parts[1], siteId };
     }
-    return { name: 'period', periodId: parts[1] };
   }
 
   // Endereço que ninguém reconhece leva à porta da frente, não a uma tela de
@@ -35,9 +50,11 @@ export function parseRoute(hash: string): Route {
 }
 
 export function toHash(route: Route): string {
-  if (route.name === 'period') return `#/periodo/${route.periodId}`;
+  if (route.name === 'period') {
+    return `#/periodo/${route.periodId}/obra/${route.siteId}`;
+  }
   if (route.name === 'receipt') {
-    return `#/periodo/${route.periodId}/recibo/${route.workerId}`;
+    return `#/periodo/${route.periodId}/obra/${route.siteId}/recibo/${route.workerId}`;
   }
   return '#/';
 }

@@ -49,27 +49,34 @@ const DAYS = [
   },
 ];
 
+/** O mesmo fechamento, o mesmo intervalo, duas obras em estados opostos — que
+ * é o que o período ser da empresa e a conferência ser da obra produz. */
+const PERIOD = {
+  id: 'quinzena-2',
+  start: '2026-08-16',
+  end: '2026-08-31',
+  formatted: '16/08/2026 a 31/08/2026',
+  status: 'OPEN',
+};
+
 const SITES = [
   {
     id: 'obra-1',
     name: 'Obra Rua Inventada',
-    periods: [
-      {
-        id: 'obra-1-quinzena-2',
-        start: '2026-08-16',
-        end: '2026-08-31',
-        formatted: '16/08/2026 a 31/08/2026',
-        status: 'OPEN',
-        conferred: true,
-      },
-    ],
+    periods: [{ ...PERIOD, conferred: true }],
+  },
+  {
+    id: 'obra-2',
+    name: 'Obra Travessa Fictícia',
+    periods: [{ ...PERIOD, conferred: false }],
   },
 ];
 
 const TALLY = {
   period: {
-    id: 'obra-1-quinzena-2',
+    id: 'quinzena-2',
     site: 'Obra Rua Inventada',
+    siteId: 'obra-1',
     start: '2026-08-16',
     end: '2026-08-31',
     status: 'OPEN',
@@ -93,7 +100,7 @@ const TALLY = {
 };
 
 const CALCULATION = {
-  period: { id: 'obra-1-quinzena-2', site: 'Obra Rua Inventada' },
+  period: { id: 'quinzena-2', site: 'Obra Rua Inventada' },
   workers: [
     {
       id: 'func-01',
@@ -160,18 +167,38 @@ afterEach(() => {
 });
 
 describe('the panel of sites', () => {
-  it('lists each site with its fortnights', async () => {
+  it('lists each site with the company fortnights', async () => {
     render(<App />);
     expect(await screen.findByText('Obra Rua Inventada')).toBeDefined();
-    expect(screen.getByText('16/08/2026 a 31/08/2026')).toBeDefined();
-    expect(screen.getByText('em apuração')).toBeDefined();
+    expect(screen.getByText('Obra Travessa Fictícia')).toBeDefined();
+    // O mesmo intervalo aparece nas duas obras: as datas são da empresa.
+    expect(screen.getAllByText('16/08/2026 a 31/08/2026')).toHaveLength(2);
+  });
+
+  it('shows the two sites in opposite states inside the same fortnight', async () => {
+    // O fechamento é da empresa e a conferência é da obra, então duas obras
+    // do mesmo intervalo estão rotineiramente em estados diferentes.
+    render(<App />);
+    await screen.findByText('Obra Rua Inventada');
+
+    expect(screen.getByText('conferida')).toBeDefined();
+    expect(screen.getByText('a conferir')).toBeDefined();
+  });
+
+  it('opens the address with both keys, because neither alone is a screen', async () => {
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/periodo/quinzena-2/obra/obra-1');
+    });
   });
 });
 
 describe('recording and checking, on the same screen', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);
-    (await screen.findByText('16/08/2026 a 31/08/2026')).click();
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
     await screen.findByText(/hoje é 2026-08-26/);
   };
 
@@ -248,7 +275,7 @@ describe('the checking, which is what the empty day waits for', () => {
   const openUnchecked = async (): Promise<void> => {
     stubFetch({ period: { ...TALLY.period, conferred: false } });
     render(<App />);
-    (await screen.findByText('16/08/2026 a 31/08/2026')).click();
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
     await screen.findByText(/hoje é 2026-08-26/);
   };
 
@@ -279,7 +306,7 @@ describe('the checking, which is what the empty day waits for', () => {
   it('offers closing once the site has been checked', async () => {
     stubFetch();
     render(<App />);
-    (await screen.findByText('16/08/2026 a 31/08/2026')).click();
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
     await screen.findByText(/hoje é 2026-08-26/);
 
     expect(screen.getByText('Fechar período')).toBeDefined();
@@ -293,7 +320,7 @@ describe('a closed period', () => {
       period: { ...TALLY.period, status: 'CLOSED', conferred: true },
     });
     render(<App />);
-    (await screen.findByText('16/08/2026 a 31/08/2026')).click();
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
 
     expect(await screen.findByText(/Período fechado/)).toBeDefined();
     const cell = screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta');

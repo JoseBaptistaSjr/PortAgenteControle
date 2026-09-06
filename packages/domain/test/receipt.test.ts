@@ -29,11 +29,9 @@ const fortnight = (
   status: PeriodStatus = 'CLOSED',
   conferred = status === 'CLOSED',
 ) =>
-  Periods.period(
+  Periods.sitePeriod(
+    Periods.period(day('2026-08-01'), day('2026-08-15'), status),
     SITE_ID,
-    day('2026-08-01'),
-    day('2026-08-15'),
-    status,
     conferred,
   );
 
@@ -52,11 +50,13 @@ const build = (options: {
   const period =
     options.from === undefined
       ? fortnight(status, true)
-      : Periods.period(
+      : Periods.sitePeriod(
+          Periods.period(
+            day(options.from),
+            day(options.to ?? options.from),
+            status,
+          ),
           SITE_ID,
-          day(options.from),
-          day(options.to ?? options.from),
-          status,
           true,
         );
   const base = wageBase(

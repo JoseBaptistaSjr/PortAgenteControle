@@ -21,6 +21,43 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O fechamento passou a ser da empresa
+
+**Data:** 2026-09-06
+
+O período tinha obra: três obras produziam seis quinzenas, e *"a primeira
+quinzena de agosto"* era três coisas diferentes que por acaso tinham as mesmas
+datas. Agora o **fechamento é da empresa** — um intervalo escolhido uma vez,
+dentro do qual todas as obras são apuradas — e o que acontece obra a obra é a
+**conferência**, que ganhou tabela própria.
+
+**O que isso passou a permitir dizer:** duas obras do mesmo fechamento em
+estados opostos. Uma já lida, pagando os dias vazios como presença; a outra
+ainda intocada, com todo dia vazio significando "ninguém olhou". É o caso comum
+— o escritório passa pelas obras uma de cada vez — e antes era impossível de
+representar. A demonstração passou a mostrar isso: na quinzena aberta, uma obra
+conferida e duas não.
+
+**O que passou a existir:**
+
+- **`SitePeriod`, o fechamento visto de uma obra**, e é ele que o domínio
+  manipula. As datas sozinhas não dizem o que um dia vazio significa, então
+  nada lê ou precifica uma grade a partir do período cru.
+- **O endereço carrega as duas chaves** — `/periodos/:id/obras/:id/apuracao` —,
+  e o que é da empresa não leva obra: `/periodos/:id/fechamento`.
+- **Fechar exige todas as obras conferidas, e a recusa nomeia quais faltam.**
+  Recusa que não diz o que fazer a seguir é um beco sem saída com aparência de
+  cuidado.
+
+**O banco passou a recusar** dois fechamentos com o mesmo intervalo — o que
+antes era impossível de exigir, porque seis períodos com as mesmas datas eram o
+funcionamento normal.
+
+Razão e alternativas descartadas no
+[ADR 0006](docs/adr/0006-periodo-da-empresa.md).
+
+---
+
 ## O dia vazio passou a ser presença
 
 **Data:** 2026-09-06

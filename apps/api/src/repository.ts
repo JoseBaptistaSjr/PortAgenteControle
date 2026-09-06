@@ -2,6 +2,7 @@ import type {
   DailyEntry,
   Period,
   Site,
+  SitePeriod,
   WageBase,
   Worker,
   WorkDate,
@@ -26,10 +27,20 @@ import { toColumnDate, toWorkDate } from './db/mapping.js';
  * file's.
  */
 
+/** The company's period, as it is stored. */
 export interface PeriodRecord {
   readonly id: string;
   readonly period: Period;
+}
+
+/**
+ * That period seen from one site, which is what everything else works with:
+ * the dates alone do not say what an empty day means.
+ */
+export interface SitePeriodRecord {
+  readonly id: string;
   readonly siteName: string;
+  readonly sitePeriod: SitePeriod;
 }
 
 export interface WorkerTallyInput {
@@ -47,32 +58,59 @@ export class Repository {
     return rows.map((row) => buildSite(siteId(row.id), row.name));
   }
 
-  async periodsOfSite(id: string): Promise<readonly PeriodRecord[]> {
+  /** Every period of the company, oldest first. They are the same for all
+   * sites — what differs site by site is the checking. */
+  async periods(): Promise<readonly PeriodRecord[]> {
     const rows = await this.prisma.period.findMany({
-      where: { siteId: id },
       orderBy: { startsOn: 'asc' },
-      include: { site: true },
     });
     return rows.map((row) => this.toPeriodRecord(row));
   }
 
   async period(id: string): Promise<PeriodRecord> {
-    const row = await this.prisma.period.findUnique({
-      where: { id },
-      include: { site: true },
-    });
+    const row = await this.prisma.period.findUnique({ where: { id } });
     if (row === null) {
       throw new DomainError(`Período ${id} não encontrado.`);
     }
     return this.toPeriodRecord(row);
   }
 
+  /** Which sites have been checked in this period. */
+  async conferredSitesOf(periodId: string): Promise<ReadonlySet<string>> {
+    const rows = await this.prisma.conference.findMany({
+      where: { periodId },
+      select: { siteId: true },
+    });
+    return new Set(rows.map((row) => row.siteId));
+  }
+
+  async sitePeriod(periodId: string, site: string): Promise<SitePeriodRecord> {
+    const record = await this.period(periodId);
+    const row = await this.prisma.site.findUnique({ where: { id: site } });
+    if (row === null) {
+      throw new DomainError(`Obra ${site} não encontrada.`);
+    }
+    const conference = await this.prisma.conference.findUnique({
+      where: { periodId_siteId: { periodId, siteId: site } },
+    });
+
+    return {
+      id: record.id,
+      siteName: row.name,
+      sitePeriod: Periods.sitePeriod(
+        record.period,
+        siteId(site),
+        conference !== null,
+      ),
+    };
+  }
+
   /** Everyone on the site, with what was recorded for them in this period. */
   async tallyInputs(
-    record: PeriodRecord,
+    record: SitePeriodRecord,
   ): Promise<readonly WorkerTallyInput[]> {
     const workers = await this.prisma.worker.findMany({
-      where: { siteId: record.period.siteId },
+      where: { siteId: record.sitePeriod.siteId },
       orderBy: { name: 'asc' },
       include: {
         entries: { where: { periodId: record.id }, orderBy: { onDay: 'asc' } },
@@ -149,11 +187,22 @@ export class Repository {
    * happened". Recorded once — checking again would move the instant and say
    * something happened that did not.
    */
-  async conferPeriod(id: string, at: Date): Promise<void> {
-    await this.prisma.period.updateMany({
-      where: { id, conferredOn: null },
-      data: { conferredOn: at },
+  async conferSite(periodId: string, site: string, at: Date): Promise<void> {
+    await this.prisma.conference.create({
+      data: { periodId, siteId: site, conferredOn: at },
     });
+  }
+
+  /** The sites that still have no checking in this period. Closing the period
+   * with any of them left would settle a grid nobody read. */
+  async sitesAwaitingChecking(periodId: string): Promise<readonly string[]> {
+    const [sites, conferred] = await Promise.all([
+      this.prisma.site.findMany({ orderBy: { name: 'asc' } }),
+      this.conferredSitesOf(periodId),
+    ]);
+    return sites
+      .filter((site) => !conferred.has(site.id))
+      .map((site) => site.name);
   }
 
   async closePeriod(id: string): Promise<void> {
@@ -165,22 +214,16 @@ export class Repository {
 
   private toPeriodRecord(row: {
     id: string;
-    siteId: string;
     startsOn: Date;
     endsOn: Date;
     status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
-    conferredOn: Date | null;
-    site: { name: string };
   }): PeriodRecord {
     return {
       id: row.id,
-      siteName: row.site.name,
       period: Periods.period(
-        siteId(row.siteId),
         toWorkDate(row.startsOn),
         toWorkDate(row.endsOn),
         row.status,
-        row.conferredOn !== null,
       ),
     };
   }

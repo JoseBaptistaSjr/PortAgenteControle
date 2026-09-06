@@ -47,13 +47,15 @@ export interface SeedWorker {
 
 export interface SeedPeriod {
   readonly id: string;
-  readonly siteId: string;
   readonly start: WorkDate;
   readonly end: WorkDate;
   readonly status: 'OPEN' | 'CLOSED';
-  /** Whether the site was checked in this period. The closed fortnight was;
-   * the open one was not, which is what the demonstration is for. */
-  readonly conferred: boolean;
+}
+
+/** One site, read and declared checked inside one period. */
+export interface SeedConference {
+  readonly periodId: string;
+  readonly siteId: string;
 }
 
 export interface SeedEntry {
@@ -78,6 +80,7 @@ export interface SeedData {
   readonly sites: readonly SeedSite[];
   readonly workers: readonly SeedWorker[];
   readonly periods: readonly SeedPeriod[];
+  readonly conferences: readonly SeedConference[];
   readonly entries: readonly SeedEntry[];
   readonly bases: readonly SeedWageBase[];
 }
@@ -96,28 +99,39 @@ export function buildSeedData(): SeedData {
     siteId: sites[index % sites.length]?.id ?? '',
   }));
 
-  const periods: SeedPeriod[] = [];
-  for (const site of sites) {
-    periods.push({
-      id: `${site.id}-quinzena-1`,
-      siteId: site.id,
+  // Two periods for the whole company, not two per site: the dates are chosen
+  // once and every site is tallied inside them.
+  const periods: SeedPeriod[] = [
+    {
+      id: 'quinzena-1',
       start: CLOSED_PERIOD.start,
       end: CLOSED_PERIOD.end,
       status: 'CLOSED',
-      conferred: true,
-    });
-    // The open fortnight is deliberately **not** checked. It is what the
-    // demonstration exists to show: the grid reads "nobody looked" until
-    // somebody checks the site, and only then does an empty day mean present.
-    periods.push({
-      id: `${site.id}-quinzena-2`,
-      siteId: site.id,
+    },
+    {
+      id: 'quinzena-2',
       start: OPEN_PERIOD.start,
       end: OPEN_PERIOD.end,
       status: 'OPEN',
-      conferred: false,
-    });
-  }
+    },
+  ];
+
+  /**
+   * Who was checked, and when.
+   *
+   * The closed fortnight is checked everywhere — it had to be, to be closed.
+   * The open one is checked on the **last site only**, so the panel shows the
+   * two states side by side inside the same dates: one site already reading
+   * its empty days as presence, the others still untouched. That contrast is
+   * the whole reason the checking is per site.
+   */
+  const lastSite = sites[sites.length - 1];
+  const conferences: SeedConference[] = [
+    ...sites.map((site) => ({ periodId: 'quinzena-1', siteId: site.id })),
+    ...(lastSite === undefined
+      ? []
+      : [{ periodId: 'quinzena-2', siteId: lastSite.id }]),
+  ];
 
   const entries: SeedEntry[] = [];
   const bases: SeedWageBase[] = [];
@@ -125,9 +139,7 @@ export function buildSeedData(): SeedData {
   for (const period of periods) {
     const days = WorkDates.range(period.start, period.end);
 
-    for (const worker of workers.filter(
-      (each) => each.siteId === period.siteId,
-    )) {
+    for (const worker of workers) {
       // Odd cents on purpose: it is what makes half a wage land on half a
       // cent and exercise the rounding of ADR 0002.
       const dailyWage = dice.between(2400, 3600) * 5 + 5;
@@ -168,7 +180,7 @@ export function buildSeedData(): SeedData {
     }
   }
 
-  return { sites, workers, periods, entries, bases };
+  return { sites, workers, periods, conferences, entries, bases };
 }
 
 /**

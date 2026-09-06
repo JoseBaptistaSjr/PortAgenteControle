@@ -231,3 +231,13 @@ tbody th {
   border-top: 1px solid var(--linha);
   padding-top: 0.6rem;
 }
+
+/* O fechamento é da empresa; a conferência é desta obra. O selo existe para
+   as duas obras do mesmo intervalo não parecerem estar no mesmo estado. */
+.selo-conferida {
+  background: color-mix(in srgb, var(--ok, #2a6350) 18%, transparent);
+}
+
+.selo-a-conferir {
+  background: color-mix(in srgb, var(--pendente) 22%, transparent);
+}

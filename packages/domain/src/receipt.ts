@@ -2,7 +2,7 @@ import * as Words from './amount-in-words.js';
 import { DomainError } from './errors.js';
 import type { Cents } from './money.js';
 import * as Money from './money.js';
-import type { Period } from './period.js';
+import type { Period, SitePeriod } from './period.js';
 import type { Site } from './site.js';
 import type { WageBase } from './wage-base.js';
 import type { WageBreakdown } from './wage.js';
@@ -36,7 +36,7 @@ export interface Receipt {
 export interface ReceiptInput {
   readonly worker: Worker;
   readonly site: Site;
-  readonly period: Period;
+  readonly period: SitePeriod;
   readonly base: WageBase;
   readonly breakdown: WageBreakdown;
 }
@@ -53,7 +53,8 @@ const NOTICE =
  * on a signed document.
  */
 export function receipt(input: ReceiptInput): Receipt {
-  const { worker, site, period, base, breakdown } = input;
+  const { worker, site, period: sitePeriod, base, breakdown } = input;
+  const period = sitePeriod.period;
 
   if (period.status !== 'CLOSED') {
     throw new DomainError(
@@ -65,7 +66,7 @@ export function receipt(input: ReceiptInput): Receipt {
       `${worker.name} não está lotado na obra ${site.name}.`,
     );
   }
-  if (period.siteId !== site.id) {
+  if (sitePeriod.siteId !== site.id) {
     throw new DomainError(`O período apurado não é da obra ${site.name}.`);
   }
   if (Money.isNegative(breakdown.toReceive)) {

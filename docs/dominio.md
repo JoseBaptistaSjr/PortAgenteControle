@@ -346,14 +346,16 @@ gratificação. No negócio é status próprio que zera, como a falta.
 Depende da 11.1: sem abono, transformar meio dia em zeragem endurece mais ainda
 uma regra que já está sem escape.
 
-### 11.5 O período pertence a uma obra
+### 11.5 O período pertencia a uma obra — resolvido
 
-`Period.siteId` amarra o período a uma obra. No negócio o fechamento é **da
-empresa**, com datas únicas, e é a **conferência** que acontece por obra.
+`Period.siteId` amarrava o período a uma obra: três obras produziam seis
+quinzenas. Hoje o fechamento é **da empresa**, com datas únicas, e a
+**conferência** tem tabela própria de (fechamento, obra) —
+[ADR 0006](adr/0006-periodo-da-empresa.md).
 
-Não é erro — é simplificação defensável, e evita a tabela de conferência
-inteira. Mas muda o que "abrir o período" significa: aqui abre-se obra a obra;
-lá abre-se o período uma vez e confere-se obra a obra.
+O que a mudança passou a permitir dizer, e antes era impossível: duas obras do
+mesmo fechamento em estados opostos, uma já conferida e a outra não. É o caso
+comum, porque o escritório passa pelas obras uma de cada vez.
 
 ### 11.6 Fora do escopo atual, e é deliberado
 
@@ -374,7 +376,7 @@ O que falta é sobretudo decisão — as divergências da seção 11. A 11.1, o 
 é a única que tem código pendente por consequência direta de uma decisão já
 tomada.
 
-A 11.5 — o período pertencer a uma obra — ganhou peso com o
-[ADR 0005](adr/0005-o-dia-vazio-e-presenca.md): a conferência passou a existir
-como ato, mas mora no período, que é da obra. Quando o fechamento virar da
-empresa, ela precisa de casa própria.
+A 11.5 foi resolvida pelo [ADR 0006](adr/0006-periodo-da-empresa.md): o
+fechamento passou a ser da empresa e a conferência ganhou casa própria. Sobrou
+dela uma tela que não existe — **criar um fechamento**, com as datas escolhidas
+pelo operador. O seed escreve os dois que existem.

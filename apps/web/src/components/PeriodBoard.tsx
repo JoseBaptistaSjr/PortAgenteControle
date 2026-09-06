@@ -18,11 +18,13 @@ import type { CalculationView, PeriodTallyView } from '../types.js';
  */
 export function PeriodBoard({
   periodId,
+  siteId,
   onError,
   onClosed,
   onReceipt,
 }: {
   readonly periodId: string;
+  readonly siteId: string;
   readonly onError: (message: string) => void;
   readonly onClosed: () => void;
   readonly onReceipt: (workerId: string) => void;
@@ -33,17 +35,17 @@ export function PeriodBoard({
 
   const load = useCallback(async () => {
     try {
-      const tally = await api.tally(periodId);
+      const tally = await api.tally(periodId, siteId);
       setView(tally);
       setCalculation(
         tally.period.status === 'CLOSED'
-          ? await api.calculation(periodId)
+          ? await api.calculation(periodId, siteId)
           : undefined,
       );
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     }
-  }, [periodId, onError]);
+  }, [periodId, siteId, onError]);
 
   useEffect(() => {
     void load();
@@ -64,7 +66,7 @@ export function PeriodBoard({
 
     setBusy(true);
     try {
-      await api.record(periodId, workerId, day, nextChoice(cell));
+      await api.record(periodId, siteId, workerId, day, nextChoice(cell));
       await load();
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
@@ -76,7 +78,7 @@ export function PeriodBoard({
   const confer = async (): Promise<void> => {
     setBusy(true);
     try {
-      await api.confer(periodId);
+      await api.confer(periodId, siteId);
       await load();
       onClosed();
     } catch (cause) {
@@ -222,7 +224,7 @@ export function PeriodBoard({
           Período fechado: os valores estão congelados e o recibo pode ser
           emitido. Clique no valor a receber, ou baixe{' '}
           <a
-            href={api.receiptsPdfUrl(periodId)}
+            href={api.receiptsPdfUrl(periodId, siteId)}
             target="_blank"
             rel="noreferrer"
           >
