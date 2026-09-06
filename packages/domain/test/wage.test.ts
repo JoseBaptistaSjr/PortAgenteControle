@@ -23,7 +23,11 @@ const fortnight = (
   status: PeriodStatus = 'CLOSED',
   conferred = status === 'CLOSED',
 ) =>
-  Periods.period(SITE, day('2026-08-01'), day('2026-08-15'), status, conferred);
+  Periods.sitePeriod(
+    Periods.period(day('2026-08-01'), day('2026-08-15'), status),
+    SITE,
+    conferred,
+  );
 
 /** Every workday of the fortnight below — the weekends are not in it. */
 const EVERY_WORKDAY = [
@@ -47,7 +51,11 @@ const EVERY_WORKDAY = [
  * the other eight workdays would be paid too, and rightly so.
  */
 const windowOf = (start: string, end: string) =>
-  Periods.period(SITE, day(start), day(end), 'CLOSED', true);
+  Periods.sitePeriod(
+    Periods.period(day(start), day(end), 'CLOSED'),
+    SITE,
+    true,
+  );
 
 const tallyIn = (
   period: ReturnType<typeof windowOf>,
@@ -265,11 +273,9 @@ describe('an absence and the bonus', () => {
   it('is not set off by a day nobody has looked at yet', () => {
     // An open period mid-flight has days still to come. They are not absences,
     // so the bonus is not lost before the fortnight has even ended.
-    const stillRunning = Periods.period(
+    const stillRunning = Periods.sitePeriod(
+      Periods.period(day('2026-08-17'), day('2026-08-28'), 'OPEN'),
       SITE,
-      day('2026-08-17'),
-      day('2026-08-28'),
-      'OPEN',
       true,
     );
     const tally = Attendance.tallyPeriod(stillRunning, WORKER, [], clock);

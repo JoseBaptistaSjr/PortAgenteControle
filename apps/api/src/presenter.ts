@@ -1,6 +1,7 @@
 import type {
   Cents,
   DayTally,
+  Period,
   PeriodTally,
   Receipt,
   WageBreakdown,
@@ -32,6 +33,17 @@ export function day(tally: DayTally): Record<string, unknown> {
     // A tela precisa distinguir sábado de dia útil para saber o que um clique
     // significa, e quem sabe o que é fim de semana é o domínio, não ela.
     weekend: WorkDates.isWeekend(tally.date),
+  };
+}
+
+/** The dates of a period, in both shapes: the ISO one to compare and the
+ * Brazilian one to read. */
+export function period(subject: Period): Record<string, unknown> {
+  return {
+    start: subject.start,
+    end: subject.end,
+    formatted: `${WorkDates.format(subject.start)} a ${WorkDates.format(subject.end)}`,
+    status: subject.status,
   };
 }
 

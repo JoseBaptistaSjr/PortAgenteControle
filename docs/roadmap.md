@@ -186,13 +186,19 @@ compensa atacá-los — o **porquê** de cada um mora lá, e não se repete aqui
       e saldo devedor **derivado** delas. Saldo guardado é saldo que
       desencontra.
 
-- [ ] **o período é da empresa, a conferência é por obra** — divergência 11.5.
-      Deixou de ser pergunta: o [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md)
-      trouxe a conferência como ato de verdade, mas ela mora no período, que
-      ainda tem `siteId`. Falta o fechamento virar da empresa, com datas
-      únicas, e a conferência ganhar tabela própria de (fechamento, obra).
-      **Pronto quando:** `Period` não tiver mais `siteId`, e conferir uma obra
-      não conferir as outras.
+- [x] **o período é da empresa, a conferência é por obra** — divergência 11.5.
+      `Period` perdeu `siteId`, o fechamento passou a ter datas únicas para
+      todas as obras, e a conferência ganhou tabela própria de (fechamento,
+      obra). Duas obras do mesmo fechamento em estados opostos deixaram de ser
+      impossíveis de representar, e passaram a ser o que a demonstração mostra
+      — [ADR 0006](adr/0006-periodo-da-empresa.md).
+
+- [ ] **criar um fechamento pela tela** — sobrou da 11.5. A especificação diz
+      que o operador escolhe as datas, e um fechamento pode atravessar o mês
+      (31/08 a 11/09). Hoje só o seed escreve período, e `NOT_OPENED` continua
+      sendo um estado que nada alcança.
+      **Pronto quando:** der para criar um fechamento com datas escolhidas, e
+      o estado `NOT_OPENED` deixar de ser inalcançável.
 
 A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
 entra aqui se for feita, não como fase. Note que ela traz uma regra que o

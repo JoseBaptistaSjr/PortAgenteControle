@@ -8,17 +8,23 @@ describe('reading the address', () => {
     expect(parseRoute('#/')).toEqual({ name: 'sites' });
   });
 
-  it('opens a fortnight straight from a link', () => {
-    expect(parseRoute('#/periodo/obra-1-quinzena-2')).toEqual({
+  it('opens one site of one fortnight straight from a link', () => {
+    // As duas chaves, porque nenhuma sozinha identifica uma tela: o
+    // fechamento é da empresa e a apuração acontece dentro de uma obra.
+    expect(parseRoute('#/periodo/quinzena-2/obra/obra-1')).toEqual({
       name: 'period',
-      periodId: 'obra-1-quinzena-2',
+      periodId: 'quinzena-2',
+      siteId: 'obra-1',
     });
   });
 
   it('opens one person receipt straight from a link', () => {
-    expect(parseRoute('#/periodo/obra-1-quinzena-1/recibo/func-01')).toEqual({
+    expect(
+      parseRoute('#/periodo/quinzena-1/obra/obra-1/recibo/func-01'),
+    ).toEqual({
       name: 'receipt',
-      periodId: 'obra-1-quinzena-1',
+      periodId: 'quinzena-1',
+      siteId: 'obra-1',
       workerId: 'func-01',
     });
   });
@@ -27,9 +33,13 @@ describe('reading the address', () => {
     // Quem digitou errado quer chegar a algum lugar, não a uma tela de erro.
     expect(parseRoute('#/nada')).toEqual({ name: 'sites' });
     expect(parseRoute('#/periodo')).toEqual({ name: 'sites' });
-    expect(parseRoute('#/periodo/obra-1/recibo')).toEqual({
+    // Um período sem obra não é uma tela: falta metade do endereço.
+    expect(parseRoute('#/periodo/quinzena-2')).toEqual({ name: 'sites' });
+    expect(parseRoute('#/periodo/quinzena-2/obra')).toEqual({ name: 'sites' });
+    expect(parseRoute('#/periodo/quinzena-1/obra/obra-1/recibo')).toEqual({
       name: 'period',
-      periodId: 'obra-1',
+      periodId: 'quinzena-1',
+      siteId: 'obra-1',
     });
   });
 });
@@ -38,8 +48,13 @@ describe('writing the address', () => {
   it('writes what it can read back', () => {
     const routes = [
       { name: 'sites' },
-      { name: 'period', periodId: 'obra-1-quinzena-2' },
-      { name: 'receipt', periodId: 'obra-1-quinzena-1', workerId: 'func-01' },
+      { name: 'period', periodId: 'quinzena-2', siteId: 'obra-1' },
+      {
+        name: 'receipt',
+        periodId: 'quinzena-1',
+        siteId: 'obra-1',
+        workerId: 'func-01',
+      },
     ] as const;
 
     for (const route of routes) {

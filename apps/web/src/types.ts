@@ -52,6 +52,7 @@ export interface PeriodTallyView {
   readonly period: {
     readonly id: string;
     readonly site: string;
+    readonly siteId: string;
     readonly start: string;
     readonly end: string;
     readonly status: PeriodSummary['status'];

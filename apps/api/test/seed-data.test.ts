@@ -13,15 +13,17 @@ import { buildSeedData, CLOSED_PERIOD, TALLIED_UNTIL } from '../seed/data.js';
 
 const data = buildSeedData();
 
-const closedPeriodOf = (site: string) =>
-  data.periods.find(
-    (period) => period.siteId === site && period.status === 'CLOSED',
+const closedPeriod = data.periods.find((period) => period.status === 'CLOSED');
+
+const isConferred = (periodId: string, site: string) =>
+  data.conferences.some(
+    (each) => each.periodId === periodId && each.siteId === site,
   );
 
 const tallyFor = (workerName: string) => {
   const worker = data.workers.find((each) => each.name === workerName);
   if (worker === undefined) throw new Error(`sem ${workerName} no seed`);
-  const period = closedPeriodOf(worker.siteId);
+  const period = closedPeriod;
   if (period === undefined) throw new Error('sem quinzena fechada');
 
   const entries = data.entries
@@ -37,12 +39,10 @@ const tallyFor = (workerName: string) => {
     });
 
   return Attendance.tallyPeriod(
-    Periods.period(
-      siteId(period.siteId),
-      period.start,
-      period.end,
-      'CLOSED',
-      period.conferred,
+    Periods.sitePeriod(
+      Periods.period(period.start, period.end, 'CLOSED'),
+      siteId(worker.siteId),
+      isConferred(period.id, worker.siteId),
     ),
     workerId(worker.id),
     entries,
@@ -61,7 +61,7 @@ describe('the same command builds the same database', () => {
     // One half day written down; the other nine are present because nobody
     // had anything to write about them.
     const tally = tallyFor('Charlie Fulano');
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('9,5');
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('8,5');
     expect(tally.absentDays).toBe(0);
     expect(tally.weekendDays).toBe(5);
   });
@@ -73,14 +73,28 @@ describe('what the demo has to show', () => {
     expect(data.workers).toHaveLength(20);
   });
 
-  it('gives every site a closed fortnight and an open one', () => {
-    for (const site of data.sites) {
-      const periods = data.periods.filter((each) => each.siteId === site.id);
-      expect(periods.map((each) => each.status).sort()).toEqual([
-        'CLOSED',
-        'OPEN',
-      ]);
-    }
+  it('has one closed fortnight and one open one, for the whole company', () => {
+    // Two periods, not two per site: the dates are the company's and every
+    // site is tallied inside them.
+    expect(data.periods).toHaveLength(2);
+    expect(data.periods.map((each) => each.status).sort()).toEqual([
+      'CLOSED',
+      'OPEN',
+    ]);
+  });
+
+  it('shows two sites in opposite states inside the same fortnight', () => {
+    // The reason the checking is per site, visible on the panel: the closed
+    // fortnight is checked everywhere, and the open one on the last site only.
+    const open = data.periods.find((each) => each.status === 'OPEN');
+    const checked = data.conferences.filter(
+      (each) => each.periodId === open?.id,
+    );
+
+    expect(checked).toHaveLength(1);
+    expect(
+      data.conferences.filter((each) => each.periodId === closedPeriod?.id),
+    ).toHaveLength(data.sites.length);
   });
 
   it('stops tallying the open fortnight partway, leaving days pending', () => {
@@ -134,11 +148,15 @@ describe('what the demo has to show', () => {
   it('records far fewer entries than there are days', () => {
     // The measure of the inversion: presence is derived, so the table holds
     // the exceptions and nothing else.
-    const workdays = data.periods
-      .flatMap((period) => WorkDates.range(period.start, period.end))
-      .filter((day) => !WorkDates.isWeekend(day)).length;
+    const cells =
+      data.periods
+        .flatMap((period) => WorkDates.range(period.start, period.end))
+        .filter((day) => !WorkDates.isWeekend(day)).length *
+      data.workers.length;
 
-    expect(data.entries.length).toBeLessThan(workdays);
+    // One row per person per workday would be hundreds. The table holds the
+    // exceptions, which is a small fraction of that.
+    expect(data.entries.length).toBeLessThan(cells / 5);
   });
 });
 

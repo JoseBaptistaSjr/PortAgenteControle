@@ -34,30 +34,31 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   sites: () => request<readonly SiteSummary[]>('/obras'),
 
-  tally: (periodId: string) =>
-    request<PeriodTallyView>(`/periodos/${periodId}/apuracao`),
+  tally: (periodId: string, siteId: string) =>
+    request<PeriodTallyView>(`/periodos/${periodId}/obras/${siteId}/apuracao`),
 
-  calculation: (periodId: string) =>
-    request<CalculationView>(`/periodos/${periodId}/calculo`),
+  calculation: (periodId: string, siteId: string) =>
+    request<CalculationView>(`/periodos/${periodId}/obras/${siteId}/calculo`),
 
-  receipt: (periodId: string, workerId: string) =>
+  receipt: (periodId: string, siteId: string, workerId: string) =>
     request<ReceiptView>(
-      `/periodos/${periodId}/funcionarios/${workerId}/recibo`,
+      `/periodos/${periodId}/obras/${siteId}/funcionarios/${workerId}/recibo`,
     ),
 
   record: (
     periodId: string,
+    siteId: string,
     workerId: string,
     day: string,
     choice: EntryChoice,
   ) => {
+    const base = `/periodos/${periodId}/obras/${siteId}/lancamentos`;
     if (choice === 'NONE') {
-      return request<{ ok: boolean }>(
-        `/periodos/${periodId}/lancamentos/${workerId}/${day}`,
-        { method: 'DELETE' },
-      );
+      return request<{ ok: boolean }>(`${base}/${workerId}/${day}`, {
+        method: 'DELETE',
+      });
     }
-    return request<{ ok: boolean }>(`/periodos/${periodId}/lancamentos`, {
+    return request<{ ok: boolean }>(base, {
       method: 'POST',
       body: JSON.stringify({
         workerId,
@@ -71,18 +72,21 @@ export const api = {
 
   /** Endereço, não requisição: o PDF é aberto pelo navegador, que sabe
    * exibi-lo melhor do que qualquer coisa que a tela fizesse com os bytes. */
-  receiptsPdfUrl: (periodId: string) => `/api/periodos/${periodId}/recibos.pdf`,
+  receiptsPdfUrl: (periodId: string, siteId: string) =>
+    `/api/periodos/${periodId}/obras/${siteId}/recibos.pdf`,
 
-  receiptPdfUrl: (periodId: string, workerId: string) =>
-    `/api/periodos/${periodId}/funcionarios/${workerId}/recibo.pdf`,
+  receiptPdfUrl: (periodId: string, siteId: string, workerId: string) =>
+    `/api/periodos/${periodId}/obras/${siteId}/funcionarios/${workerId}/recibo.pdf`,
 
-  /** Conferir a obra: o ato que faz o dia vazio passar a significar presença. */
-  confer: (periodId: string) =>
-    request<{ id: string; conferred: boolean }>(
-      `/periodos/${periodId}/conferencia`,
+  /** Conferir a obra: o ato que faz o dia vazio passar a significar presença.
+   * É da obra, então leva a obra no endereço. */
+  confer: (periodId: string, siteId: string) =>
+    request<{ id: string; siteId: string; conferred: boolean }>(
+      `/periodos/${periodId}/obras/${siteId}/conferencia`,
       { method: 'POST' },
     ),
 
+  /** Fechar é da empresa, e por isso não leva obra. */
   close: (periodId: string) =>
     request<{ id: string; status: string }>(
       `/periodos/${periodId}/fechamento`,

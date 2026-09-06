@@ -19,13 +19,16 @@ const withDatabase = describe.skipIf(
   connectionString === undefined || connectionString === '',
 );
 
-const OPEN_PERIOD = 'obra-1-quinzena-2';
-const CLOSED_PERIOD = 'obra-1-quinzena-1';
+const OPEN_PERIOD = 'quinzena-2';
+const CLOSED_PERIOD = 'quinzena-1';
+/** The site every test reads. The seed leaves it unchecked in the open
+ * fortnight, which is the state the demonstration is about. */
+const SITE = 'obra-1';
 const WORKER = 'func-01';
 const PENDING_DAY = '2026-08-28';
-/** Another site's open fortnight, so the checking test does not disturb the
- * one every other test reads. */
-const SPARE_PERIOD = 'obra-3-quinzena-2';
+/** Another site, so the checking test does not disturb the one every other
+ * test reads. The seed leaves it unchecked too. */
+const SPARE_SITE = 'obra-2';
 
 withDatabase('the API over a seeded database', () => {
   let prisma: PrismaClient;
@@ -45,9 +48,8 @@ withDatabase('the API over a seeded database', () => {
     await prisma.dailyEntry.deleteMany({
       where: { workerId: WORKER, onDay: new Date('2026-08-28T00:00:00.000Z') },
     });
-    await prisma.period.update({
-      where: { id: SPARE_PERIOD },
-      data: { conferredOn: null },
+    await prisma.conference.deleteMany({
+      where: { periodId: OPEN_PERIOD, siteId: SPARE_SITE },
     });
     await app.close();
     await prisma.$disconnect();
@@ -80,7 +82,7 @@ withDatabase('the API over a seeded database', () => {
     // The rule the whole project turns on, arriving over HTTP.
     const response = await app.inject({
       method: 'GET',
-      url: `/periodos/${OPEN_PERIOD}/apuracao`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/apuracao`,
     });
     expect(response.statusCode).toBe(200);
 
@@ -108,14 +110,14 @@ withDatabase('the API over a seeded database', () => {
   it('records a day and reads it back tallied', async () => {
     const posted = await app.inject({
       method: 'POST',
-      url: `/periodos/${OPEN_PERIOD}/lancamentos`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
       payload: { workerId: WORKER, day: PENDING_DAY, amount: 'HALF' },
     });
     expect(posted.statusCode).toBe(201);
 
     const response = await app.inject({
       method: 'GET',
-      url: `/periodos/${OPEN_PERIOD}/apuracao`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/apuracao`,
     });
     const body = response.json() as {
       workers: ReadonlyArray<{
@@ -142,19 +144,19 @@ withDatabase('the API over a seeded database', () => {
     // lançamento errado.
     await app.inject({
       method: 'POST',
-      url: `/periodos/${OPEN_PERIOD}/lancamentos`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
       payload: { workerId: WORKER, day: PENDING_DAY },
     });
 
     const removed = await app.inject({
       method: 'DELETE',
-      url: `/periodos/${OPEN_PERIOD}/lancamentos/${WORKER}/${PENDING_DAY}`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos/${WORKER}/${PENDING_DAY}`,
     });
     expect(removed.statusCode).toBe(200);
 
     const response = await app.inject({
       method: 'GET',
-      url: `/periodos/${OPEN_PERIOD}/apuracao`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/apuracao`,
     });
     const body = response.json() as {
       workers: ReadonlyArray<{
@@ -174,7 +176,7 @@ withDatabase('the API over a seeded database', () => {
     const statusesOf = async (): Promise<readonly string[]> => {
       const response = await app.inject({
         method: 'GET',
-        url: `/periodos/${SPARE_PERIOD}/apuracao`,
+        url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
       });
       const body = response.json() as {
         workers: ReadonlyArray<{
@@ -190,7 +192,7 @@ withDatabase('the API over a seeded database', () => {
 
     const checked = await app.inject({
       method: 'POST',
-      url: `/periodos/${SPARE_PERIOD}/conferencia`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/conferencia`,
     });
     expect(checked.statusCode).toBe(200);
 
@@ -202,7 +204,7 @@ withDatabase('the API over a seeded database', () => {
     // that did not. The first one already ran, in the test above.
     const response = await app.inject({
       method: 'POST',
-      url: `/periodos/${SPARE_PERIOD}/conferencia`,
+      url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/conferencia`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -211,23 +213,24 @@ withDatabase('the API over a seeded database', () => {
     );
   });
 
-  it('refuses to close a site nobody checked', async () => {
+  it('refuses to close while any site is still unchecked, and names them', () => {
     // Closing before checking settles a grid nobody read — and that grid pays.
-    const response = await app.inject({
-      method: 'POST',
-      url: `/periodos/${OPEN_PERIOD}/fechamento`,
-    });
-
-    expect(response.statusCode).toBe(400);
-    expect((response.json() as { erro: string }).erro).toMatch(
-      /Confira a obra antes de fechar/,
-    );
+    // The period is the company's, so every site has to have been read.
+    return app
+      .inject({ method: 'POST', url: `/periodos/${OPEN_PERIOD}/fechamento` })
+      .then((response) => {
+        expect(response.statusCode).toBe(400);
+        const message = (response.json() as { erro: string }).erro;
+        expect(message).toMatch(/Confira todas as obras antes de fechar/);
+        // Naming them is the difference between a refusal and a dead end.
+        expect(message).toContain('Obra Rua Inventada');
+      });
   });
 
   it('calculates the closed fortnight, cents and all', async () => {
     const response = await app.inject({
       method: 'GET',
-      url: `/periodos/${CLOSED_PERIOD}/calculo`,
+      url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/calculo`,
     });
     expect(response.statusCode).toBe(200);
 
@@ -248,7 +251,7 @@ withDatabase('the API over a seeded database', () => {
   it('hands over a receipt with the amount written out', async () => {
     const response = await app.inject({
       method: 'GET',
-      url: `/periodos/${CLOSED_PERIOD}/funcionarios/${WORKER}/recibo`,
+      url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/funcionarios/${WORKER}/recibo`,
     });
     expect(response.statusCode).toBe(200);
 
@@ -263,7 +266,7 @@ withDatabase('the API over a seeded database', () => {
   it('hands over one PDF per site, with a page per person', async () => {
     const response = await app.inject({
       method: 'GET',
-      url: `/periodos/${CLOSED_PERIOD}/recibos.pdf`,
+      url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/recibos.pdf`,
     });
 
     expect(response.statusCode).toBe(200);
@@ -275,7 +278,7 @@ withDatabase('the API over a seeded database', () => {
     const workers = (
       await app.inject({
         method: 'GET',
-        url: `/periodos/${CLOSED_PERIOD}/apuracao`,
+        url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/apuracao`,
       })
     ).json() as { workers: readonly unknown[] };
     const document = await PDFDocument.load(response.rawPayload);
@@ -285,7 +288,7 @@ withDatabase('the API over a seeded database', () => {
   it('hands over a single receipt as its own file', async () => {
     const response = await app.inject({
       method: 'GET',
-      url: `/periodos/${CLOSED_PERIOD}/funcionarios/${WORKER}/recibo.pdf`,
+      url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/funcionarios/${WORKER}/recibo.pdf`,
     });
 
     expect(response.statusCode).toBe(200);
@@ -300,7 +303,7 @@ withDatabase('the API over a seeded database', () => {
     it('refuses a receipt from a period still open', async () => {
       const response = await app.inject({
         method: 'GET',
-        url: `/periodos/${OPEN_PERIOD}/funcionarios/${WORKER}/recibo`,
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/funcionarios/${WORKER}/recibo`,
       });
       expect(response.statusCode).toBe(400);
       // A quinzena aberta do seed também não foi conferida, e é isso que
@@ -313,7 +316,7 @@ withDatabase('the API over a seeded database', () => {
     it('refuses a record on a closed period', async () => {
       const response = await app.inject({
         method: 'POST',
-        url: `/periodos/${CLOSED_PERIOD}/lancamentos`,
+        url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/lancamentos`,
         payload: { workerId: WORKER, day: '2026-08-03' },
       });
       expect(response.statusCode).toBe(400);
@@ -325,7 +328,7 @@ withDatabase('the API over a seeded database', () => {
     it('refuses a day outside the period', async () => {
       const response = await app.inject({
         method: 'POST',
-        url: `/periodos/${OPEN_PERIOD}/lancamentos`,
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
         payload: { workerId: WORKER, day: '2026-09-05' },
       });
       expect(response.statusCode).toBe(400);
@@ -337,7 +340,7 @@ withDatabase('the API over a seeded database', () => {
     it('refuses to undo a record on a closed period', async () => {
       const response = await app.inject({
         method: 'DELETE',
-        url: `/periodos/${CLOSED_PERIOD}/lancamentos/${WORKER}/2026-08-03`,
+        url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/lancamentos/${WORKER}/2026-08-03`,
       });
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
@@ -348,7 +351,7 @@ withDatabase('the API over a seeded database', () => {
     it('refuses a PDF from a period still open', async () => {
       const response = await app.inject({
         method: 'GET',
-        url: `/periodos/${OPEN_PERIOD}/recibos.pdf`,
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/recibos.pdf`,
       });
       expect(response.statusCode).toBe(400);
       // A quinzena aberta do seed também não foi conferida, e é isso que

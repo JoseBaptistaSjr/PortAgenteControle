@@ -84,8 +84,9 @@ usuário nem importar planilha: abre <http://localhost:5173> e o sistema está
 cheio, com uma quinzena fechada e outra em aberto.
 
 Na tela: clique numa quinzena para abrir a apuração. A quinzena em aberto
-começa **não conferida**, e nenhum dia vazio significa nada ali — é o estado que
-a demonstração existe para mostrar. Lance as exceções (um clique num dia:
+começa **não conferida em duas das três obras**, e nenhum dia vazio significa
+nada nelas — é o estado que a demonstração existe para mostrar, e o painel traz
+as duas leituras lado a lado, no mesmo intervalo de datas. Lance as exceções (um clique num dia:
 falta → atestado → meia diária → volta a presente) e depois **Conferir obra**:
 a grade inteira vira presença, menos o que você lançou.
 
@@ -99,14 +100,17 @@ por pessoa.
 | O painel de obras, com a quinzena fechada e a aberta | O recibo, com o valor por extenso derivado do número |
 
 Cada tela tem endereço próprio, então dá para mandar o link direto para a que
-interessa — `#/periodo/obra-1-quinzena-2` abre a apuração acima.
+interessa — `#/periodo/quinzena-2/obra/obra-1` abre a apuração acima. O endereço
+leva as duas chaves porque nenhuma sozinha é uma tela: **o fechamento é da
+empresa** e a apuração acontece dentro de uma obra dele.
 
 A API responde em <http://localhost:3000>, se você preferir olhar por lá:
 
 ```bash
+curl localhost:3000/periodos
 curl localhost:3000/obras
-curl localhost:3000/periodos/obra-1-quinzena-2/apuracao
-curl localhost:3000/periodos/obra-1-quinzena-1/funcionarios/func-01/recibo
+curl localhost:3000/periodos/quinzena-2/obras/obra-1/apuracao
+curl localhost:3000/periodos/quinzena-1/obras/obra-1/funcionarios/func-01/recibo
 ```
 
 ### Para desenvolver

@@ -12,7 +12,6 @@ const day = (text: string) => WorkDates.workDate(text);
 describe('a period', () => {
   it('covers every day from the first to the last', () => {
     const fortnight = Periods.period(
-      SITE,
       day('2026-08-01'),
       day('2026-08-15'),
       'OPEN',
@@ -26,17 +25,12 @@ describe('a period', () => {
 
   it('refuses to end before it starts', () => {
     expect(() =>
-      Periods.period(SITE, day('2026-08-15'), day('2026-08-01'), 'OPEN'),
+      Periods.period(day('2026-08-15'), day('2026-08-01'), 'OPEN'),
     ).toThrow(/começa em 15\/08\/2026 e termina em 01\/08\/2026/);
   });
 
   it('accepts a single day', () => {
-    const oneDay = Periods.period(
-      SITE,
-      day('2026-08-01'),
-      day('2026-08-01'),
-      'OPEN',
-    );
+    const oneDay = Periods.period(day('2026-08-01'), day('2026-08-01'), 'OPEN');
     expect(Periods.daysOf(oneDay)).toHaveLength(1);
   });
 });
@@ -57,29 +51,35 @@ describe('registration', () => {
   });
 });
 
-describe('checking, which is the act the tally turns on', () => {
-  it('starts unchecked, so an empty day means nobody looked', () => {
-    const period = Periods.period(
-      SITE,
+describe('the period as one site sees it', () => {
+  const fortnight = (status: Periods.PeriodStatus) =>
+    Periods.period(
       WorkDates.workDate('2026-08-01'),
       WorkDates.workDate('2026-08-15'),
-      'OPEN',
+      status,
     );
 
-    expect(period.conferred).toBe(false);
+  it('starts unchecked, so an empty day means nobody looked', () => {
+    expect(Periods.sitePeriod(fortnight('OPEN'), SITE).conferred).toBe(false);
   });
 
-  it('refuses a closed period that was never checked', () => {
-    // Checking comes before settling, always. A period closed without it
-    // would have been settled on a grid nobody read — and under the present-
-    // by-default rule, that grid pays.
-    expect(() =>
-      Periods.period(
-        SITE,
-        WorkDates.workDate('2026-08-01'),
-        WorkDates.workDate('2026-08-15'),
-        'CLOSED',
-      ),
-    ).toThrow(/conferido/);
+  it('lets two sites be in opposite states inside the same fortnight', () => {
+    // The ordinary case, not an edge one: the office goes through the sites
+    // one at a time, and the dates are the company's.
+    const period = fortnight('OPEN');
+    const read = Periods.sitePeriod(period, SITE, true);
+    const untouched = Periods.sitePeriod(period, siteId('obra-2'));
+
+    expect(read.conferred).toBe(true);
+    expect(untouched.conferred).toBe(false);
+    expect(read.period).toBe(untouched.period);
+  });
+
+  it('refuses a closed period on a site that was never checked', () => {
+    // Checking comes before settling, always. A site settled without it would
+    // have been paid on a grid nobody read.
+    expect(() => Periods.sitePeriod(fortnight('CLOSED'), SITE)).toThrow(
+      /conferido/,
+    );
   });
 });

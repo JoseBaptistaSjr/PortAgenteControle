@@ -21,8 +21,15 @@ const day = (text: string) => WorkDates.workDate(text);
  * A closed period is conferred by definition; an open one is not, unless the
  * test says so.
  */
-const fortnight = (status: PeriodStatus, conferred = status === 'CLOSED') =>
-  Periods.period(SITE, day('2026-08-01'), day('2026-08-15'), status, conferred);
+const fortnight = (
+  status: PeriodStatus = 'CLOSED',
+  conferred = status === 'CLOSED',
+) =>
+  Periods.sitePeriod(
+    Periods.period(day('2026-08-01'), day('2026-08-15'), status),
+    SITE,
+    conferred,
+  );
 
 const clockOn = (text: string) => fixedClock(day(text));
 

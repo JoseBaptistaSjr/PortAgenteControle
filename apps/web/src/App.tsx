@@ -66,17 +66,25 @@ export function App(): React.JSX.Element {
       {route.name === 'sites' && (
         <SitesPanel
           sites={sites}
-          onOpen={(periodId) => go({ name: 'period', periodId })}
+          onOpen={(periodId, siteId) =>
+            go({ name: 'period', periodId, siteId })
+          }
         />
       )}
 
       {route.name === 'period' && (
         <PeriodBoard
           periodId={route.periodId}
+          siteId={route.siteId}
           onError={setError}
           onClosed={loadSites}
           onReceipt={(workerId) =>
-            go({ name: 'receipt', periodId: route.periodId, workerId })
+            go({
+              name: 'receipt',
+              periodId: route.periodId,
+              siteId: route.siteId,
+              workerId,
+            })
           }
         />
       )}
@@ -84,6 +92,7 @@ export function App(): React.JSX.Element {
       {route.name === 'receipt' && (
         <ReceiptScreen
           periodId={route.periodId}
+          siteId={route.siteId}
           workerId={route.workerId}
           onError={setError}
         />

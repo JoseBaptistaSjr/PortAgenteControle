@@ -21,7 +21,7 @@ export { worker } from './worker.js';
 export type { HalfDays, DayAmount } from './worked-days.js';
 export * as WorkedDays from './worked-days.js';
 
-export type { Period, PeriodStatus } from './period.js';
+export type { Period, PeriodStatus, SitePeriod } from './period.js';
 export * as Periods from './period.js';
 
 export type { DailyEntry } from './entry.js';

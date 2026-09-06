@@ -35,10 +35,10 @@ enum DayAmount {
 }
 
 model Site {
-  id      String   @id
-  name    String
-  workers Worker[]
-  periods Period[]
+  id          String       @id
+  name        String
+  workers     Worker[]
+  conferences Conference[]
 }
 
 model Worker {
@@ -52,27 +52,40 @@ model Worker {
   @@index([siteId])
 }
 
+/// A closing period, and it belongs to the **company**.
+///
+/// The dates are chosen once and every site is tallied inside them — a
+/// fortnight can start on the 31st of August and end on the 11th of September.
+/// What happens site by site is the checking, in `Conference` below.
 model Period {
   id       String       @id
-  siteId   String
-  site     Site         @relation(fields: [siteId], references: [id])
   startsOn DateTime     @db.Date
   endsOn   DateTime     @db.Date
   status   PeriodStatus
 
-  /// When somebody went over this period and declared it checked.
-  ///
-  /// Null means nobody has, and a day with no entry then means "nobody
-  /// looked" instead of "the ordinary happened". It carries the instant and
-  /// not a flag because the question "since when does this grid pay?" has an
-  /// answer worth keeping.
-  conferredOn DateTime?
+  conferences Conference[]
+  entries     DailyEntry[]
+  bases       PeriodWageBase[]
 
-  entries DailyEntry[]
-  bases   PeriodWageBase[]
+  @@unique([startsOn, endsOn])
+}
 
-  @@unique([siteId, startsOn, endsOn])
-  @@index([siteId, status])
+/// One site, read and declared checked inside one period.
+///
+/// It is the act the whole tally turns on: from the instant it exists, a
+/// workday with nothing recorded stops meaning "nobody looked" and starts
+/// meaning "the ordinary happened". A row per site per period, because the
+/// office goes through the sites one at a time and two of them are routinely
+/// in opposite states inside the same fortnight.
+model Conference {
+  periodId    String
+  period      Period   @relation(fields: [periodId], references: [id])
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id])
+  conferredOn DateTime
+
+  @@id([periodId, siteId])
+  @@index([siteId])
 }
 
 model DailyEntry {

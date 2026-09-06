@@ -6,10 +6,12 @@ import { ReceiptSheet } from './ReceiptSheet.js';
 /** Carrega o recibo do endereço, para que o link abra direto nele. */
 export function ReceiptScreen({
   periodId,
+  siteId,
   workerId,
   onError,
 }: {
   readonly periodId: string;
+  readonly siteId: string;
   readonly workerId: string;
   readonly onError: (message: string) => void;
 }): React.JSX.Element {
@@ -19,7 +21,7 @@ export function ReceiptScreen({
     let current = true;
     void (async () => {
       try {
-        const loaded = await api.receipt(periodId, workerId);
+        const loaded = await api.receipt(periodId, siteId, workerId);
         if (current) setReceipt(loaded);
       } catch (cause) {
         onError(cause instanceof Error ? cause.message : String(cause));
@@ -28,14 +30,14 @@ export function ReceiptScreen({
     return () => {
       current = false;
     };
-  }, [periodId, workerId, onError]);
+  }, [periodId, siteId, workerId, onError]);
 
   if (receipt === undefined) return <p>Carregando recibo…</p>;
 
   return (
     <ReceiptSheet
       receipt={receipt}
-      pdfUrl={api.receiptPdfUrl(periodId, workerId)}
+      pdfUrl={api.receiptPdfUrl(periodId, siteId, workerId)}
     />
   );
 }

@@ -4,17 +4,22 @@ import type { Receipt } from '@portagentecontrole/domain';
 import {
   Attendance,
   DomainError,
+  Periods,
   Receipts,
   Wages,
   WorkDates,
 } from '@portagentecontrole/domain';
-import type { Repository } from '../repository.js';
+import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 
 /**
- * The vertical slice, over HTTP: list sites, tally a period, record a day,
- * close the period, read the calculation and read the receipt.
+ * The vertical slice, over HTTP.
+ *
+ * The address says what the work is about: the **period** belongs to the
+ * company, and everything that reads or prices a grid happens inside one
+ * **site** of it — `/periodos/:periodId/obras/:siteId/...`. Closing is the one
+ * thing that is the company's, and it has no site in its address.
  *
  * No rule is decided here. Every route loads data, hands it to the domain and
  * renders what comes back — a route that starts deciding is a rule that stopped
@@ -27,38 +32,63 @@ export function registerRoutes(
 ): void {
   app.get('/saude', async () => ({ status: 'ok', hoje: clock.today() }));
 
-  app.get('/obras', async () => {
-    const sites = await repository.sites();
+  /** The company's periods, with no site in sight. */
+  app.get('/periodos', async () => {
+    const periods = await repository.periods();
     return Promise.all(
-      sites.map(async (site) => ({
-        id: site.id,
-        name: site.name,
-        periods: (await repository.periodsOfSite(site.id)).map((record) => ({
-          id: record.id,
-          start: record.period.start,
-          end: record.period.end,
-          formatted: `${WorkDates.format(record.period.start)} a ${WorkDates.format(record.period.end)}`,
-          status: record.period.status,
-          conferred: record.period.conferred,
-        })),
+      periods.map(async (record) => ({
+        id: record.id,
+        ...present.period(record.period),
+        conferredSites: [...(await repository.conferredSitesOf(record.id))],
       })),
     );
   });
 
-  app.get<{ Params: { periodId: string } }>(
-    '/periodos/:periodId/apuracao',
+  /**
+   * The sites, each carrying the same company periods — and, per period, the
+   * one thing that is the site's own: whether it has been checked.
+   */
+  app.get('/obras', async () => {
+    const [sites, periods] = await Promise.all([
+      repository.sites(),
+      repository.periods(),
+    ]);
+    const conferred = new Map(
+      await Promise.all(
+        periods.map(
+          async (record) =>
+            [record.id, await repository.conferredSitesOf(record.id)] as const,
+        ),
+      ),
+    );
+
+    return sites.map((site) => ({
+      id: site.id,
+      name: site.name,
+      periods: periods.map((record) => ({
+        id: record.id,
+        ...present.period(record.period),
+        conferred: conferred.get(record.id)?.has(site.id) ?? false,
+      })),
+    }));
+  });
+
+  app.get<{ Params: { periodId: string; siteId: string } }>(
+    '/periodos/:periodId/obras/:siteId/apuracao',
     async (request) => {
-      const record = await repository.period(request.params.periodId);
+      const record = await repository.sitePeriod(
+        request.params.periodId,
+        request.params.siteId,
+      );
       const inputs = await repository.tallyInputs(record);
 
       return {
         period: {
           id: record.id,
           site: record.siteName,
-          start: record.period.start,
-          end: record.period.end,
-          status: record.period.status,
-          conferred: record.period.conferred,
+          siteId: record.sitePeriod.siteId,
+          ...present.period(record.sitePeriod.period),
+          conferred: record.sitePeriod.conferred,
         },
         today: clock.today(),
         workers: inputs.map((input) => ({
@@ -66,7 +96,7 @@ export function registerRoutes(
           name: input.worker.name,
           tally: present.tally(
             Attendance.tallyPeriod(
-              record.period,
+              record.sitePeriod,
               input.worker.id,
               input.entries,
               clock,
@@ -77,10 +107,13 @@ export function registerRoutes(
     },
   );
 
-  app.get<{ Params: { periodId: string } }>(
-    '/periodos/:periodId/calculo',
+  app.get<{ Params: { periodId: string; siteId: string } }>(
+    '/periodos/:periodId/obras/:siteId/calculo',
     async (request) => {
-      const record = await repository.period(request.params.periodId);
+      const record = await repository.sitePeriod(
+        request.params.periodId,
+        request.params.siteId,
+      );
       const inputs = await repository.tallyInputs(record);
 
       return {
@@ -91,10 +124,10 @@ export function registerRoutes(
           dailyWage: present.amount(input.base.dailyWage),
           breakdown: present.breakdown(
             Wages.calculate(
-              record.period,
+              record.sitePeriod,
               input.base,
               Attendance.tallyPeriod(
-                record.period,
+                record.sitePeriod,
                 input.worker.id,
                 input.entries,
                 clock,
@@ -110,10 +143,9 @@ export function registerRoutes(
   /** O recibo de uma pessoa, ou de todas: a montagem é a mesma, e uma cópia a
    * mais seria uma chance a mais de as duas divergirem. */
   const receiptsOf = async (
-    periodId: string,
+    record: SitePeriodRecord,
     workerId?: string,
   ): Promise<readonly Receipt[]> => {
-    const record = await repository.period(periodId);
     const inputs = await repository.tallyInputs(record);
     const chosen =
       workerId === undefined
@@ -122,13 +154,13 @@ export function registerRoutes(
 
     if (chosen.length === 0) {
       throw new DomainError(
-        `Funcionário ${workerId ?? ''} não trabalha na obra deste período.`,
+        `Funcionário ${workerId ?? ''} não trabalha na obra ${record.siteName}.`,
       );
     }
 
     const sites = await repository.sites();
-    const site = sites.find((each) => each.id === record.period.siteId);
-    /* c8 ignore next 3 -- o período veio do banco com a obra junto */
+    const site = sites.find((each) => each.id === record.sitePeriod.siteId);
+    /* c8 ignore next 3 -- a obra veio do banco junto com o período */
     if (site === undefined) {
       throw new DomainError('Obra do período não encontrada.');
     }
@@ -137,13 +169,13 @@ export function registerRoutes(
       Receipts.receipt({
         worker: input.worker,
         site,
-        period: record.period,
+        period: record.sitePeriod,
         base: input.base,
         breakdown: Wages.calculate(
-          record.period,
+          record.sitePeriod,
           input.base,
           Attendance.tallyPeriod(
-            record.period,
+            record.sitePeriod,
             input.worker.id,
             input.entries,
             clock,
@@ -154,13 +186,16 @@ export function registerRoutes(
     );
   };
 
-  app.get<{ Params: { periodId: string; workerId: string } }>(
-    '/periodos/:periodId/funcionarios/:workerId/recibo',
+  app.get<{
+    Params: { periodId: string; siteId: string; workerId: string };
+  }>(
+    '/periodos/:periodId/obras/:siteId/funcionarios/:workerId/recibo',
     async (request) => {
-      const [receipt] = await receiptsOf(
+      const record = await repository.sitePeriod(
         request.params.periodId,
-        request.params.workerId,
+        request.params.siteId,
       );
+      const [receipt] = await receiptsOf(record, request.params.workerId);
       /* c8 ignore next -- receiptsOf recusa lista vazia antes de chegar aqui */
       if (receipt === undefined)
         throw new DomainError('Recibo não encontrado.');
@@ -172,102 +207,134 @@ export function registerRoutes(
    * Um PDF por obra, com os recibos em sequência — é assim que eles são
    * impressos e assinados, um maço por obra, não um arquivo por pessoa.
    */
-  app.get<{ Params: { periodId: string } }>(
-    '/periodos/:periodId/recibos.pdf',
+  app.get<{ Params: { periodId: string; siteId: string } }>(
+    '/periodos/:periodId/obras/:siteId/recibos.pdf',
     async (request, reply) => {
-      const receipts = await receiptsOf(request.params.periodId);
-      return sendPdf(reply, `recibos-${request.params.periodId}.pdf`, receipts);
+      const record = await repository.sitePeriod(
+        request.params.periodId,
+        request.params.siteId,
+      );
+      const receipts = await receiptsOf(record);
+      return sendPdf(
+        reply,
+        `recibos-${request.params.siteId}-${request.params.periodId}.pdf`,
+        receipts,
+      );
     },
   );
 
-  app.get<{ Params: { periodId: string; workerId: string } }>(
-    '/periodos/:periodId/funcionarios/:workerId/recibo.pdf',
+  app.get<{
+    Params: { periodId: string; siteId: string; workerId: string };
+  }>(
+    '/periodos/:periodId/obras/:siteId/funcionarios/:workerId/recibo.pdf',
     async (request, reply) => {
-      const receipts = await receiptsOf(
+      const record = await repository.sitePeriod(
         request.params.periodId,
-        request.params.workerId,
+        request.params.siteId,
       );
+      const receipts = await receiptsOf(record, request.params.workerId);
       return sendPdf(reply, `recibo-${request.params.workerId}.pdf`, receipts);
     },
   );
 
   app.post<{
-    Params: { periodId: string };
+    Params: { periodId: string; siteId: string };
     Body: { workerId?: string; day?: string; kind?: string; amount?: string };
-  }>('/periodos/:periodId/lancamentos', async (request, reply) => {
-    const record = await repository.period(request.params.periodId);
-    if (record.period.status === 'CLOSED') {
-      throw new DomainError(
-        'O período está fechado: não se lança em quinzena já apurada.',
+  }>(
+    '/periodos/:periodId/obras/:siteId/lancamentos',
+    async (request, reply) => {
+      const record = await repository.sitePeriod(
+        request.params.periodId,
+        request.params.siteId,
       );
-    }
+      if (record.sitePeriod.period.status === 'CLOSED') {
+        throw new DomainError(
+          'O período está fechado: não se lança em quinzena já apurada.',
+        );
+      }
 
-    const body = request.body;
-    if (body.workerId === undefined || body.day === undefined) {
-      throw new DomainError('Informe o funcionário e o dia do lançamento.');
-    }
-    const day = WorkDates.workDate(body.day);
-    if (!(await periodCovers(repository, record.id, day))) {
-      throw new DomainError(
-        `O dia ${WorkDates.format(day)} está fora do período.`,
-      );
-    }
+      const body = request.body;
+      if (body.workerId === undefined || body.day === undefined) {
+        throw new DomainError('Informe o funcionário e o dia do lançamento.');
+      }
+      const day = WorkDates.workDate(body.day);
+      if (!Periods.covers(record.sitePeriod.period, day)) {
+        throw new DomainError(
+          `O dia ${WorkDates.format(day)} está fora do período.`,
+        );
+      }
 
-    const kind = kindOf(body.kind);
-    const amount = kind === 'WORKED' ? amountOf(body.amount) : undefined;
+      const kind = kindOf(body.kind);
+      const amount = kind === 'WORKED' ? amountOf(body.amount) : undefined;
 
-    await repository.recordEntry({
-      periodId: record.id,
-      workerId: body.workerId,
-      day,
-      kind,
-      amount,
-    });
+      await repository.recordEntry({
+        periodId: record.id,
+        workerId: body.workerId,
+        day,
+        kind,
+        amount,
+      });
 
-    reply.code(201);
-    return { ok: true };
-  });
+      reply.code(201);
+      return { ok: true };
+    },
+  );
 
   app.delete<{
-    Params: { periodId: string; workerId: string; day: string };
-  }>('/periodos/:periodId/lancamentos/:workerId/:day', async (request) => {
-    const record = await repository.period(request.params.periodId);
-    if (record.period.status === 'CLOSED') {
-      throw new DomainError(
-        'O período está fechado: não se apaga lançamento de quinzena já apurada.',
+    Params: {
+      periodId: string;
+      siteId: string;
+      workerId: string;
+      day: string;
+    };
+  }>(
+    '/periodos/:periodId/obras/:siteId/lancamentos/:workerId/:day',
+    async (request) => {
+      const record = await repository.sitePeriod(
+        request.params.periodId,
+        request.params.siteId,
       );
-    }
-    await repository.removeEntry(
-      request.params.workerId,
-      WorkDates.workDate(request.params.day),
-    );
-    return { ok: true };
-  });
+      if (record.sitePeriod.period.status === 'CLOSED') {
+        throw new DomainError(
+          'O período está fechado: não se apaga lançamento de quinzena já apurada.',
+        );
+      }
+      await repository.removeEntry(
+        request.params.workerId,
+        WorkDates.workDate(request.params.day),
+      );
+      return { ok: true };
+    },
+  );
 
   /**
-   * Conferir a obra neste período.
+   * Conferir a obra neste fechamento.
    *
-   * É o ato que muda o significado do dia vazio: antes dele, o dia sem
-   * lançamento é "ninguém apurou"; depois, é presença. Por isso ele é uma
-   * rota própria, e não um efeito colateral de outra coisa.
+   * É o ato que muda o significado do dia vazio, e é da obra: conferir uma não
+   * confere as outras, e duas obras do mesmo fechamento ficam rotineiramente
+   * em estados opostos.
    */
-  app.post<{ Params: { periodId: string } }>(
-    '/periodos/:periodId/conferencia',
+  app.post<{ Params: { periodId: string; siteId: string } }>(
+    '/periodos/:periodId/obras/:siteId/conferencia',
     async (request) => {
-      const record = await repository.period(request.params.periodId);
-      if (record.period.conferred) {
+      const record = await repository.sitePeriod(
+        request.params.periodId,
+        request.params.siteId,
+      );
+      if (record.sitePeriod.conferred) {
         throw new DomainError('Esta obra já foi conferida neste período.');
       }
-      if (record.period.status !== 'OPEN') {
+      if (record.sitePeriod.period.status !== 'OPEN') {
         throw new DomainError(
           'Só se confere período aberto: este não está em apuração.',
         );
       }
-      await repository.conferPeriod(record.id, new Date());
-      return { id: record.id, conferred: true };
+      await repository.conferSite(record.id, request.params.siteId, new Date());
+      return { id: record.id, siteId: request.params.siteId, conferred: true };
     },
   );
 
+  /** Fechar é da empresa, e por isso não leva obra no endereço. */
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/fechamento',
     async (request) => {
@@ -277,11 +344,12 @@ export function registerRoutes(
           'Só se fecha período aberto: este não está em apuração.',
         );
       }
-      // Conferir vem antes de fechar, sempre: fechar sem conferir seria
-      // apurar uma grade que ninguém leu — e ela paga.
-      if (!record.period.conferred) {
+      // Conferir vem antes de fechar, sempre — e agora para todas as obras:
+      // fechar com uma por conferir apuraria uma grade que ninguém leu.
+      const awaiting = await repository.sitesAwaitingChecking(record.id);
+      if (awaiting.length > 0) {
         throw new DomainError(
-          'Confira a obra antes de fechar: sem a conferência os dias vazios ainda não significam nada.',
+          `Confira todas as obras antes de fechar. Falta: ${awaiting.join(', ')}.`,
         );
       }
       await repository.closePeriod(record.id);
@@ -304,18 +372,6 @@ function amountOf(value: string | undefined): 'FULL' | 'HALF' {
   if (value === 'HALF') return 'HALF';
   throw new DomainError(
     `Um dia vale uma diária ou meia; "${value}" não é nenhuma das duas.`,
-  );
-}
-
-async function periodCovers(
-  repository: Repository,
-  periodId: string,
-  day: Parameters<typeof WorkDates.format>[0],
-): Promise<boolean> {
-  const record = await repository.period(periodId);
-  return (
-    !WorkDates.isBefore(day, record.period.start) &&
-    !WorkDates.isAfter(day, record.period.end)
   );
 }
 

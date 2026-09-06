@@ -2,7 +2,7 @@ import type { Clock } from './clock.js';
 import type { DailyEntry } from './entry.js';
 import { DomainError } from './errors.js';
 import type { WorkerId } from './ids.js';
-import type { Period } from './period.js';
+import type { Period, SitePeriod } from './period.js';
 import * as Periods from './period.js';
 import type { WorkDate } from './work-date.js';
 import * as WorkDates from './work-date.js';
@@ -64,7 +64,7 @@ export interface PeriodTally {
 export function tallyDay(
   day: WorkDate,
   entry: DailyEntry | undefined,
-  period: Period,
+  site: SitePeriod,
   clock: Clock,
 ): DayTally {
   if (entry !== undefined) {
@@ -85,7 +85,7 @@ export function tallyDay(
     return { date: day, status: 'WEEKEND', halfDays: WorkedDays.NONE };
   }
 
-  if (!period.conferred) {
+  if (!site.conferred) {
     return { date: day, status: 'PENDING', halfDays: WorkedDays.NONE };
   }
 
@@ -102,14 +102,14 @@ export function tallyDay(
 
 /** Tallies every day of the period for one worker. */
 export function tallyPeriod(
-  period: Period,
+  site: SitePeriod,
   workerId: WorkerId,
   entries: readonly DailyEntry[],
   clock: Clock,
 ): PeriodTally {
-  const byDay = indexByDay(period, workerId, entries);
-  const days = Periods.daysOf(period).map((day) =>
-    tallyDay(day, byDay.get(day), period, clock),
+  const byDay = indexByDay(site.period, workerId, entries);
+  const days = Periods.daysOf(site.period).map((day) =>
+    tallyDay(day, byDay.get(day), site, clock),
   );
 
   return {
