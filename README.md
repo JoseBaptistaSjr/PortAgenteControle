@@ -101,8 +101,29 @@ curl localhost:3000/periodos/obra-1-quinzena-2/apuracao
 curl localhost:3000/periodos/obra-1-quinzena-1/funcionarios/func-01/recibo
 ```
 
-Para mexer no código sem Docker, `npm test` roda domínio e tela em segundos,
-sem banco e sem rede.
+### Para desenvolver
+
+```bash
+nvm use                       # a versão do node vive no .nvmrc
+npm ci
+npm test                      # domínio e tela, em segundos, sem banco e sem rede
+npm run lint && npm run typecheck
+```
+
+Só a apuração e a tela precisam do banco de pé. Com ele, a fatia inteira roda
+fora do Docker:
+
+```bash
+docker compose up -d db
+cp apps/api/.env.example apps/api/.env
+npm run db:generate && npm run db:migrate && npm run db:seed
+npm run dev --workspace @portagentecontrole/api    # :3000
+npm run dev --workspace @portagentecontrole/web    # :5173, com proxy para a API
+npm run test:integration                           # a API contra o banco semeado
+```
+
+O cliente do Prisma é gerado e não versionado: sem o `db:generate`, o
+`typecheck` não acha os tipos das tabelas.
 
 ## Dados
 
