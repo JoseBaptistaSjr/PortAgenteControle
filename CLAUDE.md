@@ -120,6 +120,8 @@ abstração antes da segunda ocorrência, dependência pesada para tarefa simple
 * nunca trabalhar direto em `main`
 * nunca fazer push direto em `main`
 * nunca fazer merge automático
+* **todo PR sai de `main` e volta para `main`** — nunca empilhar um PR sobre
+  outro
 
 **Não há `develop`.** Numa equipe de um, é uma fila sem ninguém nela: acrescenta
 um merge e não acrescenta segurança, porque o CI roda no PR de qualquer jeito.
@@ -127,6 +129,13 @@ um merge e não acrescenta segurança, porque o CI roda no PR de qualquer jeito.
 **PR sempre, mesmo sozinho.** Num repositório público a lista de PRs *é*
 documentação — mostra um assunto por mudança, com descrição e resultado de
 teste.
+
+**PR não se empilha.** É tentador quando duas mudanças se tocam: abrir a
+segunda com base na primeira deixa o diff limpo. O preço é que o merge da
+segunda pode cair na branch de baixo em vez de na `main` — e ele dá certo, sem
+erro nenhum, então ninguém percebe até conferir. Se duas mudanças se tocam
+mesmo, ou esperam a primeira entrar, ou viram um PR só. O CI recusa PR cuja
+base não seja `main`.
 
 **Merge por squash: um commit por PR.** A `main` fica com uma linha por mudança
 entregue, legível de cima a baixo. Os commits granulares não somem — continuam

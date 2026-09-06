@@ -45,7 +45,25 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
-### A barreira da política de dados não via nome acentuado
+### A fase 2 estava fechada na documentação e ausente da `main`
+
+**Quando** · Fase 2, no merge do PR da API. O roadmap e o CHANGELOG na `main`
+diziam fase fechada, e a `main` não tinha `server.ts`, rotas nem `Dockerfile`.
+**A causa** · O PR foi aberto **empilhado** — com base noutro PR, e não na
+`main` — para que o diff mostrasse só a API. Mergeado antes de o GitHub
+reapontar a base, ele entrou na branch de baixo. Nada falhou: o merge deu certo,
+para o lugar errado.
+**Como apareceu** · Não apareceu no merge, que foi anunciado como bem-sucedido.
+Apareceu na conferência seguinte, porque o marcador do roadmap na `main` ainda
+estava na fase 2 — a documentação discordando do código foi o que denunciou.
+**A correção** · O mesmo commit reaplicado sobre a `main`, sem conflito, num PR
+próprio. Nada se perdeu: o trabalho estava na branch e no reflog.
+**O que impede de voltar** · O job `base` do `.github/workflows/ci.yml` recusa
+PR cuja base não seja `main`, e a seção 9 do `CLAUDE.md` passa a proibir PR
+empilhado. A barreira é do CI, não da lembrança: o GitHub não avisa que a base é
+uma branch de trabalho, e o merge para o lugar errado não parece erro nenhum.
+
+
 
 **Quando** · Fase 0, desde o commit inicial. O hook já estava ativo e o
 `CHANGELOG.md` já o declarava "barreira ativa".

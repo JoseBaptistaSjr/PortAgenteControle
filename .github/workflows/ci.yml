@@ -15,6 +15,29 @@ permissions:
   contents: read
 
 jobs:
+  base:
+    name: PR sai de main e volta para main
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    # Um PR aberto sobre outro PR é mergeado para dentro da branch de baixo, e
+    # o merge dá certo: ninguém vê erro, e a mudança some da main sem aviso.
+    # Aconteceu uma vez — docs/retrabalhos.md.
+    steps:
+      - name: Conferir a base do PR
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ "$BASE" != "main" ]; then
+            printf 'Base do PR: %s\n\n' "$BASE"
+            printf 'Todo PR sai de main e volta para main (CLAUDE.md, seção 9).\n'
+            printf 'PR empilhado é mergeado para a branch de baixo, sem erro\n'
+            printf 'nenhum, e a mudança não chega à main.\n\n'
+            printf 'Espere o primeiro PR entrar e refaça este sobre a main.\n'
+            exit 1
+          fi
+          printf 'Base: %s\n' "$BASE"
+
   barreira:
     name: Barreira da política de dados
     runs-on: ubuntu-latest
