@@ -37,9 +37,16 @@ const GIVEN_NAMES = [
 
 const SURNAMES = ['Fulano', 'Beltrano', 'Sicrano'] as const;
 
-/** `Alfa Fulano`, `Bravo Beltrano`, and so on — twenty of them. */
+/**
+ * `Alfa Fulano`, `Bravo Beltrano`, and so on — twenty of them.
+ *
+ * The surname changes every three names and the sites take one worker in
+ * three, so the two strides have to differ: with the same one, every person on
+ * a site ends up sharing a surname, which a screenshot makes obvious.
+ */
 export function workerNames(): readonly string[] {
   return GIVEN_NAMES.map(
-    (given, index) => `${given} ${SURNAMES[index % SURNAMES.length] ?? ''}`,
+    (given, index) =>
+      `${given} ${SURNAMES[Math.floor(index / SURNAMES.length) % SURNAMES.length] ?? ''}`,
   );
 }

@@ -54,7 +54,7 @@ describe('the same command builds the same database', () => {
   });
 
   it('says exactly what someone worked, and keeps saying it tomorrow', () => {
-    const tally = tallyFor('Charlie Sicrano');
+    const tally = tallyFor('Charlie Fulano');
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('9,5');
     expect(tally.sickNoteDays).toBe(1);
     expect(tally.absentDays).toBe(4);

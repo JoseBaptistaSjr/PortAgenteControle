@@ -125,6 +125,9 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
 
 beforeEach(() => {
   posted.length = 0;
+  // O endereço é estado global e sobrevive ao unmount: sem zerar, o teste
+  // seguinte abriria na tela em que o anterior parou.
+  window.location.hash = '';
   stubFetch();
 });
 

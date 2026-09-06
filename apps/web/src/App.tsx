@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { PeriodBoard } from './components/PeriodBoard.js';
-import { ReceiptSheet } from './components/ReceiptSheet.js';
+import { ReceiptScreen } from './components/ReceiptScreen.js';
 import { SitesPanel } from './components/SitesPanel.js';
-import type { ReceiptView, SiteSummary } from './types.js';
-
-type Screen =
-  | { readonly name: 'sites' }
-  | { readonly name: 'period'; readonly periodId: string }
-  | {
-      readonly name: 'receipt';
-      readonly receipt: ReceiptView;
-      readonly pdfUrl: string;
-    };
+import { parseRoute, toHash } from './route.js';
+import type { Route } from './route.js';
+import type { SiteSummary } from './types.js';
 
 export function App(): React.JSX.Element {
   const [sites, setSites] = useState<readonly SiteSummary[] | undefined>();
-  const [screen, setScreen] = useState<Screen>({ name: 'sites' });
+  const [route, setRoute] = useState<Route>(() =>
+    parseRoute(window.location.hash),
+  );
   const [error, setError] = useState<string | undefined>();
 
   const loadSites = useCallback(async () => {
@@ -31,27 +26,29 @@ export function App(): React.JSX.Element {
     void loadSites();
   }, [loadSites]);
 
-  const openReceipt = useCallback(
-    async (periodId: string, workerId: string) => {
-      try {
-        setScreen({
-          name: 'receipt',
-          receipt: await api.receipt(periodId, workerId),
-          pdfUrl: api.receiptPdfUrl(periodId, workerId),
-        });
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause));
-      }
-    },
-    [],
-  );
+  // O botão de voltar do navegador tem de funcionar: numa tela de conferência,
+  // voltar é o gesto mais repetido depois de clicar.
+  useEffect(() => {
+    const onHashChange = (): void => {
+      setRoute(parseRoute(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, []);
+
+  const go = useCallback((next: Route): void => {
+    window.location.hash = toHash(next);
+    setRoute(next);
+  }, []);
 
   return (
     <main>
       <header>
         <h1>Controle de diárias</h1>
-        {screen.name !== 'sites' && (
-          <button type="button" onClick={() => setScreen({ name: 'sites' })}>
+        {route.name !== 'sites' && (
+          <button type="button" onClick={() => go({ name: 'sites' })}>
             ← Obras
           </button>
         )}
@@ -66,24 +63,30 @@ export function App(): React.JSX.Element {
         </p>
       )}
 
-      {screen.name === 'sites' && (
+      {route.name === 'sites' && (
         <SitesPanel
           sites={sites}
-          onOpen={(periodId) => setScreen({ name: 'period', periodId })}
+          onOpen={(periodId) => go({ name: 'period', periodId })}
         />
       )}
 
-      {screen.name === 'period' && (
+      {route.name === 'period' && (
         <PeriodBoard
-          periodId={screen.periodId}
+          periodId={route.periodId}
           onError={setError}
           onClosed={loadSites}
-          onReceipt={(workerId) => void openReceipt(screen.periodId, workerId)}
+          onReceipt={(workerId) =>
+            go({ name: 'receipt', periodId: route.periodId, workerId })
+          }
         />
       )}
 
-      {screen.name === 'receipt' && (
-        <ReceiptSheet receipt={screen.receipt} pdfUrl={screen.pdfUrl} />
+      {route.name === 'receipt' && (
+        <ReceiptScreen
+          periodId={route.periodId}
+          workerId={route.workerId}
+          onError={setError}
+        />
       )}
     </main>
   );

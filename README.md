@@ -9,6 +9,13 @@ cálculo de remuneração bruta e emissão de recibo.
 > descreve o alvo, não o andamento. As instruções de execução passam a valer
 > quando a API existir.
 
+![A apuração de uma quinzena: cada dia é uma célula, e os dias que ainda não chegaram aparecem hachurados](docs/imagens/apuracao.png)
+
+> A quinzena em apuração. Os dias hachurados à direita ainda não chegaram —
+> ninguém olhou para eles, e a tela não deixa lançá-los. `●` é diária cheia,
+> `◐` é meia, `A` é atestado e `—` é falta. Tudo o que se vê aí é gerado por
+> código, com nomes inventados.
+
 ---
 
 ## O problema
@@ -77,6 +84,14 @@ Na tela: clique numa quinzena para abrir a apuração — cada dia é uma célul
 um clique lança. A quinzena fechada mostra o valor a receber de cada pessoa, o
 clique nele abre o recibo, e o recibo sai em PDF pronto para assinar — um maço
 por obra, uma folha por pessoa.
+
+| | |
+|---|---|
+| ![Painel de obras](docs/imagens/obras.png) | ![Recibo](docs/imagens/recibo.png) |
+| O painel de obras, com a quinzena fechada e a aberta | O recibo, com o valor por extenso derivado do número |
+
+Cada tela tem endereço próprio, então dá para mandar o link direto para a que
+interessa — `#/periodo/obra-1-quinzena-2` abre a apuração acima.
 
 A API responde em <http://localhost:3000>, se você preferir olhar por lá:
 
