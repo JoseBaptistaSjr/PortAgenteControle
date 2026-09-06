@@ -136,17 +136,61 @@ vira item com checkbox aqui embaixo.
 
 O que falta da fase 5 continua marcado na fase 5, e não se repete aqui.
 
+**A lista sai de [`dominio.md`](dominio.md).** A especificação do domínio tem
+uma seção 11 que compara, regra a regra, o que o negócio faz com o que o código
+faz. Os itens abaixo são o que aquela seção deixou em aberto, na ordem em que
+compensa atacá-los — o **porquê** de cada um mora lá, e não se repete aqui.
+
 **Em aberto agora:**
 
-- [ ] **o domingo.** A apuração não conhece dia não útil: como o seed não lança
-      em domingo e o período está aberto, todo domingo já passado é lido como
-      falta. Não é defeito de código — é uma regra que ninguém decidiu. Ou o
-      domínio passa a saber o que é domingo, ou o seed lança neles, ou fica
-      como está e vira decisão escrita. Qualquer das três serve; não ter
-      percebido, não.
+- [x] **o domingo.** Estava assim: a apuração não conhecia dia não útil, e todo
+      domingo já passado era lido como falta. Deixou de ser questão de gosto no
+      momento em que a falta passou a custar dinheiro — teria zerado toda
+      gratificação do sistema. O domínio passou a saber o que é fim de semana:
+      [ADR 0004](adr/0004-a-falta-zera-a-gratificacao.md).
+
+- [ ] **o abono** — divergência 11.1, e a mais urgente das que sobraram. No
+      negócio uma falta pode ser abonada, e o único efeito disso é impedir que
+      ela zere a gratificação. Sem esse escape, uma falta única custa a
+      quinzena inteira **sem exceção possível**, o que é mais duro do que a
+      empresa pratica: o ADR 0004 está aplicado pela metade enquanto isto não
+      existir.
+      **Pronto quando:** um lançamento pode ser marcado como abonado; o abono
+      não transforma o dia em trabalhado, não acrescenta diária e não muda
+      nenhum outro valor — só impede a zeragem; e um teste afirma exatamente
+      esse limite, porque abono que faz mais do que isso é a forma óbvia de
+      errar aqui.
+
+- [ ] **meio dia como status** — divergência 11.4. Hoje é `WORKED` com meia
+      diária e não zera a gratificação; no negócio zera, como a falta.
+      **Depende do abono:** endurecer a regra antes de existir escape deixa o
+      sistema mais severo que a empresa em dois pontos em vez de um.
+
+- [ ] **a gratificação é valor único ou campo por pessoa?** — divergência 11.2.
+      O código tem `bonusPerDay` congelado por pessoa; o negócio tem 30,00 por
+      dia trabalhado, igual para todos. O código é mais geral que a regra, o
+      que não está errado, mas é generalidade que ninguém pediu — e que alguém
+      precisa preencher certo em todo cadastro.
+      **Pronto quando:** a escolha estiver num ADR. Qualquer das duas serve;
+      manter a dúvida, não.
+
+- [ ] **adiantamento em parcelas** — divergência 11.3. `calculate` recebe um
+      valor; o negócio tem parcelas, cada uma cobrada num fechamento escolhido,
+      e saldo devedor **derivado** delas. Saldo guardado é saldo que
+      desencontra.
+
+- [ ] **o período é da obra ou da empresa?** — divergência 11.5. `Period` tem
+      `siteId`; no negócio o fechamento é da empresa, com datas únicas, e é a
+      *conferência* que acontece obra a obra. A simplificação atual é
+      defensável e evita uma tabela inteira — mas está tomada em silêncio, e
+      decisão em silêncio é a que ninguém revisa.
+      **Pronto quando:** virar ADR, mantendo ou trocando. Provavelmente
+      mantendo.
 
 A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
-entra aqui se for feita, não como fase.
+entra aqui se for feita, não como fase. Note que ela traz uma regra que o
+`dominio.md` registra e o código nunca teve: admissão depois do dia 10 do mês
+desclassifica.
 
 ---
 
