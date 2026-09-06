@@ -65,7 +65,9 @@ banco ou tela não toca em regra. O motivo está no
 
 ## Como rodar
 
-> A partir da fase 2. Hoje ainda não há código.
+> **Ainda não vale por inteiro.** As regras e o banco já existem; a API e a
+> web, não. Enquanto isso o que roda é `npm test`, que exercita o domínio
+> inteiro sem Docker e sem rede.
 
 ```bash
 docker compose up

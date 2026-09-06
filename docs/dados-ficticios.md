@@ -23,9 +23,12 @@ onde o dado real caiba.
 
 ### 1. Não existe arquivo de dados versionado
 
-Nenhum `.json`, `.csv`, `.sql` ou `.xlsx` de conteúdo. **O seed é código** — um
-módulo em `apps/api/seed/` que gera obras, funcionários e lançamentos a partir
-de listas de nomes inventados e de uma semente fixa.
+Nenhum `.json`, `.csv`, `.sql` ou `.xlsx` **de conteúdo**. **O seed é código** —
+um módulo em `apps/api/seed/` que gera obras, funcionários e lançamentos a
+partir de listas de nomes inventados e de uma semente fixa.
+
+O `.sql` da migração do Prisma é a única exceção, e não é conteúdo: cria tabela,
+não carrega linha. O item 3 abaixo diz como a barreira a distingue.
 
 Isso resolve o problema pela estrutura, não pela vigilância: não há arquivo de
 dados para alguém sobrescrever com o real, porque não há arquivo de dados.

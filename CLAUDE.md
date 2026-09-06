@@ -45,12 +45,14 @@ packages/domain/     regras: apuração, cálculo, recibo, datas, dinheiro
   test/
 apps/api/            Fastify + Prisma
   prisma/            schema e migrações
-  src/
+  src/               banco, ambiente e rotas
   seed/              geração dos dados fictícios
+  test/
 apps/web/            Vite + React
   src/
 docs/                documentação e ADRs
-.githooks/           pre-commit
+.githooks/           pre-commit e o teste dele
+docker-compose.yml   ambiente completo, com o banco semeado
 ```
 
 Não criar estrutura mais complexa sem necessidade. Não transformar o projeto em
@@ -133,7 +135,7 @@ no PR. Um histórico público faz parte do que se está mostrando.
 ```bash
 git switch -c feat/nome-curto main
 # implementar
-npm test && npm run lint
+npm test && npm run lint && npm run typecheck
 git add <caminhos explícitos>       # nunca `git add .`
 git commit -m "tipo: descrição clara"
 git push -u origin feat/nome-curto
