@@ -63,7 +63,7 @@ PR cuja base não seja `main`, e a seção 9 do `CLAUDE.md` passa a proibir PR
 empilhado. A barreira é do CI, não da lembrança: o GitHub não avisa que a base é
 uma branch de trabalho, e o merge para o lugar errado não parece erro nenhum.
 
-
+### O pre-commit deixava passar nome com espaço, % ou acento
 
 **Quando** · Fase 0, desde o commit inicial. O hook já estava ativo e o
 `CHANGELOG.md` já o declarava "barreira ativa".
