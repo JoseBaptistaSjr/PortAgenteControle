@@ -113,6 +113,13 @@ abstração antes da segunda ocorrência, dependência pesada para tarefa simple
    ou seção "revisto em" no existente — com a medição que sustenta a mudança.
 8. Não fazer refatoração grande sem explicar o motivo.
 9. Não implementar melhoria de brinde fora do escopo pedido.
+10. **Não rodar `npm audit fix --force`.** As advisories altas que aparecem
+    hoje vêm todas do CLI do Prisma — `deepmerge-ts` e `mysql2`, que este
+    projeto nem usa por ser Postgres. São dependência de desenvolvimento e não
+    entram no que a API carrega; o `--force` "resolve" **baixando** o Prisma
+    para a 6, que é regressão e não correção. Cuidado com o diagnóstico:
+    `npm audit --omit=dev` não filtra, porque a dependência é de um workspace;
+    quem responde de verdade é `npm ls deepmerge-ts mysql2`.
 
 ## 9. Git
 
