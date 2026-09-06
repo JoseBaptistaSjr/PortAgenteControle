@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { canRecord, nextChoice, statusMark, statusTitle } from '../labels.js';
+import {
+  canRecord,
+  nextChoice,
+  statusDetail,
+  statusMark,
+  statusTitle,
+} from '../labels.js';
 import type { CalculationView, PeriodTallyView } from '../types.js';
 
 /**
@@ -49,6 +55,7 @@ export function PeriodBoard({
 
   const days = view.workers[0]?.tally.days ?? [];
   const open = view.period.status === 'OPEN';
+  const conferred = view.period.conferred;
 
   const record = async (workerId: string, day: string): Promise<void> => {
     const worker = view.workers.find((each) => each.id === workerId);
@@ -59,6 +66,19 @@ export function PeriodBoard({
     try {
       await api.record(periodId, workerId, day, nextChoice(cell));
       await load();
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confer = async (): Promise<void> => {
+    setBusy(true);
+    try {
+      await api.confer(periodId);
+      await load();
+      onClosed();
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -84,13 +104,24 @@ export function PeriodBoard({
       <h2>{view.period.site}</h2>
       <p className="periodo">
         {view.period.start} a {view.period.end} ·{' '}
-        {open ? 'em apuração' : 'fechada'} · hoje é {view.today}
+        {open ? 'em apuração' : 'fechada'} ·{' '}
+        {conferred ? 'conferida' : 'não conferida'} · hoje é {view.today}
       </p>
 
-      {open && (
+      {open && !conferred && (
         <p className="ajuda">
-          Clique num dia para lançar: cheia → meia → atestado → sem lançamento.
-          Dia que ainda não chegou não se lança.
+          <strong>Ninguém conferiu esta obra ainda</strong>, então nenhum dia
+          vazio significa coisa alguma: o que não foi lançado é apenas o que
+          ninguém olhou. Lance as exceções e depois confira a obra — é a
+          conferência que diz que o resto do período transcorreu normalmente.
+        </p>
+      )}
+
+      {open && conferred && (
+        <p className="ajuda">
+          Obra conferida: dia útil sem lançamento vale presença. Clique num dia
+          para registrar a exceção — falta → atestado → meia diária → volta a
+          presente. Dia que ainda não chegou não se lança.
         </p>
       )}
 
@@ -132,7 +163,7 @@ export function PeriodBoard({
                         <button
                           type="button"
                           disabled={!editable || busy}
-                          title={statusTitle(day)}
+                          title={statusDetail(day, conferred)}
                           aria-label={`${worker.name}, ${statusTitle(day)}`}
                           onClick={() => void record(worker.id, day.day)}
                         >
@@ -166,7 +197,17 @@ export function PeriodBoard({
         </table>
       </div>
 
-      {open && (
+      {open && !conferred && (
+        <button
+          type="button"
+          className="fechar"
+          disabled={busy}
+          onClick={() => void confer()}
+        >
+          Conferir obra
+        </button>
+      )}
+      {open && conferred && (
         <button
           type="button"
           className="fechar"

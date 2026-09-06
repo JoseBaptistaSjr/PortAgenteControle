@@ -12,9 +12,9 @@ cálculo de remuneração bruta e emissão de recibo.
 ![A apuração de uma quinzena: cada dia é uma célula, e os dias que ainda não chegaram aparecem hachurados](docs/imagens/apuracao.png)
 
 > A quinzena em apuração. Os dias hachurados à direita ainda não chegaram —
-> ninguém olhou para eles, e a tela não deixa lançá-los. `●` é diária cheia,
-> `◐` é meia, `A` é atestado e `—` é falta. Tudo o que se vê aí é gerado por
-> código, com nomes inventados.
+> ninguém olha para amanhã, e a tela não deixa lançá-los. `●` é presença, `◐` é
+> meia diária, `A` é atestado, `—` é falta e `·` é fim de semana. Tudo o que se
+> vê aí é gerado por código, com nomes inventados.
 
 ---
 
@@ -35,12 +35,15 @@ hora: aparece no recibo, depois de assinado.
 
 Não é CRUD. As regras se contradizem de um jeito que só a operação real revela:
 
-- **O dia sem lançamento não tem um significado só.** Se a obra ainda não foi
-  aberta para apuração, ele quer dizer *"ninguém olhou"*. Se já foi, quer dizer
-  *"olhei e não houve nada"* — a não ser que o dia ainda não tenha chegado, e aí
-  volta a ser *"ninguém olhou"*, porque ninguém olha para amanhã. É a mesma
-  ausência de dado significando coisas opostas, e tratá-la como uma só produz
-  falta onde não houve.
+- **O dia sem lançamento não tem um significado só, e o que decide é um ato.**
+  Antes de alguém conferir a obra, ele quer dizer *"ninguém olhou"*. Depois de
+  conferida, quer dizer *"olhei, e o ordinário aconteceu"* — presença. A mesma
+  célula vazia, significados opostos, e a conferência entre as duas. Só a
+  exceção é registrada: falta, atestado, meia diária. Ler o silêncio como falta
+  produz falta onde não houve; lê-lo como presença **sem** o ato de conferir
+  paga a obra que o escritório esqueceu de abrir. As duas leituras erram, e a
+  saída não é escolher entre elas — é ter o ato.
+  [ADR 0005](docs/adr/0005-o-dia-vazio-e-presenca.md).
 - **Atestado paga a diária, mas não gera gratificação.** Duas regras sobre o
   mesmo dia, apontando para lados diferentes.
 - **O valor da diária de um período não é o do cadastro de hoje.** Quem teve
@@ -80,10 +83,15 @@ Sobe web, API e banco **já semeado**. Não há passo manual, não é preciso cr
 usuário nem importar planilha: abre <http://localhost:5173> e o sistema está
 cheio, com uma quinzena fechada e outra em aberto.
 
-Na tela: clique numa quinzena para abrir a apuração — cada dia é uma célula, e
-um clique lança. A quinzena fechada mostra o valor a receber de cada pessoa, o
-clique nele abre o recibo, e o recibo sai em PDF pronto para assinar — um maço
-por obra, uma folha por pessoa.
+Na tela: clique numa quinzena para abrir a apuração. A quinzena em aberto
+começa **não conferida**, e nenhum dia vazio significa nada ali — é o estado que
+a demonstração existe para mostrar. Lance as exceções (um clique num dia:
+falta → atestado → meia diária → volta a presente) e depois **Conferir obra**:
+a grade inteira vira presença, menos o que você lançou.
+
+A quinzena fechada mostra o valor a receber de cada pessoa, o clique nele abre o
+recibo, e o recibo sai em PDF pronto para assinar — um maço por obra, uma folha
+por pessoa.
 
 | | |
 |---|---|

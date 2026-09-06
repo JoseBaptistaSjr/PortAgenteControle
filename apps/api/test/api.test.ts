@@ -23,6 +23,9 @@ const OPEN_PERIOD = 'obra-1-quinzena-2';
 const CLOSED_PERIOD = 'obra-1-quinzena-1';
 const WORKER = 'func-01';
 const PENDING_DAY = '2026-08-28';
+/** Another site's open fortnight, so the checking test does not disturb the
+ * one every other test reads. */
+const SPARE_PERIOD = 'obra-3-quinzena-2';
 
 withDatabase('the API over a seeded database', () => {
   let prisma: PrismaClient;
@@ -41,6 +44,10 @@ withDatabase('the API over a seeded database', () => {
     // says it is.
     await prisma.dailyEntry.deleteMany({
       where: { workerId: WORKER, onDay: new Date('2026-08-28T00:00:00.000Z') },
+    });
+    await prisma.period.update({
+      where: { id: SPARE_PERIOD },
+      data: { conferredOn: null },
     });
     await app.close();
     await prisma.$disconnect();
@@ -89,9 +96,13 @@ withDatabase('the API over a seeded database', () => {
     const statusOn = (day: string) =>
       days.find((each) => each.day === day)?.status;
 
+    // Nobody has checked this site yet, so no empty day means anything —
+    // neither the ones already past nor the ones still ahead.
     expect(statusOn('2026-08-27')).toBe('PENDING');
     expect(statusOn(PENDING_DAY)).toBe('PENDING');
-    expect(['WORKED', 'SICK_NOTE', 'ABSENT']).toContain(statusOn('2026-08-17'));
+    expect(statusOn('2026-08-17')).toBe('PENDING');
+    // The weekend is decided whatever anyone checks.
+    expect(statusOn('2026-08-16')).toBe('WEEKEND');
   });
 
   it('records a day and reads it back tallied', async () => {
@@ -157,6 +168,62 @@ withDatabase('the API over a seeded database', () => {
     expect(day?.status).toBe('PENDING');
   });
 
+  it('checking a site turns its empty days into presence', async () => {
+    // The act the whole tally turns on, over HTTP. Before it the grid says
+    // nobody looked; after it, the same grid says the ordinary happened.
+    const statusesOf = async (): Promise<readonly string[]> => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/periodos/${SPARE_PERIOD}/apuracao`,
+      });
+      const body = response.json() as {
+        workers: ReadonlyArray<{
+          tally: { days: ReadonlyArray<{ day: string; status: string }> };
+        }>;
+      };
+      return (body.workers[0]?.tally.days ?? [])
+        .filter((each) => each.day === '2026-08-17')
+        .map((each) => each.status);
+    };
+
+    expect(await statusesOf()).toEqual(['PENDING']);
+
+    const checked = await app.inject({
+      method: 'POST',
+      url: `/periodos/${SPARE_PERIOD}/conferencia`,
+    });
+    expect(checked.statusCode).toBe(200);
+
+    expect(await statusesOf()).toEqual(['WORKED']);
+  });
+
+  it('refuses to check the same site twice', async () => {
+    // Checking again would move the instant and claim something happened
+    // that did not. The first one already ran, in the test above.
+    const response = await app.inject({
+      method: 'POST',
+      url: `/periodos/${SPARE_PERIOD}/conferencia`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /já foi conferida/,
+    );
+  });
+
+  it('refuses to close a site nobody checked', async () => {
+    // Closing before checking settles a grid nobody read — and that grid pays.
+    const response = await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/fechamento`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /Confira a obra antes de fechar/,
+    );
+  });
+
   it('calculates the closed fortnight, cents and all', async () => {
     const response = await app.inject({
       method: 'GET',
@@ -174,8 +241,8 @@ withDatabase('the API over a seeded database', () => {
       }>;
     };
     const worker = body.workers.find((each) => each.name === 'Alfa Fulano');
-    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.880,25');
-    expect(worker?.breakdown.toReceive.cents).toBe(179025);
+    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.471,50');
+    expect(worker?.breakdown.toReceive.cents).toBe(138150);
   });
 
   it('hands over a receipt with the amount written out', async () => {
@@ -187,7 +254,7 @@ withDatabase('the API over a seeded database', () => {
 
     const body = response.json() as { totalInWords: string; text: string };
     expect(body.totalInWords).toBe(
-      'mil setecentos e noventa reais e vinte e cinco centavos',
+      'mil trezentos e oitenta e um reais e cinquenta centavos',
     );
     expect(body.text).toContain('Assinatura:');
     expect(body.text).toContain('Não substitui folha de pagamento');
@@ -236,8 +303,10 @@ withDatabase('the API over a seeded database', () => {
         url: `/periodos/${OPEN_PERIOD}/funcionarios/${WORKER}/recibo`,
       });
       expect(response.statusCode).toBe(400);
+      // A quinzena aberta do seed também não foi conferida, e é isso que
+      // falta primeiro: sem conferência a base não está congelada.
       expect((response.json() as { erro: string }).erro).toMatch(
-        /só sai de período fechado/,
+        /ainda não foi conferida neste período/,
       );
     });
 
@@ -282,8 +351,10 @@ withDatabase('the API over a seeded database', () => {
         url: `/periodos/${OPEN_PERIOD}/recibos.pdf`,
       });
       expect(response.statusCode).toBe(400);
+      // A quinzena aberta do seed também não foi conferida, e é isso que
+      // falta primeiro: sem conferência a base não está congelada.
       expect((response.json() as { erro: string }).erro).toMatch(
-        /só sai de período fechado/,
+        /ainda não foi conferida neste período/,
       );
     });
 

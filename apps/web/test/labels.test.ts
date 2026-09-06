@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canRecord,
   nextChoice,
+  statusDetail,
   statusMark,
   statusTitle,
 } from '../src/labels.js';
@@ -13,6 +14,7 @@ const day = (
   day: '2026-08-20',
   formatted: '20/08/2026',
   halfDays: 0,
+  weekend: false,
   ...overrides,
 });
 
@@ -33,7 +35,7 @@ describe('what a day looks like', () => {
 
   it('says in words what the mark means', () => {
     expect(statusTitle(day({ status: 'PENDING' }))).toBe(
-      '20/08/2026 — Ninguém lançou ainda',
+      '20/08/2026 — Ninguém conferiu ainda',
     );
     expect(statusTitle(day({ status: 'WORKED', halfDays: 1 }))).toBe(
       '20/08/2026 — Trabalhou (meia diária)',
@@ -43,14 +45,42 @@ describe('what a day looks like', () => {
 });
 
 describe('what a click means next', () => {
-  it('goes whole day, half day, sick note, nothing, and back', () => {
-    expect(nextChoice(day({ status: 'PENDING' }))).toBe('FULL');
-    expect(nextChoice(day({ status: 'ABSENT' }))).toBe('FULL');
-    expect(nextChoice(day({ status: 'WORKED', halfDays: 2 }))).toBe('HALF');
-    expect(nextChoice(day({ status: 'WORKED', halfDays: 1 }))).toBe(
-      'SICK_NOTE',
+  it('starts from presence, because presence is what a checked day is', () => {
+    // Only the exception is written down, so the cycle records one and the
+    // last step deletes it instead of writing another.
+    expect(nextChoice(day({ status: 'WORKED', halfDays: 2 }))).toBe('ABSENCE');
+    expect(nextChoice(day({ status: 'ABSENT' }))).toBe('SICK_NOTE');
+    expect(nextChoice(day({ status: 'SICK_NOTE' }))).toBe('HALF');
+    expect(nextChoice(day({ status: 'WORKED', halfDays: 1 }))).toBe('NONE');
+  });
+
+  it('marks an exception on a day nobody has checked yet', () => {
+    // The encarregado reports the faltas before the office checks the site.
+    expect(nextChoice(day({ status: 'PENDING' }))).toBe('ABSENCE');
+  });
+
+  it('never puts a falta on a weekend, whatever the click', () => {
+    // Nothing was expected on a Saturday, so an absence there is meaningless —
+    // and it would cost the bonus of the whole fortnight.
+    const saturday = { weekend: true } as const;
+    expect(nextChoice(day({ status: 'WEEKEND', ...saturday }))).toBe('FULL');
+    expect(
+      nextChoice(day({ status: 'WORKED', halfDays: 2, ...saturday })),
+    ).toBe('NONE');
+  });
+});
+
+describe('what the tooltip says about a day nobody wrote in', () => {
+  it('says the default is doing the talking, once the site is checked', () => {
+    expect(statusDetail(day({ status: 'WORKED', halfDays: 2 }), true)).toBe(
+      '20/08/2026 — Presente (nada foi lançado, e a obra está conferida)',
     );
-    expect(nextChoice(day({ status: 'SICK_NOTE' }))).toBe('NONE');
+  });
+
+  it('says nothing extra about a day somebody did write in', () => {
+    expect(statusDetail(day({ status: 'ABSENT' }), true)).toBe(
+      '20/08/2026 — Falta',
+    );
   });
 });
 
@@ -59,7 +89,9 @@ describe('what the screen refuses to let anyone record', () => {
 
   it('refuses everything once the period is closed', () => {
     // Um sábado continua lançável: turno de sábado existe em obra.
-    expect(canRecord('OPEN', day({ status: 'WEEKEND' }), today)).toBe(true);
+    expect(
+      canRecord('OPEN', day({ status: 'WEEKEND', weekend: true }), today),
+    ).toBe(true);
     expect(canRecord('CLOSED', day({ status: 'ABSENT' }), today)).toBe(false);
     expect(canRecord('NOT_OPENED', day({ status: 'PENDING' }), today)).toBe(
       false,

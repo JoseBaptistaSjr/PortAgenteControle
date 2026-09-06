@@ -4,6 +4,14 @@ import { databaseUrl } from '../src/env.js';
 import { buildSeedData } from './data.js';
 
 /**
+ * When the closed fortnight was checked.
+ *
+ * Fixed, like the rest of the seed: stamping "now" would make the database
+ * different on every run, and the whole point is that it is not.
+ */
+const CONFERRED_AT = new Date(Date.UTC(2026, 7, 16, 12, 0, 0));
+
+/**
  * Writes the demonstration data.
  *
  * Wipes first and writes again, so running it twice leaves the same database
@@ -31,6 +39,9 @@ async function main(): Promise<void> {
           startsOn: toColumnDate(period.start),
           endsOn: toColumnDate(period.end),
           status: period.status,
+          // The instant is fixed like everything else here: a seed that
+          // stamped "now" would produce a different database every run.
+          conferredOn: period.conferred ? CONFERRED_AT : null,
         })),
       }),
       prisma.periodWageBase.createMany({ data: [...data.bases] }),

@@ -143,6 +143,13 @@ compensa atacá-los — o **porquê** de cada um mora lá, e não se repete aqui
 
 **Em aberto agora:**
 
+- [x] **o dia útil sem lançamento.** Era lido como falta; a especificação diz
+      presença. Deixou de ser questão de gosto quando a falta passou a custar a
+      gratificação do período inteiro: nenhum recibo do sistema mostrava
+      gratificação, para pessoa nenhuma. O padrão inverteu, a falta virou
+      lançamento, e a **conferência da obra** entrou como o ato que autoriza o
+      padrão — [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md).
+
 - [x] **o domingo.** Estava assim: a apuração não conhecia dia não útil, e todo
       domingo já passado era lido como falta. Deixou de ser questão de gosto no
       momento em que a falta passou a custar dinheiro — teria zerado toda
@@ -179,13 +186,13 @@ compensa atacá-los — o **porquê** de cada um mora lá, e não se repete aqui
       e saldo devedor **derivado** delas. Saldo guardado é saldo que
       desencontra.
 
-- [ ] **o período é da obra ou da empresa?** — divergência 11.5. `Period` tem
-      `siteId`; no negócio o fechamento é da empresa, com datas únicas, e é a
-      *conferência* que acontece obra a obra. A simplificação atual é
-      defensável e evita uma tabela inteira — mas está tomada em silêncio, e
-      decisão em silêncio é a que ninguém revisa.
-      **Pronto quando:** virar ADR, mantendo ou trocando. Provavelmente
-      mantendo.
+- [ ] **o período é da empresa, a conferência é por obra** — divergência 11.5.
+      Deixou de ser pergunta: o [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md)
+      trouxe a conferência como ato de verdade, mas ela mora no período, que
+      ainda tem `siteId`. Falta o fechamento virar da empresa, com datas
+      únicas, e a conferência ganhar tabela própria de (fechamento, obra).
+      **Pronto quando:** `Period` não tiver mais `siteId`, e conferir uma obra
+      não conferir as outras.
 
 A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
 entra aqui se for feita, não como fase. Note que ela traz uma regra que o

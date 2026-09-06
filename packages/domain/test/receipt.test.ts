@@ -23,22 +23,19 @@ const WORKER = worker(WORKER_ID, 'Fulano de Tal', SITE_ID);
 const day = (text: string) => WorkDates.workDate(text);
 const clock = fixedClock(day('2026-08-20'));
 
-const fortnight = (status: PeriodStatus = 'CLOSED') =>
-  Periods.period(SITE_ID, day('2026-08-01'), day('2026-08-15'), status);
-
-/** Every workday of the fortnight below — the weekends are not in it. */
-const EVERY_WORKDAY = [
-  '2026-08-03',
-  '2026-08-04',
-  '2026-08-05',
-  '2026-08-06',
-  '2026-08-07',
-  '2026-08-10',
-  '2026-08-11',
-  '2026-08-12',
-  '2026-08-13',
-  '2026-08-14',
-];
+/** A closed period is conferred by definition; an open one is not, unless the
+ * test asks for it. */
+const fortnight = (
+  status: PeriodStatus = 'CLOSED',
+  conferred = status === 'CLOSED',
+) =>
+  Periods.period(
+    SITE_ID,
+    day('2026-08-01'),
+    day('2026-08-15'),
+    status,
+    conferred,
+  );
 
 const build = (options: {
   readonly entries?: readonly Entries.DailyEntry[];
@@ -46,8 +43,22 @@ const build = (options: {
   readonly allowance?: ReturnType<typeof Money.brl>;
   readonly advance?: ReturnType<typeof Money.brl>;
   readonly status?: PeriodStatus;
+  /** Narrows the period to the days a test is about. Presence is the default
+   * now, so a receipt for one day asks for a one-day period. */
+  readonly from?: string;
+  readonly to?: string;
 }) => {
-  const period = fortnight(options.status ?? 'CLOSED');
+  const status = options.status ?? 'CLOSED';
+  const period =
+    options.from === undefined
+      ? fortnight(status, true)
+      : Periods.period(
+          SITE_ID,
+          day(options.from),
+          day(options.to ?? options.from),
+          status,
+          true,
+        );
   const base = wageBase(
     Money.brl(137, 55),
     options.bonusPerDay ?? Money.brl(0),
@@ -74,12 +85,9 @@ const build = (options: {
   });
 };
 
-const workedOn = (dates: readonly string[]) =>
-  dates.map((each) => Entries.worked(WORKER_ID, day(each)));
-
 describe('the written amount', () => {
   it('comes from the figure, so the two cannot disagree', () => {
-    const receipt = build({ entries: workedOn(['2026-08-03', '2026-08-04']) });
+    const receipt = build({ from: '2026-08-03', to: '2026-08-04' });
 
     expect(Money.format(receipt.total)).toBe('R$ 275,10');
     expect(receipt.totalInWords).toBe(
@@ -90,10 +98,9 @@ describe('the written amount', () => {
   it('carries the rounded cent into the words as well', () => {
     // 1,5 × R$ 137,55 = R$ 206,325, which ADR 0002 sends up to R$ 206,33.
     const receipt = build({
-      entries: [
-        Entries.worked(WORKER_ID, day('2026-08-03')),
-        Entries.worked(WORKER_ID, day('2026-08-04'), 'HALF'),
-      ],
+      from: '2026-08-03',
+      to: '2026-08-04',
+      entries: [Entries.worked(WORKER_ID, day('2026-08-04'), 'HALF')],
     });
 
     expect(Money.format(receipt.total)).toBe('R$ 206,33');
@@ -105,7 +112,7 @@ describe('the written amount', () => {
 
 describe('the optional clauses', () => {
   it('leaves out the lines that do not apply', () => {
-    const receipt = build({ entries: workedOn(['2026-08-03']) });
+    const receipt = build({ from: '2026-08-03' });
 
     expect(receipt.lines).toHaveLength(1);
     expect(receipt.lines[0]?.label).toBe('Diárias (1 × R$ 137,55)');
@@ -114,7 +121,6 @@ describe('the optional clauses', () => {
 
   it('brings in each line only when there is something to say', () => {
     const receipt = build({
-      entries: workedOn(EVERY_WORKDAY),
       bonusPerDay: Money.brl(10),
       allowance: Money.brl(50),
       advance: Money.brl(20),
@@ -132,7 +138,7 @@ describe('the optional clauses', () => {
     // The receipt says nothing about a gratificação that was not earned. It
     // has to: the clause is a sentence someone signs.
     const receipt = build({
-      entries: workedOn(EVERY_WORKDAY.slice(1)),
+      entries: [Entries.absence(WORKER_ID, day('2026-08-03'))],
       bonusPerDay: Money.brl(10),
     });
 
@@ -141,8 +147,10 @@ describe('the optional clauses', () => {
     ]);
   });
 
-  it('says nothing about wages when nothing was tallied', () => {
-    const receipt = build({});
+  it('says nothing about wages when the period holds no workday', () => {
+    // A Saturday and a Sunday: nothing was expected, so there is nothing to
+    // put on the paper.
+    const receipt = build({ from: '2026-08-01', to: '2026-08-02' });
     expect(receipt.lines).toHaveLength(0);
     expect(receipt.totalInWords).toBe('zero reais');
   });
@@ -157,7 +165,7 @@ describe('what the receipt refuses to be', () => {
 
   it('refuses to be signed for a debt', () => {
     expect(() =>
-      build({ entries: workedOn(['2026-08-03']), advance: Money.brl(200) }),
+      build({ from: '2026-08-03', advance: Money.brl(200) }),
     ).toThrow(/Não há recibo a assinar/);
   });
 
@@ -185,11 +193,12 @@ describe('what the receipt refuses to be', () => {
 
 describe('the wording', () => {
   it('says what it is and what it is not', () => {
-    const receipt = build({ entries: workedOn(['2026-08-03']) });
+    // The ordinary fortnight: checked, nothing written down, ten workdays paid.
+    const receipt = build({});
 
     expect(receipt.statement).toBe(
-      'Recebi de Obra Rua Inventada a importância de R$ 137,55 ' +
-        '(cento e trinta e sete reais e cinquenta e cinco centavos), ' +
+      'Recebi de Obra Rua Inventada a importância de R$ 1.375,50 ' +
+        '(mil trezentos e setenta e cinco reais e cinquenta centavos), ' +
         'referente às diárias apuradas no período de 01/08/2026 a 15/08/2026, ' +
         'pelo que firmo o presente recibo.',
     );
@@ -198,16 +207,13 @@ describe('the wording', () => {
 
   it('renders as text with every part a signed receipt needs', () => {
     const text = Receipts.render(
-      build({
-        entries: workedOn(['2026-08-03', '2026-08-04']),
-        advance: Money.brl(20),
-      }),
+      build({ from: '2026-08-03', to: '2026-08-04', advance: Money.brl(20) }),
     );
 
     expect(text).toContain('RECIBO DE DIÁRIAS');
     expect(text).toContain('Obra: Obra Rua Inventada');
     expect(text).toContain('Funcionário: Fulano de Tal');
-    expect(text).toContain('Período: 01/08/2026 a 15/08/2026');
+    expect(text).toContain('Período: 03/08/2026 a 04/08/2026');
     expect(text).toContain('Total bruto: R$ 275,10');
     expect(text).toContain('Adiantamento: -R$ 20,00');
     expect(text).toContain('duzentos e cinquenta e cinco reais e dez centavos');

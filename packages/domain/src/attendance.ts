@@ -12,14 +12,14 @@ import * as WorkedDays from './worked-days.js';
 /**
  * What one day amounts to once tallied.
  *
- * `PENDING`, `WEEKEND` and `ABSENT` are all "no entry was recorded", and
- * telling them apart is the whole point of this module. Collapsing them into
- * one status invents absences that never happened — and an invented absence is
- * money not paid to someone who worked.
+ * Three of these come from a day with **no entry at all**, and telling them
+ * apart is the whole point of this module: nobody has looked yet (`PENDING`),
+ * nothing was expected (`WEEKEND`), or the site was checked and the ordinary
+ * happened (`WORKED`). None of them is an absence.
  *
- * The three differ in *why* nothing is there: nobody has looked yet
- * (`PENDING`), nothing was expected (`WEEKEND`), or something was expected and
- * did not happen (`ABSENT`). Only the last one costs anything.
+ * `ABSENT` is never inferred. It arrives as a recorded entry, because an
+ * absence costs the bonus of the entire period — and a cost that expensive
+ * may not be produced by nobody having got around to typing.
  */
 export type DayStatus =
   'WORKED' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
@@ -36,7 +36,7 @@ export interface PeriodTally {
   readonly days: readonly DayTally[];
   readonly workedHalfDays: HalfDays;
   readonly sickNoteDays: number;
-  /** Workdays where something was expected and nothing was recorded. */
+  /** Workdays with a recorded absence. Never inferred from silence. */
   readonly absentDays: number;
   readonly pendingDays: number;
   /** Saturdays and Sundays nobody worked. Never absences. */
@@ -45,17 +45,21 @@ export interface PeriodTally {
 
 /**
  * The rule the whole project turns on: a day with nothing recorded means two
- * opposite things.
+ * opposite things, and one act decides which.
  *
- * Before the period is opened, nobody has looked yet — the day is unknown.
- * Once it is open, an entry was expected, so its absence says the day was
- * looked at and nothing happened. Except for a day that has not arrived: no
- * one could have looked at tomorrow, which is why the tally needs a clock.
+ * Before the site is checked, nobody has looked — the day is unknown, and
+ * saying anything else would invent it. After it is checked, the person who
+ * checked is saying that what is not written down did not happen: no absence,
+ * no sick note, nothing out of the ordinary. That is presence, and it is why
+ * only the exception is ever written down.
  *
- * A weekend is the fourth case, and it comes before all of them: nothing was
- * expected on a Saturday or a Sunday, so an empty one says nothing at all.
- * Work recorded on a weekend still counts as worked — a Saturday shift is a
- * real thing on a building site, and the entry above is what says so.
+ * Two cases come before both: a day that has an entry is what the entry says,
+ * and a weekend is a weekend. Nothing is expected on a Saturday or a Sunday,
+ * so an empty one says nothing at all — while work *recorded* on one still
+ * counts, because a Saturday shift is a real thing on a building site.
+ *
+ * And no day beyond today is ever decided, checked or not: nobody looks at
+ * tomorrow, which is why the tally needs a clock.
  */
 export function tallyDay(
   day: WorkDate,
@@ -66,6 +70,9 @@ export function tallyDay(
   if (entry !== undefined) {
     if (entry.kind === 'SICK_NOTE') {
       return { date: day, status: 'SICK_NOTE', halfDays: WorkedDays.NONE };
+    }
+    if (entry.kind === 'ABSENCE') {
+      return { date: day, status: 'ABSENT', halfDays: WorkedDays.NONE };
     }
     return {
       date: day,
@@ -78,15 +85,19 @@ export function tallyDay(
     return { date: day, status: 'WEEKEND', halfDays: WorkedDays.NONE };
   }
 
-  if (period.status === 'NOT_OPENED') {
+  if (!period.conferred) {
     return { date: day, status: 'PENDING', halfDays: WorkedDays.NONE };
   }
 
-  if (period.status === 'OPEN' && WorkDates.isAfter(day, clock.today())) {
+  if (WorkDates.isAfter(day, clock.today())) {
     return { date: day, status: 'PENDING', halfDays: WorkedDays.NONE };
   }
 
-  return { date: day, status: 'ABSENT', halfDays: WorkedDays.NONE };
+  return {
+    date: day,
+    status: 'WORKED',
+    halfDays: WorkedDays.ofAmount('FULL'),
+  };
 }
 
 /** Tallies every day of the period for one worker. */

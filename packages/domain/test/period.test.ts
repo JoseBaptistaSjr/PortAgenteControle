@@ -56,3 +56,30 @@ describe('registration', () => {
     expect(() => workerId('')).toThrow(/funcionário/);
   });
 });
+
+describe('checking, which is the act the tally turns on', () => {
+  it('starts unchecked, so an empty day means nobody looked', () => {
+    const period = Periods.period(
+      SITE,
+      WorkDates.workDate('2026-08-01'),
+      WorkDates.workDate('2026-08-15'),
+      'OPEN',
+    );
+
+    expect(period.conferred).toBe(false);
+  });
+
+  it('refuses a closed period that was never checked', () => {
+    // Checking comes before settling, always. A period closed without it
+    // would have been settled on a grid nobody read — and under the present-
+    // by-default rule, that grid pays.
+    expect(() =>
+      Periods.period(
+        SITE,
+        WorkDates.workDate('2026-08-01'),
+        WorkDates.workDate('2026-08-15'),
+        'CLOSED',
+      ),
+    ).toThrow(/conferido/);
+  });
+});

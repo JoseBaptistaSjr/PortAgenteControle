@@ -39,6 +39,7 @@ export function registerRoutes(
           end: record.period.end,
           formatted: `${WorkDates.format(record.period.start)} a ${WorkDates.format(record.period.end)}`,
           status: record.period.status,
+          conferred: record.period.conferred,
         })),
       })),
     );
@@ -57,6 +58,7 @@ export function registerRoutes(
           start: record.period.start,
           end: record.period.end,
           status: record.period.status,
+          conferred: record.period.conferred,
         },
         today: clock.today(),
         workers: inputs.map((input) => ({
@@ -211,8 +213,8 @@ export function registerRoutes(
       );
     }
 
-    const kind = body.kind === 'SICK_NOTE' ? 'SICK_NOTE' : 'WORKED';
-    const amount = kind === 'SICK_NOTE' ? undefined : amountOf(body.amount);
+    const kind = kindOf(body.kind);
+    const amount = kind === 'WORKED' ? amountOf(body.amount) : undefined;
 
     await repository.recordEntry({
       periodId: record.id,
@@ -242,6 +244,30 @@ export function registerRoutes(
     return { ok: true };
   });
 
+  /**
+   * Conferir a obra neste período.
+   *
+   * É o ato que muda o significado do dia vazio: antes dele, o dia sem
+   * lançamento é "ninguém apurou"; depois, é presença. Por isso ele é uma
+   * rota própria, e não um efeito colateral de outra coisa.
+   */
+  app.post<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/conferencia',
+    async (request) => {
+      const record = await repository.period(request.params.periodId);
+      if (record.period.conferred) {
+        throw new DomainError('Esta obra já foi conferida neste período.');
+      }
+      if (record.period.status !== 'OPEN') {
+        throw new DomainError(
+          'Só se confere período aberto: este não está em apuração.',
+        );
+      }
+      await repository.conferPeriod(record.id, new Date());
+      return { id: record.id, conferred: true };
+    },
+  );
+
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/fechamento',
     async (request) => {
@@ -251,9 +277,25 @@ export function registerRoutes(
           'Só se fecha período aberto: este não está em apuração.',
         );
       }
+      // Conferir vem antes de fechar, sempre: fechar sem conferir seria
+      // apurar uma grade que ninguém leu — e ela paga.
+      if (!record.period.conferred) {
+        throw new DomainError(
+          'Confira a obra antes de fechar: sem a conferência os dias vazios ainda não significam nada.',
+        );
+      }
       await repository.closePeriod(record.id);
       return { id: record.id, status: 'CLOSED' };
     },
+  );
+}
+
+function kindOf(value: string | undefined): 'WORKED' | 'SICK_NOTE' | 'ABSENCE' {
+  if (value === 'SICK_NOTE') return 'SICK_NOTE';
+  if (value === 'ABSENCE') return 'ABSENCE';
+  if (value === undefined || value === 'WORKED') return 'WORKED';
+  throw new DomainError(
+    `"${value}" não é um lançamento: são falta, atestado ou dia trabalhado.`,
   );
 }
 

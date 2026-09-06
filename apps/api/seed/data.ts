@@ -51,6 +51,9 @@ export interface SeedPeriod {
   readonly start: WorkDate;
   readonly end: WorkDate;
   readonly status: 'OPEN' | 'CLOSED';
+  /** Whether the site was checked in this period. The closed fortnight was;
+   * the open one was not, which is what the demonstration is for. */
+  readonly conferred: boolean;
 }
 
 export interface SeedEntry {
@@ -58,7 +61,7 @@ export interface SeedEntry {
   readonly workerId: string;
   readonly periodId: string;
   readonly day: WorkDate;
-  readonly kind: 'WORKED' | 'SICK_NOTE';
+  readonly kind: 'WORKED' | 'SICK_NOTE' | 'ABSENCE';
   readonly amount: 'FULL' | 'HALF' | undefined;
 }
 
@@ -101,13 +104,18 @@ export function buildSeedData(): SeedData {
       start: CLOSED_PERIOD.start,
       end: CLOSED_PERIOD.end,
       status: 'CLOSED',
+      conferred: true,
     });
+    // The open fortnight is deliberately **not** checked. It is what the
+    // demonstration exists to show: the grid reads "nobody looked" until
+    // somebody checks the site, and only then does an empty day mean present.
     periods.push({
       id: `${site.id}-quinzena-2`,
       siteId: site.id,
       start: OPEN_PERIOD.start,
       end: OPEN_PERIOD.end,
       status: 'OPEN',
+      conferred: false,
     });
   }
 
@@ -140,20 +148,21 @@ export function buildSeedData(): SeedData {
         if (period.status === 'OPEN' && WorkDates.isAfter(day, TALLIED_UNTIL)) {
           continue;
         }
-        if (isSunday(day)) continue;
+        if (WorkDates.isWeekend(day)) continue;
 
-        // A day with nothing recorded is a real outcome, not a gap in the
-        // seed: it is what the tally has to read as an absence.
-        if (dice.chance(0.08)) continue;
+        // Only the exception is written down. The overwhelming majority of
+        // days produce no row at all, and that silence is what the tally
+        // reads as presence once the site has been checked.
+        const exception = exceptionOf(dice);
+        if (exception === undefined) continue;
 
-        const sickNote = dice.chance(0.05);
         entries.push({
           id: `${period.id}-${worker.id}-${day}`,
           workerId: worker.id,
           periodId: period.id,
           day,
-          kind: sickNote ? 'SICK_NOTE' : 'WORKED',
-          amount: sickNote ? undefined : dice.chance(0.12) ? 'HALF' : 'FULL',
+          kind: exception.kind,
+          amount: exception.amount,
         });
       }
     }
@@ -162,9 +171,19 @@ export function buildSeedData(): SeedData {
   return { sites, workers, periods, entries, bases };
 }
 
-/** Sunday, without importing a calendar library: 1970-01-01 was a Thursday. */
-function isSunday(day: WorkDate): boolean {
-  const { year, month, day: dayOfMonth } = WorkDates.partsOf(day);
-  const asUtc = Date.UTC(year, month - 1, dayOfMonth);
-  return new Date(asUtc).getUTCDay() === 0;
+/**
+ * What departed from the ordinary on one day, if anything.
+ *
+ * `undefined` is the common case by a wide margin — the person came, worked
+ * the day, and nobody had to write anything down.
+ */
+function exceptionOf(
+  dice: ReturnType<typeof random>,
+):
+  | { kind: 'WORKED' | 'SICK_NOTE' | 'ABSENCE'; amount: 'HALF' | undefined }
+  | undefined {
+  if (dice.chance(0.06)) return { kind: 'ABSENCE', amount: undefined };
+  if (dice.chance(0.04)) return { kind: 'SICK_NOTE', amount: undefined };
+  if (dice.chance(0.05)) return { kind: 'WORKED', amount: 'HALF' };
+  return undefined;
 }

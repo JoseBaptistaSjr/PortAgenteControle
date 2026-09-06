@@ -45,6 +45,43 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### A regra certa foi aplicada ao fato errado, e zerou toda gratificação
+
+**Quando** · 2026-09-06, logo depois de a gratificação passar a zerar o período
+(entrada abaixo). Em produção na `main`, mergeada, com o CI verde.
+
+**A causa** · a falta era **inferida do silêncio**: dia útil sem lançamento num
+período aberto virava falta. A especificação do negócio diz o contrário — só a
+exceção é gravada, e dia vazio vale presença. Enquanto a falta era só um número
+exibido, a divergência não custava nada. No instante em que ela passou a zerar
+a gratificação do período inteiro, passou a custar tudo.
+
+O mecanismo era sistemático, não estatístico: o seed apura até 25/08 e o "hoje"
+da demonstração é 26/08. Esse único dia sem lançamento produzia uma falta para
+**20 de 20 pessoas**, em toda execução.
+
+**Como apareceu** · não foi teste — os testes descreviam fielmente o
+comportamento errado e passavam. Apareceu ao **medir**: rodar a fórmula sobre o
+seed inteiro e contar quantas pessoas ainda tinham gratificação. A resposta foi
+nenhuma, e um sistema em que uma parcela do salário nunca aparece não está
+funcionando, está calado.
+
+**A correção** · [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md): o dia vazio
+passou a ser presença, a falta passou a ser lançada, e a conferência da obra
+virou o ato que autoriza o padrão. Depois disso, 4 das 11 pessoas com
+gratificação na base a mantêm.
+
+**O que impede de voltar** · três coisas, em ordem de força:
+
+1. `attendance.test.ts` afirma que um período conferido sem lançamento nenhum
+   produz **zero faltas** — a asserção que falharia contra o código anterior;
+2. o tipo: `Periods.period` recusa período fechado que não foi conferido, então
+   a combinação que pagaria uma grade não lida é impossível de escrever;
+3. a lição de método, que é a mais cara: **este defeito não era pegável por
+   teste**, porque o teste concordava com o código. Foi pego medindo o
+   resultado agregado sobre o seed. Regra nova que mexe em dinheiro pede essa
+   medição antes do merge, e não só uma suíte verde.
+
 ### A gratificação era paga por dia, e a regra é por período
 
 **Quando** · 2026-09-06, com as fases 1 a 5 já fechadas. A fórmula calculava
