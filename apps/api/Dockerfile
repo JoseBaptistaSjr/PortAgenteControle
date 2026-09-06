@@ -1,5 +1,5 @@
 # Imagem da API. Versão fixa, como toda dependência deste projeto.
-FROM node:20.20.2-alpine
+FROM node:22.23.2-alpine
 
 WORKDIR /app
 
