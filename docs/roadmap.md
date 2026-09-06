@@ -1,7 +1,7 @@
 # Roadmap
 
-Cinco fases. Cada uma termina em algo que **funciona e é demonstrável** — não em
-camada pronta esperando a próxima.
+Cinco fases, e o que vier depois delas. Cada fase termina em algo que
+**funciona e é demonstrável** — não em camada pronta esperando a próxima.
 
 Não há prazo. Este projeto não tem cliente esperando, e a pressa é justamente o
 que faria ele terminar pela metade.
@@ -113,6 +113,37 @@ API na mão.
 > rodar; o que o CI cobre hoje se lê em
 > [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), que é a casa única
 > desse fato — repeti-lo aqui seria uma segunda cópia para desencontrar.
+
+---
+
+## Depois das cinco fases
+
+As fases descrevem como este projeto foi **construído** — cada uma existia para
+terminar numa fatia demonstrável, e a última termina na vitrine. O que vier
+depois não ganha fase nova: numerar uma fase 6 seria fingir que o projeto ainda
+está sendo montado por camadas, quando ele passa a mudar por outro motivo — uma
+regra de negócio que faltava, um erro que apareceu no uso, uma decisão revista.
+
+**Onde cada coisa se registra continua igual**, e é a seção 10 do
+[`CLAUDE.md`](../CLAUDE.md) que manda: o que mudou no sistema vai para o
+[`CHANGELOG.md`](../CHANGELOG.md), pelo critério que o próprio arquivo define e
+que não depende mais de fase; a decisão vai para [`adr/`](adr/); o que deu
+errado vai para [`retrabalhos.md`](retrabalhos.md); e o que está em andamento
+vira item com checkbox aqui embaixo.
+
+O que falta da fase 5 continua marcado na fase 5, e não se repete aqui.
+
+**Em aberto agora:**
+
+- [ ] **o domingo.** A apuração não conhece dia não útil: como o seed não lança
+      em domingo e o período está aberto, todo domingo já passado é lido como
+      falta. Não é defeito de código — é uma regra que ninguém decidiu. Ou o
+      domínio passa a saber o que é domingo, ou o seed lança neles, ou fica
+      como está e vira decisão escrita. Qualquer das três serve; não ter
+      percebido, não.
+
+A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
+entra aqui se for feita, não como fase.
 
 ---
 
