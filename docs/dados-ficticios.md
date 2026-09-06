@@ -49,10 +49,14 @@ Formato de planilha e de documento (`.xlsx`, `.ods`, `.odt`, `.pdf`), dump de
 banco (`.sql`, `.dump`), `.env`, e as pastas de dado e de saída que este
 repositório não versiona (`data/`, `output/`, `logs/`).
 
-Uma exceção, estreita: `prisma/migrations/*/migration.sql`. Migração é código —
-cria tabela, não carrega dado — e sem ela um clone novo não tem banco. O
-`.gitignore` abre a mesma exceção, e o teste do hook cobre os dois lados: a
-migração passa, qualquer outro `.sql` na mesma pasta não.
+Duas exceções, as duas estreitas e as duas testadas dos dois lados:
+
+* `prisma/migrations/*/migration.sql` — migração é código, cria tabela e não
+  carrega dado, e sem ela um clone novo não tem banco. O `.gitignore` abre a
+  mesma exceção; qualquer outro `.sql` na mesma pasta continua barrado.
+* `.env.example` — modelo, não segredo. Mostra quais variáveis existem, com
+  valores de mentira, e é o arquivo que diz a quem clona o que precisa definir.
+  `.env` e `.env.qualquer-coisa` continuam barrados.
 
 Ativação, uma vez por clone:
 
