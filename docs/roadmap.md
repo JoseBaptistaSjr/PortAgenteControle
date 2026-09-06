@@ -31,14 +31,15 @@ decisões foram tomadas e o que ainda não existe.
 cabe em pouca coisa — o que faz este domínio interessante é a densidade das
 regras, não o tamanho.
 
-- tipos: obra, funcionário, período, lançamento, base de remuneração
-- dinheiro em inteiro de centavos, com conversão só na borda
-- datas sem fuso, um relógio só, injetável no teste
-- **apuração diária** — a regra do dia sem lançamento, que depende de o período
-  estar aberto
-- **cálculo** — diária × dias apurados, gratificação, auxílio, desconto de
-  adiantamento
-- **recibo** — a redação, incluindo valor por extenso e as cláusulas opcionais
+- [x] tipos: obra, funcionário, período, lançamento, base de remuneração
+- [x] dinheiro em inteiro de centavos, com conversão só na borda
+- [x] datas sem fuso, um relógio só, injetável no teste
+- [x] **apuração diária** — a regra do dia sem lançamento, que depende de o
+      período estar aberto
+- [x] **cálculo** — diária × dias apurados, gratificação, auxílio, desconto de
+      adiantamento
+- [x] **recibo** — a redação, incluindo valor por extenso e as cláusulas
+      opcionais
 
 **Pronto quando:** `npm test` roda em segundos, sem Docker, e cobre as regras
 que se contradizem. Nenhuma tela ainda.
@@ -50,11 +51,11 @@ que se contradizem. Nenhuma tela ainda.
 
 ## Fase 2 — Persistência e API
 
-- schema Prisma e primeira migração
-- **seed determinístico** — três obras, ~20 funcionários fictícios, uma
-  quinzena fechada e outra em aberto
-- Fastify expondo a fatia vertical
-- `docker compose up` sobe API + banco semeado
+- [x] schema Prisma e primeira migração
+- [x] **seed determinístico** — três obras, ~20 funcionários fictícios, uma
+      quinzena fechada e outra em aberto
+- [x] Fastify expondo a fatia vertical
+- [x] `docker compose up` sobe API + banco semeado
 
 **Pronto quando:** `docker compose up` num clone limpo entrega uma API
 respondendo com dados, sem passo manual.
@@ -65,10 +66,10 @@ respondendo com dados, sem passo manual.
 
 Vite + React + TypeScript, consumindo o domínio compartilhado.
 
-- painel de obras
-- apuração da obra — lançar e conferir na mesma tela
-- fechamento do período
-- resultado do cálculo
+- [x] painel de obras
+- [x] apuração da obra — lançar e conferir na mesma tela
+- [x] fechamento do período
+- [x] resultado do cálculo
 
 **Pronto quando:** dá para apurar uma quinzena inteira pela tela, sem tocar na
 API na mão.
@@ -81,9 +82,9 @@ API na mão.
 
 ## Fase 4 — O recibo
 
-- geração do PDF
-- valor por extenso em português — módulo pequeno, muito teste
-- um PDF por obra, recibos em sequência
+- [x] geração do PDF
+- [x] valor por extenso em português — módulo pequeno, muito teste
+- [x] um PDF por obra, recibos em sequência
 
 **Pronto quando:** o recibo sai pronto para assinar e bate com o cálculo.
 
@@ -98,8 +99,9 @@ API na mão.
 ## Fase 5 — Vitrine ← *estamos aqui*
 
 - [x] README com captura de tela, tirada do seed
-- [ ] gravação curta — falta ferramenta de captura de vídeo na máquina; as três
-      capturas cobrem as três telas enquanto isso
+- [ ] gravação curta — adiada por escolha, para o fim de tudo: gravar agora é
+      gravar uma tela que ainda vai mudar. As três capturas cobrem as três
+      telas enquanto isso
 - [ ] instância publicada, se houver hospedagem gratuita que preste
 - [x] autenticação — decidida: **não entra**, e o porquê está no
       [ADR 0003](adr/0003-sem-autenticacao.md)
@@ -107,8 +109,10 @@ API na mão.
 > **CI saiu desta fase e já existe.** A seção 9 do `CLAUDE.md` manda esperar o
 > CI em todo PR e a seção 10 manda tirar dele todo número que muda: as duas
 > valem desde o primeiro PR, não a partir da última fase. Deixá-lo para o fim
-> era escrever um fluxo que não rodava. Hoje o workflow verifica a barreira da
-> política de dados; teste de domínio e lint entram nele conforme existirem.
+> era escrever um fluxo que não rodava. Os jobs entraram conforme houve o que
+> rodar; o que o CI cobre hoje se lê em
+> [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), que é a casa única
+> desse fato — repeti-lo aqui seria uma segunda cópia para desencontrar.
 
 ---
 

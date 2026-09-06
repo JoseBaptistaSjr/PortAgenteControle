@@ -45,7 +45,7 @@ packages/domain/     regras: apuração, cálculo, recibo, datas, dinheiro
   test/
 apps/api/            Fastify + Prisma
   prisma/            schema e migrações
-  src/               banco, ambiente e rotas
+  src/               banco, ambiente, rotas e a montagem do PDF
   seed/              geração dos dados fictícios
   test/
 apps/web/            Vite + React
