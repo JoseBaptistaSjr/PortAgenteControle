@@ -247,14 +247,34 @@ describe('what was recorded', () => {
     const tally = Attendance.tallyPeriod(
       fortnight('CLOSED'),
       WORKER,
-      [Entries.worked(WORKER, day('2026-08-04'), 'HALF')],
+      [Entries.halfDay(WORKER, day('2026-08-04'))],
       clockOn('2026-08-20'),
     );
 
-    expect(statusOn(tally, '2026-08-04')).toBe('WORKED');
+    // É status próprio, e não um dia trabalhado menor: paga metade e zera a
+    // gratificação do período, como a falta.
+    expect(statusOn(tally, '2026-08-04')).toBe('HALF_DAY');
+    expect(tally.partialDays).toBe(1);
+    expect(tally.forfeitingDays).toBe(1);
     // Nine whole days plus one half.
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('9,5');
     expect(WorkedDays.inWages(tally.workedHalfDays)).toBe(9.5);
+    // E só os nove inteiros geram gratificação.
+    expect(tally.fullWorkedDays).toBe(9);
+  });
+
+  it('does not let half a Saturday cost anybody the fortnight', () => {
+    // Nada era esperado no sábado, então quem trabalhou metade dele trabalhou
+    // a mais, não a menos.
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [Entries.halfDay(WORKER, day('2026-08-08'))],
+      clockOn('2026-08-20'),
+    );
+
+    expect(statusOn(tally, '2026-08-08')).toBe('HALF_DAY');
+    expect(tally.forfeitingDays).toBe(0);
   });
 
   it('keeps a sick note apart from a worked day', () => {

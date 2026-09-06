@@ -134,7 +134,9 @@ export class Repository {
             return Entries.sickNote(worker, onDay);
           if (entry.kind === 'ABSENCE')
             return Entries.absence(worker, onDay, entry.waived);
-          return Entries.worked(worker, onDay, entry.amount ?? 'FULL');
+          if (entry.kind === 'HALF_DAY')
+            return Entries.halfDay(worker, onDay, entry.waived);
+          return Entries.worked(worker, onDay);
         }),
         base: wageBase(
           Money.cents(base.dailyWageCents),
@@ -150,8 +152,7 @@ export class Repository {
     readonly periodId: string;
     readonly workerId: string;
     readonly day: WorkDate;
-    readonly kind: 'WORKED' | 'SICK_NOTE' | 'ABSENCE';
-    readonly amount: 'FULL' | 'HALF' | undefined;
+    readonly kind: 'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENCE';
     readonly waived: boolean;
   }): Promise<void> {
     await this.prisma.dailyEntry.upsert({
@@ -167,14 +168,9 @@ export class Repository {
         workerId: input.workerId,
         onDay: toColumnDate(input.day),
         kind: input.kind,
-        amount: input.amount ?? null,
         waived: input.waived,
       },
-      update: {
-        kind: input.kind,
-        amount: input.amount ?? null,
-        waived: input.waived,
-      },
+      update: { kind: input.kind, waived: input.waived },
     });
   }
 

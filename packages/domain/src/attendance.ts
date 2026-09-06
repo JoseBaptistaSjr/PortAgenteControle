@@ -22,19 +22,27 @@ import * as WorkedDays from './worked-days.js';
  * may not be produced by nobody having got around to typing.
  */
 export type DayStatus =
-  'WORKED' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
+  'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
 
 export interface DayTally {
   readonly date: WorkDate;
   readonly status: DayStatus;
   /**
-   * Whether an absence on this day was excused.
+   * Whether a shortfall on this day was excused.
    *
    * It is not a status of its own: an excused absence is still an absence,
-   * and still shows as one. What it changes is a single thing, three modules
-   * away — it does not wipe the bonus.
+   * and still shows as one. What it changes is a single thing, and it is the
+   * line below.
    */
   readonly waived: boolean;
+  /**
+   * Whether this day wipes the bonus of the whole period.
+   *
+   * An absence and half a day both do it, on a workday, unless excused.
+   * Nothing else does — and nothing on a weekend does, because nothing was
+   * expected there in the first place.
+   */
+  readonly forfeits: boolean;
   /** Only a worked day yields wages; a sick note is paid by the calculation,
    * under its own rule. */
   readonly halfDays: HalfDays;
@@ -44,10 +52,16 @@ export interface PeriodTally {
   readonly days: readonly DayTally[];
   readonly workedHalfDays: HalfDays;
   readonly sickNoteDays: number;
+  /** Days worked in full. They are the ones that earn the bonus. */
+  readonly fullWorkedDays: number;
   /** Workdays with a recorded absence. Never inferred from silence. */
   readonly absentDays: number;
-  /** How many of those absences were excused. */
+  /** Workdays where only half a day was worked. */
+  readonly partialDays: number;
+  /** How many of those shortfalls — absence or half day — were excused. */
   readonly waivedDays: number;
+  /** How many of them still wipe the bonus. One is enough. */
+  readonly forfeitingDays: number;
   readonly pendingDays: number;
   /** Saturdays and Sundays nobody worked. Never absences. */
   readonly weekendDays: number;
@@ -77,12 +91,15 @@ export function tallyDay(
   site: SitePeriod,
   clock: Clock,
 ): DayTally {
+  const workday = !WorkDates.isWeekend(day);
+
   if (entry !== undefined) {
     if (entry.kind === 'SICK_NOTE') {
       return {
         date: day,
         status: 'SICK_NOTE',
         waived: false,
+        forfeits: false,
         halfDays: WorkedDays.NONE,
       };
     }
@@ -91,22 +108,36 @@ export function tallyDay(
         date: day,
         status: 'ABSENT',
         waived: entry.waived,
+        forfeits: workday && !entry.waived,
         halfDays: WorkedDays.NONE,
+      };
+    }
+    if (entry.kind === 'HALF_DAY') {
+      return {
+        date: day,
+        status: 'HALF_DAY',
+        waived: entry.waived,
+        // Meio dia num sábado não é falha nenhuma: nada era esperado ali, e
+        // quem trabalhou metade dele trabalhou a mais, não a menos.
+        forfeits: workday && !entry.waived,
+        halfDays: WorkedDays.ofAmount('HALF'),
       };
     }
     return {
       date: day,
       status: 'WORKED',
       waived: false,
-      halfDays: WorkedDays.ofAmount(entry.amount),
+      forfeits: false,
+      halfDays: WorkedDays.ofAmount('FULL'),
     };
   }
 
-  if (WorkDates.isWeekend(day)) {
+  if (!workday) {
     return {
       date: day,
       status: 'WEEKEND',
       waived: false,
+      forfeits: false,
       halfDays: WorkedDays.NONE,
     };
   }
@@ -116,6 +147,7 @@ export function tallyDay(
       date: day,
       status: 'PENDING',
       waived: false,
+      forfeits: false,
       halfDays: WorkedDays.NONE,
     };
   }
@@ -125,6 +157,7 @@ export function tallyDay(
       date: day,
       status: 'PENDING',
       waived: false,
+      forfeits: false,
       halfDays: WorkedDays.NONE,
     };
   }
@@ -133,11 +166,11 @@ export function tallyDay(
     date: day,
     status: 'WORKED',
     waived: false,
+    forfeits: false,
     halfDays: WorkedDays.ofAmount('FULL'),
   };
 }
 
-/** Tallies every day of the period for one worker. */
 export function tallyPeriod(
   site: SitePeriod,
   workerId: WorkerId,
@@ -152,10 +185,14 @@ export function tallyPeriod(
   return {
     days,
     workedHalfDays: WorkedDays.sum(days.map((day) => day.halfDays)),
+    fullWorkedDays: days.filter(
+      (day) => day.status === 'WORKED' && day.halfDays === 2,
+    ).length,
     sickNoteDays: countOf(days, 'SICK_NOTE'),
     absentDays: countOf(days, 'ABSENT'),
-    waivedDays: days.filter((day) => day.status === 'ABSENT' && day.waived)
-      .length,
+    partialDays: countOf(days, 'HALF_DAY'),
+    waivedDays: days.filter((day) => day.waived).length,
+    forfeitingDays: days.filter((day) => day.forfeits).length,
     pendingDays: countOf(days, 'PENDING'),
     weekendDays: countOf(days, 'WEEKEND'),
   };

@@ -242,8 +242,20 @@ tbody th {
   background: color-mix(in srgb, var(--pendente) 22%, transparent);
 }
 
-/* A falta abonada continua sendo falta, e continua na coluna de faltas — o
-   que muda é que ela não custa a gratificação, e a contagem diz isso. */
+/* Abonado é modificador, não status: o símbolo continua dizendo o que o dia
+   foi, e o anel diz que ele deixou de custar a gratificação. */
+.dia-abonado button {
+  outline: 1px dashed var(--pendente);
+  outline-offset: -3px;
+  border-radius: 3px;
+}
+
+.dia-half_day {
+  background: color-mix(in srgb, var(--falta) 8%, transparent);
+}
+
+/* A falta abonada continua sendo falta, e continua na contagem — o que muda é
+   que ela não custa a gratificação, e a contagem diz isso. */
 .abonadas {
   color: var(--pendente);
   font-size: 0.85em;

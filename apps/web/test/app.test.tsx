@@ -19,6 +19,7 @@ const DAYS = [
     halfDays: 0,
     weekend: false,
     waived: false,
+    forfeits: false,
   },
   {
     day: '2026-08-17',
@@ -27,14 +28,16 @@ const DAYS = [
     halfDays: 2,
     weekend: false,
     waived: false,
+    forfeits: false,
   },
   {
     day: '2026-08-18',
     formatted: '18/08/2026',
-    status: 'WORKED',
+    status: 'HALF_DAY',
     halfDays: 1,
     weekend: false,
     waived: false,
+    forfeits: true,
   },
   {
     day: '2026-08-19',
@@ -43,6 +46,7 @@ const DAYS = [
     halfDays: 0,
     weekend: false,
     waived: false,
+    forfeits: false,
   },
   {
     day: '2026-08-27',
@@ -51,6 +55,7 @@ const DAYS = [
     halfDays: 0,
     weekend: false,
     waived: false,
+    forfeits: false,
   },
 ];
 
@@ -96,8 +101,11 @@ const TALLY = {
         days: DAYS,
         workedDays: '1,5',
         sickNoteDays: 1,
+        fullWorkedDays: 1,
         absentDays: 1,
+        partialDays: 1,
         waivedDays: 0,
+        forfeitingDays: 2,
         pendingDays: 1,
         weekendDays: 0,
       },
@@ -215,7 +223,7 @@ describe('recording and checking, on the same screen', () => {
     ).toBeDefined();
     expect(
       screen.getByLabelText(
-        'Alfa Fulano, 18/08/2026 — Trabalhou (meia diária)',
+        'Alfa Fulano, 18/08/2026 — Meia diária (zera a gratificação da quinzena)',
       ),
     ).toBeDefined();
     expect(
@@ -247,7 +255,7 @@ describe('recording and checking, on the same screen', () => {
       workerId: 'func-01',
       day: '2026-08-17',
       kind: 'ABSENCE',
-      amount: undefined,
+      waived: undefined,
     });
   });
 
@@ -263,19 +271,24 @@ describe('recording and checking, on the same screen', () => {
     expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
   });
 
-  it('undoes half a day instead of leaving it stuck', async () => {
-    // The last step of the cycle deletes the entry, and the day goes back to
-    // being present by default — which is a state of its own, not a blank.
+  it('abona a meia diária antes de desfazê-la', async () => {
+    // O ciclo põe o abono logo depois do que ele abona, nos dois casos.
     await openBoard();
     screen
-      .getByLabelText('Alfa Fulano, 18/08/2026 — Trabalhou (meia diária)')
+      .getByLabelText(
+        'Alfa Fulano, 18/08/2026 — Meia diária (zera a gratificação da quinzena)',
+      )
       .click();
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
-    expect(posted[0]?.method).toBe('DELETE');
-    expect(posted[0]?.url).toContain('/lancamentos/func-01/2026-08-18');
+    // A meia diária ainda não foi abonada, então o próximo clique abona.
+    expect(posted[0]?.method).toBe('POST');
+    expect(posted[0]?.body).toMatchObject({
+      kind: 'HALF_DAY',
+      waived: true,
+    });
   });
 });
 

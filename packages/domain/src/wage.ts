@@ -49,14 +49,19 @@ export interface WageBreakdown {
  * apart all the way here because that is the only place both rules can be
  * applied to the same day without one quietly swallowing the other.
  *
- * **One absence wipes the bonus for the whole period** — not for the day it
+ * **One shortfall wipes the bonus for the whole period** — not for the day it
  * fell on. The bonus rewards showing up for the entire fortnight, so it is
- * all or nothing; see ADR 0004. Only a *recorded* absence does it: a pending
- * day, a weekend and a plain checked day all cost nothing.
+ * all or nothing; see ADR 0004. An absence does it, and so does half a day:
+ * half a day is not showing up (ADR 0008). A pending day, a weekend and a
+ * plain checked day all cost nothing.
  *
- * And only an **unexcused** one. An abono — a holiday, most of the time —
- * takes that single effect away and nothing else: the day stays an absence,
- * pays no daily wage and adds no bonus of its own. See ADR 0007.
+ * And only an **unexcused** shortfall. An abono — a holiday, most of the
+ * time — takes that single effect away and nothing else: the day stays what
+ * it was, pays what it paid and adds no bonus of its own. See ADR 0007.
+ *
+ * The bonus itself is earned by **full days worked**. A sick note pays the
+ * daily wage and earns none; half a day pays half the wage and earns none
+ * either.
  */
 export function calculate(
   site: SitePeriod,
@@ -84,11 +89,12 @@ export function calculate(
 
   const wages = Money.scale(base.dailyWage, paidHalfDays, 2);
 
-  // Uma falta abonada continua sendo falta: ela só deixa de zerar o período.
-  const bonusForfeited = tally.absentDays > tally.waivedDays;
+  // Quem decide o que zera é a apuração, que sabe o que é dia útil e o que
+  // foi abonado. Aqui só se lê a contagem.
+  const bonusForfeited = tally.forfeitingDays > 0;
   const bonus = bonusForfeited
     ? ZERO
-    : Money.scale(base.bonusPerDay, tally.workedHalfDays, 2);
+    : Money.scale(base.bonusPerDay, tally.fullWorkedDays, 1);
 
   const gross = Money.sum([wages, bonus, base.allowance]);
 

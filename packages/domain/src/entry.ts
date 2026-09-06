@@ -1,6 +1,5 @@
 import type { WorkerId } from './ids.js';
 import type { WorkDate } from './work-date.js';
-import type { DayAmount } from './worked-days.js';
 
 /**
  * What was recorded for one person on one day — and **only the exception is
@@ -22,7 +21,12 @@ export type DailyEntry =
       readonly kind: 'WORKED';
       readonly workerId: WorkerId;
       readonly date: WorkDate;
-      readonly amount: DayAmount;
+    }
+  | {
+      readonly kind: 'HALF_DAY';
+      readonly workerId: WorkerId;
+      readonly date: WorkDate;
+      readonly waived: boolean;
     }
   | {
       readonly kind: 'SICK_NOTE';
@@ -44,12 +48,32 @@ export type DailyEntry =
       readonly waived: boolean;
     };
 
-export function worked(
+/**
+ * A day that was worked in full.
+ *
+ * On a workday of a checked site this carries no information — presence is
+ * already the default, and nobody writes it down. It exists for the day where
+ * presence is *not* the default: a Saturday shift, which is a real thing on a
+ * building site and has to be said out loud to count.
+ */
+export function worked(workerId: WorkerId, date: WorkDate): DailyEntry {
+  return { kind: 'WORKED', workerId, date };
+}
+
+/**
+ * Half a day worked, which is a shortfall and not a lesser presence.
+ *
+ * It pays half the daily wage, earns no bonus of its own, and wipes the bonus
+ * of the whole period exactly like an absence — the bonus rewards showing up
+ * for the fortnight, and half a day is not showing up. Like an absence, it
+ * can be excused. See ADR 0008.
+ */
+export function halfDay(
   workerId: WorkerId,
   date: WorkDate,
-  amount: DayAmount = 'FULL',
+  waived = false,
 ): DailyEntry {
-  return { kind: 'WORKED', workerId, date, amount };
+  return { kind: 'HALF_DAY', workerId, date, waived };
 }
 
 export function sickNote(workerId: WorkerId, date: WorkDate): DailyEntry {

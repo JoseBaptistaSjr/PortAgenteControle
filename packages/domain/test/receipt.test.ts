@@ -100,7 +100,7 @@ describe('the written amount', () => {
     const receipt = build({
       from: '2026-08-03',
       to: '2026-08-04',
-      entries: [Entries.worked(WORKER_ID, day('2026-08-04'), 'HALF')],
+      entries: [Entries.halfDay(WORKER_ID, day('2026-08-04'))],
     });
 
     expect(Money.format(receipt.total)).toBe('R$ 206,33');

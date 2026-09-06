@@ -34,8 +34,11 @@ const tallyFor = (workerName: string) => {
       const worker = workerId(entry.workerId);
       if (entry.kind === 'SICK_NOTE')
         return Entries.sickNote(worker, entry.day);
-      if (entry.kind === 'ABSENCE') return Entries.absence(worker, entry.day);
-      return Entries.worked(worker, entry.day, entry.amount ?? 'FULL');
+      if (entry.kind === 'ABSENCE')
+        return Entries.absence(worker, entry.day, entry.waived);
+      if (entry.kind === 'HALF_DAY')
+        return Entries.halfDay(worker, entry.day, entry.waived);
+      return Entries.worked(worker, entry.day);
     });
 
   return Attendance.tallyPeriod(
@@ -169,6 +172,7 @@ describe('the demonstration shows the bonus rule in all three states', () => {
     let clean = 0;
     let savedByWaiver = 0;
     let forfeited = 0;
+    let lostToHalfDay = 0;
 
     for (const period of data.periods) {
       for (const site of data.sites) {
@@ -203,7 +207,9 @@ describe('the demonstration shows the bonus rule in all three states', () => {
                 return Entries.sickNote(id, entry.day);
               if (entry.kind === 'ABSENCE')
                 return Entries.absence(id, entry.day, entry.waived);
-              return Entries.worked(id, entry.day, entry.amount ?? 'FULL');
+              if (entry.kind === 'HALF_DAY')
+                return Entries.halfDay(id, entry.day, entry.waived);
+              return Entries.worked(id, entry.day);
             });
 
           const tally = Attendance.tallyPeriod(
@@ -213,14 +219,18 @@ describe('the demonstration shows the bonus rule in all three states', () => {
             clock,
           );
 
-          if (tally.absentDays > tally.waivedDays) forfeited += 1;
-          else if (tally.absentDays > 0) savedByWaiver += 1;
+          const wiping = tally.days.filter((each) => each.forfeits);
+          if (wiping.some((each) => each.status === 'HALF_DAY')) {
+            lostToHalfDay += 1;
+          }
+          if (wiping.length > 0) forfeited += 1;
+          else if (tally.waivedDays > 0) savedByWaiver += 1;
           else clean += 1;
         }
       }
     }
 
-    return { clean, savedByWaiver, forfeited };
+    return { clean, savedByWaiver, forfeited, lostToHalfDay };
   };
 
   it('has somebody who lost the bonus to an absence', () => {
@@ -235,6 +245,12 @@ describe('the demonstration shows the bonus rule in all three states', () => {
 
   it('has somebody who kept it with nothing to excuse', () => {
     expect(outcomes().clean).toBeGreaterThan(0);
+  });
+
+  it('has somebody who lost it to half a day', () => {
+    // Meia diária zera o período como a falta, e a demonstração precisa
+    // mostrar isso acontecendo — senão a regra existe e ninguém a vê.
+    expect(outcomes().lostToHalfDay).toBeGreaterThan(0);
   });
 });
 

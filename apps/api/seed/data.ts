@@ -63,9 +63,8 @@ export interface SeedEntry {
   readonly workerId: string;
   readonly periodId: string;
   readonly day: WorkDate;
-  readonly kind: 'WORKED' | 'SICK_NOTE' | 'ABSENCE';
-  readonly amount: 'FULL' | 'HALF' | undefined;
-  /** Only an absence is ever excused. */
+  readonly kind: 'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENCE';
+  /** Only a shortfall — an absence or half a day — is ever excused. */
   readonly waived: boolean;
 }
 
@@ -176,7 +175,6 @@ export function buildSeedData(): SeedData {
           periodId: period.id,
           day,
           kind: exception.kind,
-          amount: exception.amount,
           waived: exception.waived,
         });
       }
@@ -192,24 +190,23 @@ export function buildSeedData(): SeedData {
  * `undefined` is the common case by a wide margin — the person came, worked
  * the day, and nobody had to write anything down.
  */
-function exceptionOf(dice: ReturnType<typeof random>):
-  | {
-      kind: 'WORKED' | 'SICK_NOTE' | 'ABSENCE';
-      amount: 'HALF' | undefined;
-      waived: boolean;
-    }
+function exceptionOf(
+  dice: ReturnType<typeof random>,
+):
+  | { kind: 'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENCE'; waived: boolean }
   | undefined {
   if (dice.chance(0.06)) {
     // Parte das faltas é abonada, que é o caso do feriado. Sem nenhuma, a
     // demonstração mostraria a regra do ADR 0004 sem o escape que a torna
     // praticável — e a gratificação pareceria mais frágil do que é.
-    return { kind: 'ABSENCE', amount: undefined, waived: dice.chance(0.5) };
+    return { kind: 'ABSENCE', waived: dice.chance(0.5) };
   }
   if (dice.chance(0.04)) {
-    return { kind: 'SICK_NOTE', amount: undefined, waived: false };
+    return { kind: 'SICK_NOTE', waived: false };
   }
   if (dice.chance(0.05)) {
-    return { kind: 'WORKED', amount: 'HALF', waived: false };
+    // Meia diária zera o período como a falta, e também pode ser abonada.
+    return { kind: 'HALF_DAY', waived: dice.chance(0.4) };
   }
   return undefined;
 }

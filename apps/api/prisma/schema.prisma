@@ -21,17 +21,13 @@ enum PeriodStatus {
 }
 
 /// Only the exception is recorded. A day of a checked site with no row at all
-/// is a present day — see ADR 0005. `WORKED` survives for the day that was
-/// worked in part, or worked on a weekend.
+/// is a present day — see ADR 0005. `WORKED` survives for the day where
+/// presence is *not* the default: a Saturday shift.
 enum EntryKind {
   WORKED
+  HALF_DAY
   SICK_NOTE
   ABSENCE
-}
-
-enum DayAmount {
-  FULL
-  HALF
 }
 
 model Site {
@@ -96,14 +92,12 @@ model DailyEntry {
   period   Period     @relation(fields: [periodId], references: [id])
   onDay    DateTime   @db.Date
   kind     EntryKind
-  /// Only a worked day carries an amount; a sick note has none.
-  amount   DayAmount?
-
-  /// Whether an absence was excused — typically a holiday.
+  /// Whether a shortfall was excused — typically a holiday.
   ///
   /// It does exactly one thing: stop this day from wiping the bonus of the
-  /// period. Never true for anything but an absence, and the default is the
-  /// honest one: an absence is unexcused until somebody says otherwise.
+  /// period. Never true for anything but an absence or half a day, and the
+  /// default is the honest one: a shortfall is unexcused until somebody says
+  /// otherwise.
   waived   Boolean    @default(false)
 
   /// One entry per person per day. The domain refuses a second one, and so

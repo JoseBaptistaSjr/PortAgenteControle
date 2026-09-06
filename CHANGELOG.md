@@ -21,6 +21,43 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Meia diária virou status próprio, e zera a quinzena
+
+**Data:** 2026-09-06
+
+Meia diária era "um dia trabalhado menor": pagava metade da diária e gerava
+metade da gratificação. No negócio é outra coisa — ela **não gera gratificação
+nenhuma** e **zera a gratificação do período inteiro**, como a falta.
+
+A diferença é de natureza, não de grau. Meia diária não é presença menor: é não
+ter comparecido, e a gratificação premia ter comparecido à quinzena inteira.
+
+**O que passou a existir:**
+
+- **`HALF_DAY` como status do dia e tipo de lançamento**, e não `WORKED` com
+  quantidade. Um valor chamado "trabalhou" que zera a gratificação por não ter
+  trabalhado seria um tipo mentindo.
+- **A gratificação passou a ser contada por dias inteiros.** Antes meia diária
+  rendia metade dela; agora não rende nada — nem abonada, porque o abono tira a
+  zeragem e mais nada.
+- **Ela pode ser abonada, pelo mesmo gesto da falta.** A marca do ADR 0007 já
+  estava no lugar certo.
+- **Quem decide o que zera é a apuração, não o cálculo.** Cada dia diz se zera,
+  e o cálculo lê a contagem. É o que permite a regra seguinte.
+- **Meia diária de sábado não zera nada.** Nada era esperado ali: quem
+  trabalhou metade de um sábado trabalhou a mais, não a menos. Só a apuração
+  sabe disso, porque só ela sabe que dia da semana é.
+
+**O `amount` do lançamento sumiu.** Com meia diária virando tipo próprio,
+`WORKED` passou a ser sempre um dia inteiro — ele existe para o dia em que a
+presença não é o padrão, que é o turno de sábado. Campo que sobra é campo que
+alguém preenche errado.
+
+Razão e alternativas descartadas no
+[ADR 0008](docs/adr/0008-meio-dia-como-status.md).
+
+---
+
 ## A falta pode ser abonada
 
 **Data:** 2026-09-06
