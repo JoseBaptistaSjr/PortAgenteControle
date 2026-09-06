@@ -137,6 +137,14 @@ export class Repository {
     });
   }
 
+  /** Apagar um lançamento é desfazer, não esconder: o dia volta a não ter nada
+   * registrado, que é um estado com significado próprio. */
+  async removeEntry(worker: string, day: WorkDate): Promise<void> {
+    await this.prisma.dailyEntry.deleteMany({
+      where: { workerId: worker, onDay: toColumnDate(day) },
+    });
+  }
+
   async closePeriod(id: string): Promise<void> {
     await this.prisma.period.update({
       where: { id },

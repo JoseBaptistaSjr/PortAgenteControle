@@ -8,6 +8,41 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Fase 3 — A web
+
+**Data:** 2026-09-05
+
+`docker compose up` abre <http://localhost:5173> com o sistema cheio, e dá para
+apurar uma quinzena inteira pela tela — que era o "pronto quando" da fase.
+
+**O que passou a existir:**
+
+- **Lançar e conferir na mesma tela.** Cada dia do período é uma célula e um
+  clique lança: cheia, meia, atestado, nada. Separar as duas coisas obrigaria a
+  conferir antes de poder lançar, que é a ordem errada — quem apura ainda não
+  tem o que conferir.
+- **O dia pendente aparece vazio, e não dá para clicar nele.** A tela não
+  oferece o que a apuração recusaria: ninguém olha para amanhã.
+- **Fechamento pela tela**, e o período fechado passa a mostrar o valor a
+  receber de cada pessoa, com o recibo a um clique.
+- **O recibo na tela**, com o valor por extenso vindo pronto do domínio. Ele
+  nunca é escrito aqui: o momento em que o extenso é digitado ao lado da cifra
+  por uma segunda mão é o momento em que os dois passam a poder discordar.
+
+**O que ficou decidido:**
+
+- **Uma origem só, por proxy**, em desenvolvimento e no compose. Sem isso o
+  navegador exigiria CORS, que seria configuração de segurança existindo apenas
+  para contornar um problema que este projeto não precisa ter.
+- **A tela não decide regra nenhuma.** O que ela calcula sozinha cabe num
+  arquivo — o nome de cada estado e o que um clique significa a seguir — e é o
+  único com teste próprio. Todo o resto chega decidido da API.
+- **Apagar lançamento é desfazer, não esconder.** O dia volta a não ter nada
+  registrado, que é um estado com significado próprio; sem isso não haveria como
+  corrigir um lançamento errado pela tela.
+
+---
+
 ## Fase 2 — Persistência e API
 
 **Data:** 2026-09-05

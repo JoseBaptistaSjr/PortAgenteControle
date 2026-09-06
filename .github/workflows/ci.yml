@@ -88,6 +88,11 @@ jobs:
       - name: Teste
         run: npm test
 
+      # Tela que não constrói não é entregue. O teste roda sobre o código-fonte;
+      # isto verifica o que de fato vai para a imagem.
+      - name: Construção da web
+        run: npm run build --workspace @portagentecontrole/web
+
   banco:
     name: Migração e seed contra Postgres
     runs-on: ubuntu-latest

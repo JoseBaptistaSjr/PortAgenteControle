@@ -45,5 +45,18 @@ services:
     ports:
       - '3000:3000'
 
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on:
+      - api
+    environment:
+      # O proxy da web aponta para a API pelo nome do serviço: uma origem só,
+      # nenhum CORS a configurar.
+      API_URL: http://api:3000
+    ports:
+      - '5173:5173'
+
 volumes:
   postgres-data:

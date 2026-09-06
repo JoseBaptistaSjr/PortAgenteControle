@@ -61,7 +61,7 @@ respondendo com dados, sem passo manual.
 
 ---
 
-## Fase 3 — A web ← *estamos aqui*
+## Fase 3 — A web
 
 Vite + React + TypeScript, consumindo o domínio compartilhado.
 
@@ -79,7 +79,7 @@ API na mão.
 
 ---
 
-## Fase 4 — O recibo
+## Fase 4 — O recibo ← *estamos aqui*
 
 - geração do PDF
 - valor por extenso em português — módulo pequeno, muito teste

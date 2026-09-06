@@ -1,0 +1,217 @@
+/* Uma folha só, escrita à mão. O que esta tela precisa é densidade e
+   legibilidade numa tabela; framework de estilo aqui seria dependência pesada
+   para tarefa simples. */
+
+:root {
+  --tinta: #1c1c1c;
+  --papel: #fbfaf7;
+  --linha: #d8d4cc;
+  --trabalhou: #2f6f4e;
+  --atestado: #8a6d1f;
+  --falta: #a33a2a;
+  --pendente: #9a968e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font:
+    15px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 2px solid var(--tinta);
+  margin-bottom: 1.5rem;
+}
+
+h1 {
+  font-size: 1.3rem;
+  margin: 0 0 0.6rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 1.4rem 0 0.3rem;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--linha);
+  border-radius: 3px;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--tinta);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.erro {
+  border-left: 4px solid var(--falta);
+  background: #fdf1ef;
+  padding: 0.6rem 0.8rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.ajuda,
+.periodo {
+  color: #5f5b54;
+  font-size: 0.9rem;
+}
+
+.obra ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.obra li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.selo {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5f5b54;
+}
+
+.selo-open {
+  color: var(--trabalhou);
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  border: 1px solid var(--linha);
+  padding: 0.2rem 0.4rem;
+  text-align: left;
+}
+
+thead th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dia {
+  padding: 0;
+  text-align: center;
+}
+
+.dia button {
+  border: 0;
+  width: 100%;
+  min-width: 1.9rem;
+  padding: 0.25rem 0;
+  border-radius: 0;
+}
+
+.dia-worked button {
+  color: var(--trabalhou);
+}
+
+.dia-sick_note button {
+  color: var(--atestado);
+}
+
+.dia-absent button {
+  color: var(--falta);
+}
+
+.dia-pending {
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    #efece6 4px,
+    #efece6 8px
+  );
+}
+
+.numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fechar {
+  margin-top: 1rem;
+  border-color: var(--tinta);
+}
+
+.recibo {
+  max-width: 40rem;
+  border: 1px solid var(--linha);
+  background: #fff;
+  padding: 1.5rem;
+}
+
+.recibo table {
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.total th,
+.total td {
+  border-top: 2px solid var(--tinta);
+  font-weight: 700;
+}
+
+.extenso {
+  font-style: italic;
+}
+
+.assinatura {
+  margin-top: 2.5rem;
+}
+
+.aviso {
+  font-size: 0.8rem;
+  color: #5f5b54;
+  border-top: 1px solid var(--linha);
+  padding-top: 0.6rem;
+}

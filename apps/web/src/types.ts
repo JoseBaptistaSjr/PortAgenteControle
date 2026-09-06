@@ -1,0 +1,92 @@
+/** The shapes the API sends. Money arrives twice: cents to add up, text to read. */
+export interface Amount {
+  readonly cents: number;
+  readonly formatted: string;
+}
+
+export type DayStatus = 'WORKED' | 'SICK_NOTE' | 'ABSENT' | 'PENDING';
+
+export interface DayTally {
+  readonly day: string;
+  readonly formatted: string;
+  readonly status: DayStatus;
+  readonly halfDays: number;
+}
+
+export interface Tally {
+  readonly days: readonly DayTally[];
+  readonly workedDays: string;
+  readonly sickNoteDays: number;
+  readonly absentDays: number;
+  readonly pendingDays: number;
+}
+
+export interface PeriodSummary {
+  readonly id: string;
+  readonly start: string;
+  readonly end: string;
+  readonly formatted: string;
+  readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
+}
+
+export interface SiteSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly periods: readonly PeriodSummary[];
+}
+
+export interface WorkerTally {
+  readonly id: string;
+  readonly name: string;
+  readonly tally: Tally;
+}
+
+export interface PeriodTallyView {
+  readonly period: {
+    readonly id: string;
+    readonly site: string;
+    readonly start: string;
+    readonly end: string;
+    readonly status: PeriodSummary['status'];
+  };
+  readonly today: string;
+  readonly workers: readonly WorkerTally[];
+}
+
+export interface Breakdown {
+  readonly workedDays: string;
+  readonly paidDays: string;
+  readonly sickNoteDays: number;
+  readonly wages: Amount;
+  readonly bonus: Amount;
+  readonly allowance: Amount;
+  readonly gross: Amount;
+  readonly advance: Amount;
+  readonly toReceive: Amount;
+}
+
+export interface CalculationView {
+  readonly period: { readonly id: string; readonly site: string };
+  readonly workers: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly dailyWage: Amount;
+    readonly breakdown: Breakdown;
+  }>;
+}
+
+export interface ReceiptView {
+  readonly worker: string;
+  readonly site: string;
+  readonly lines: ReadonlyArray<{
+    readonly label: string;
+    readonly amount: Amount;
+  }>;
+  readonly gross: Amount;
+  readonly advance?: Amount;
+  readonly total: Amount;
+  readonly totalInWords: string;
+  readonly statement: string;
+  readonly notice: string;
+  readonly text: string;
+}
