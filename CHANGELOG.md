@@ -1,10 +1,23 @@
 # CHANGELOG
 
-Uma entrada por **fase concluída** do [roadmap](docs/roadmap.md) — não por PR.
-PR individual já está no histórico do Git e na lista de PRs; repetir aqui só
-criaria uma terceira cópia para desencontrar.
+Uma entrada por **mudança no que o sistema faz** — não por PR. PR individual
+já está no histórico do Git e na lista de PRs; repetir aqui só criaria uma
+terceira cópia para desencontrar.
+
+O critério é o de quem usa: entra o que muda a resposta à pergunta *"o que dá
+para fazer com isto, e como ele se comporta"*. Capacidade nova, comportamento
+alterado, decisão que aparece no uso. **Não entra** alinhamento de
+documentação, refatoração, atualização de dependência nem mexida em CI — essas
+mudam o repositório sem mudar o sistema, e o histórico do Git já as guarda.
 
 Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos.
+
+> **As cinco primeiras entradas são fases do [roadmap](docs/roadmap.md), e
+> ficam como estão.** Até a fase 5 o projeto crescia por fases, e uma entrada
+> por fase era a mesma coisa que uma entrada por mudança no que o sistema faz.
+> Depois delas o critério precisa valer por si: fase é como este projeto foi
+> construído, não como ele muda daqui para frente — e regra amarrada a uma
+> contagem que acaba deixa de responder no dia seguinte, em silêncio.
 
 ---
 

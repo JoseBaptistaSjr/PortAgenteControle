@@ -200,6 +200,7 @@ continua parecendo confiável depois de ter deixado de ser.
 |---|---|---|
 | onde estamos | checkboxes do [`roadmap`](docs/roadmap.md) | README, este arquivo |
 | o que foi feito | [`CHANGELOG.md`](CHANGELOG.md) | — |
+| o que conta como feito | cabeçalho do [`CHANGELOG.md`](CHANGELOG.md) | este arquivo, seção 11 |
 | por que foi decidido | [`docs/adr/`](docs/adr/) | CHANGELOG |
 | o que deu errado | [`docs/retrabalhos.md`](docs/retrabalhos.md) | CHANGELOG |
 | política de dados | [`docs/dados-ficticios.md`](docs/dados-ficticios.md) | README, este arquivo |
@@ -217,8 +218,10 @@ Não é burocracia: é a lista que impede a documentação de ficar para depois 
    está corrigido, está escondido.
 2. **Lint limpo.** A lista de exceções só encolhe; PR que quebra o lint se
    corrige, nunca afrouxa a regra.
-3. **Roadmap atualizado** se a fase mudou de estado.
-4. **Entrada no CHANGELOG** se uma fase fechou.
+3. **Roadmap atualizado** se algum item dele mudou de estado.
+4. **Entrada no CHANGELOG** se a mudança altera o que o sistema faz — o
+   critério, e o que fica de fora, estão no próprio
+   [`CHANGELOG.md`](CHANGELOG.md).
 5. **Registro em `docs/retrabalhos.md`** se houve retrabalho — critério de
    entrada no próprio arquivo.
 6. **ADR novo** se uma decisão de arquitetura mudou. Decisão não se troca em
