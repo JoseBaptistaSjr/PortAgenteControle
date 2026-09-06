@@ -74,8 +74,9 @@ usuário nem importar planilha: abre <http://localhost:5173> e o sistema está
 cheio, com uma quinzena fechada e outra em aberto.
 
 Na tela: clique numa quinzena para abrir a apuração — cada dia é uma célula, e
-um clique lança. A quinzena fechada mostra o valor a receber de cada pessoa, e
-o clique nele abre o recibo.
+um clique lança. A quinzena fechada mostra o valor a receber de cada pessoa, o
+clique nele abre o recibo, e o recibo sai em PDF pronto para assinar — um maço
+por obra, uma folha por pessoa.
 
 A API responde em <http://localhost:3000>, se você preferir olhar por lá:
 

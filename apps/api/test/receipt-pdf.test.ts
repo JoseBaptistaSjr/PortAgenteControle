@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { PDFDocument } from 'pdf-lib';
+import type { Receipt } from '@portagentecontrole/domain';
+import { Money, WorkDates } from '@portagentecontrole/domain';
+import { receiptsPdf } from '../src/pdf/receipt-pdf.js';
+
+const receipt = (worker: string, withAdvance = false): Receipt =>
+  ({
+    workerName: worker,
+    siteName: 'Obra Rua Inventada',
+    start: WorkDates.workDate('2026-08-01'),
+    end: WorkDates.workDate('2026-08-15'),
+    lines: [
+      { label: 'Diárias (10,5 × R$ 137,55)', amount: Money.brl(1444, 28) },
+      { label: 'Gratificação (9,5 × R$ 10,00)', amount: Money.brl(95) },
+    ],
+    gross: Money.brl(1539, 28),
+    ...(withAdvance ? { advance: Money.brl(300) } : {}),
+    total: withAdvance ? Money.brl(1239, 28) : Money.brl(1539, 28),
+    totalInWords: 'mil duzentos e trinta e nove reais e vinte e oito centavos',
+    statement:
+      'Recebi de Obra Rua Inventada a importância de R$ 1.239,28 (mil duzentos e trinta e nove reais e vinte e oito centavos), referente às diárias apuradas no período de 01/08/2026 a 15/08/2026, pelo que firmo o presente recibo.',
+    notice:
+      'Documento de conferência: apuração de diárias, sem encargos, tributos ou retenções. Não substitui folha de pagamento nem documento legal.',
+  }) satisfies Receipt;
+
+const pageCount = async (bytes: Uint8Array): Promise<number> =>
+  (await PDFDocument.load(bytes)).getPageCount();
+
+describe('the receipt as a sheet', () => {
+  it('writes a real PDF', async () => {
+    const bytes = await receiptsPdf([receipt('Alfa Fulano')]);
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    expect(bytes.byteLength).toBeGreaterThan(500);
+  });
+
+  it('gives each person a page of their own, in the order handed over', async () => {
+    // Um maço por obra, uma folha por pessoa: é assim que são assinados.
+    const bytes = await receiptsPdf([
+      receipt('Alfa Fulano'),
+      receipt('Bravo Beltrano', true),
+      receipt('Charlie Sicrano'),
+    ]);
+    expect(await pageCount(bytes)).toBe(3);
+  });
+
+  it('writes Portuguese without choking on the accents', async () => {
+    // As fontes padrão do PDF falam WinAnsi, que cobre acento, cedilha e o
+    // sinal de multiplicação. Se não cobrissem, isto lançaria em vez de gerar.
+    await expect(
+      receiptsPdf([receipt('Índia Sicrano')]),
+    ).resolves.toBeInstanceOf(Uint8Array);
+  });
+
+  it('says there is nothing to sign instead of handing over an empty file', async () => {
+    const bytes = await receiptsPdf([]);
+    expect(await pageCount(bytes)).toBe(1);
+  });
+});

@@ -8,6 +8,35 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Fase 4 — O recibo em PDF
+
+**Data:** 2026-09-05
+
+O recibo sai pronto para assinar, e bate com o cálculo — que era o "pronto
+quando" da fase.
+
+**O que passou a existir:**
+
+- **Um PDF por obra, com os recibos em sequência**, uma folha por pessoa. É
+  assim que eles são impressos e assinados: um maço por obra, não um arquivo
+  por pessoa. O recibo avulso também sai, para quando falta só um.
+- **A tela leva ao PDF** — do maço da obra, na quinzena fechada, e do recibo
+  individual, na folha aberta.
+
+**O que ficou decidido:**
+
+- **O PDF não calcula nada.** Ele mede e posiciona; todo valor impresso foi
+  decidido antes, e o extenso vem pronto do domínio. Se este arquivo algum dia
+  somar alguma coisa, o número do papel deixa de ser o número que os testes
+  cobrem.
+- **Fonte padrão, sem arquivo de fonte versionado.** As fontes embutidas do PDF
+  falam WinAnsi, que cobre acento, cedilha e o sinal de multiplicação — tudo de
+  que este recibo precisa. Fonte própria seria arquivo binário no repositório
+  para ganhar nada.
+- **`inline`, não `attachment`.** Quem confere quer ver antes de salvar.
+
+---
+
 ## Fase 3 — A web
 
 **Data:** 2026-09-05

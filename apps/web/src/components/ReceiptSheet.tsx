@@ -9,12 +9,19 @@ import type { ReceiptView } from '../types.js';
  */
 export function ReceiptSheet({
   receipt,
+  pdfUrl,
 }: {
   readonly receipt: ReceiptView;
+  readonly pdfUrl: string;
 }): React.JSX.Element {
   return (
     <section aria-label="Recibo" className="recibo">
-      <h2>Recibo de diárias</h2>
+      <h2>
+        Recibo de diárias
+        <a className="pdf" href={pdfUrl} target="_blank" rel="noreferrer">
+          abrir em PDF
+        </a>
+      </h2>
       <p>
         <strong>{receipt.worker}</strong> · {receipt.site}
       </p>

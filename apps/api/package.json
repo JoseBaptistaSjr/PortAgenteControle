@@ -21,6 +21,7 @@
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "fastify": "5.12.3",
+    "pdf-lib": "1.17.1",
     "pg": "8.23.0"
   }
 }
