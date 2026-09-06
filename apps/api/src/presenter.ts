@@ -1,0 +1,79 @@
+import type {
+  Cents,
+  DayTally,
+  PeriodTally,
+  Receipt,
+  WageBreakdown,
+} from '@portagentecontrole/domain';
+import { Money, WorkDates, WorkedDays } from '@portagentecontrole/domain';
+
+/**
+ * Turns domain values into the shapes the wire carries.
+ *
+ * Money goes out as cents *and* as text: the number is what a client adds up,
+ * the text is what a person reads, and formatting it in one place keeps every
+ * screen from inventing its own way of writing money.
+ */
+export interface Amount {
+  readonly cents: number;
+  readonly formatted: string;
+}
+
+export function amount(value: Cents): Amount {
+  return { cents: value, formatted: Money.format(value) };
+}
+
+export function day(tally: DayTally): Record<string, unknown> {
+  return {
+    day: tally.date,
+    formatted: WorkDates.format(tally.date),
+    status: tally.status,
+    halfDays: tally.halfDays,
+  };
+}
+
+export function tally(subject: PeriodTally): Record<string, unknown> {
+  return {
+    days: subject.days.map(day),
+    workedDays: WorkedDays.format(subject.workedHalfDays),
+    workedHalfDays: subject.workedHalfDays,
+    sickNoteDays: subject.sickNoteDays,
+    absentDays: subject.absentDays,
+    pendingDays: subject.pendingDays,
+  };
+}
+
+export function breakdown(subject: WageBreakdown): Record<string, unknown> {
+  return {
+    workedDays: WorkedDays.format(subject.workedHalfDays),
+    paidDays: WorkedDays.format(subject.paidHalfDays),
+    sickNoteDays: subject.sickNoteDays,
+    wages: amount(subject.wages),
+    bonus: amount(subject.bonus),
+    allowance: amount(subject.allowance),
+    gross: amount(subject.gross),
+    advance: amount(subject.advance),
+    toReceive: amount(subject.toReceive),
+  };
+}
+
+export function receipt(subject: Receipt): Record<string, unknown> {
+  return {
+    worker: subject.workerName,
+    site: subject.siteName,
+    start: subject.start,
+    end: subject.end,
+    lines: subject.lines.map((line) => ({
+      label: line.label,
+      amount: amount(line.amount),
+    })),
+    gross: amount(subject.gross),
+    ...(subject.advance === undefined
+      ? {}
+      : { advance: amount(subject.advance) }),
+    total: amount(subject.total),
+    totalInWords: subject.totalInWords,
+    statement: subject.statement,
+    notice: subject.notice,
+  };
+}

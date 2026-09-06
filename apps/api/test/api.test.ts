@@ -1,0 +1,213 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { fixedClock, WorkDates } from '@portagentecontrole/domain';
+import { createClient } from '../src/db/client.js';
+import { Repository } from '../src/repository.js';
+import { buildServer } from '../src/server.js';
+import type { PrismaClient } from '../src/generated/prisma/client.js';
+
+/**
+ * The API against a real database.
+ *
+ * Skipped without DATABASE_URL, so `npm test` keeps the promise of phase 1: it
+ * runs in seconds with nothing else up. The CI runs this suite with Postgres
+ * running, which is where it has to pass.
+ */
+const connectionString = process.env['DATABASE_URL'];
+const withDatabase = describe.skipIf(
+  connectionString === undefined || connectionString === '',
+);
+
+const OPEN_PERIOD = 'obra-1-quinzena-2';
+const CLOSED_PERIOD = 'obra-1-quinzena-1';
+const WORKER = 'func-01';
+const PENDING_DAY = '2026-08-28';
+
+withDatabase('the API over a seeded database', () => {
+  let prisma: PrismaClient;
+  let app: FastifyInstance;
+
+  beforeAll(() => {
+    prisma = createClient(connectionString ?? '');
+    app = buildServer(
+      new Repository(prisma),
+      fixedClock(WorkDates.workDate('2026-08-26')),
+    );
+  });
+
+  afterAll(async () => {
+    // The write test leaves a row behind, and the seed has to stay what it
+    // says it is.
+    await prisma.dailyEntry.deleteMany({
+      where: { workerId: WORKER, onDay: new Date('2026-08-28T00:00:00.000Z') },
+    });
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  it('answers that it is up, and says what day it thinks it is', async () => {
+    const response = await app.inject({ method: 'GET', url: '/saude' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'ok', hoje: '2026-08-26' });
+  });
+
+  it('lists the sites with a closed fortnight and an open one', async () => {
+    const response = await app.inject({ method: 'GET', url: '/obras' });
+    expect(response.statusCode).toBe(200);
+
+    const sites = response.json() as ReadonlyArray<{
+      name: string;
+      periods: ReadonlyArray<{ status: string }>;
+    }>;
+    expect(sites).toHaveLength(3);
+    for (const site of sites) {
+      expect(site.periods.map((period) => period.status).sort()).toEqual([
+        'CLOSED',
+        'OPEN',
+      ]);
+    }
+  });
+
+  it('tells a day nobody looked at from a day with nothing on it', async () => {
+    // The rule the whole project turns on, arriving over HTTP.
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${OPEN_PERIOD}/apuracao`,
+    });
+    expect(response.statusCode).toBe(200);
+
+    const body = response.json() as {
+      today: string;
+      workers: ReadonlyArray<{
+        tally: { days: ReadonlyArray<{ day: string; status: string }> };
+      }>;
+    };
+    expect(body.today).toBe('2026-08-26');
+
+    const days = body.workers[0]?.tally.days ?? [];
+    const statusOn = (day: string) =>
+      days.find((each) => each.day === day)?.status;
+
+    expect(statusOn('2026-08-27')).toBe('PENDING');
+    expect(statusOn(PENDING_DAY)).toBe('PENDING');
+    expect(['WORKED', 'SICK_NOTE', 'ABSENT']).toContain(statusOn('2026-08-17'));
+  });
+
+  it('records a day and reads it back tallied', async () => {
+    const posted = await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/lancamentos`,
+      payload: { workerId: WORKER, day: PENDING_DAY, amount: 'HALF' },
+    });
+    expect(posted.statusCode).toBe(201);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${OPEN_PERIOD}/apuracao`,
+    });
+    const body = response.json() as {
+      workers: ReadonlyArray<{
+        id: string;
+        tally: {
+          days: ReadonlyArray<{
+            day: string;
+            status: string;
+            halfDays: number;
+          }>;
+        };
+      }>;
+    };
+    const worker = body.workers.find((each) => each.id === WORKER);
+    const day = worker?.tally.days.find((each) => each.day === PENDING_DAY);
+
+    expect(day?.status).toBe('WORKED');
+    expect(day?.halfDays).toBe(1);
+  });
+
+  it('calculates the closed fortnight, cents and all', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${CLOSED_PERIOD}/calculo`,
+    });
+    expect(response.statusCode).toBe(200);
+
+    const body = response.json() as {
+      workers: ReadonlyArray<{
+        name: string;
+        breakdown: {
+          gross: { formatted: string };
+          toReceive: { cents: number };
+        };
+      }>;
+    };
+    const worker = body.workers.find((each) => each.name === 'Alfa Fulano');
+    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.880,25');
+    expect(worker?.breakdown.toReceive.cents).toBe(179025);
+  });
+
+  it('hands over a receipt with the amount written out', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${CLOSED_PERIOD}/funcionarios/${WORKER}/recibo`,
+    });
+    expect(response.statusCode).toBe(200);
+
+    const body = response.json() as { totalInWords: string; text: string };
+    expect(body.totalInWords).toBe(
+      'mil setecentos e noventa reais e vinte e cinco centavos',
+    );
+    expect(body.text).toContain('Assinatura:');
+    expect(body.text).toContain('Não substitui folha de pagamento');
+  });
+
+  describe('what it refuses, in Portuguese and without a stack trace', () => {
+    it('refuses a receipt from a period still open', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/funcionarios/${WORKER}/recibo`,
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /só sai de período fechado/,
+      );
+    });
+
+    it('refuses a record on a closed period', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/periodos/${CLOSED_PERIOD}/lancamentos`,
+        payload: { workerId: WORKER, day: '2026-08-03' },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /quinzena já apurada/,
+      );
+    });
+
+    it('refuses a day outside the period', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/lancamentos`,
+        payload: { workerId: WORKER, day: '2026-09-05' },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /fora do período/,
+      );
+    });
+
+    it('refuses to close what is not open', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/periodos/${CLOSED_PERIOD}/fechamento`,
+      });
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('answers a route that does not exist without pretending', async () => {
+      const response = await app.inject({ method: 'GET', url: '/nada' });
+      expect(response.statusCode).toBe(404);
+      expect((response.json() as { erro: string }).erro).toMatch(/não existe/);
+    });
+  });
+});
