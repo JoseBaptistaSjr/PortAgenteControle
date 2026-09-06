@@ -141,11 +141,12 @@ describe('what the demo has to show', () => {
   });
 
   it('writes down only the exception, and leaves the ordinary silent', () => {
-    // One absence recorded, nine days present with no row at all. A seed that
-    // wrote a row per person per day would be saying the ordinary out loud.
+    // Duas ausências registradas, e o resto do período presente sem uma linha
+    // sequer. Um seed que escrevesse uma linha por pessoa por dia estaria
+    // dizendo o ordinário em voz alta.
     const tally = tallyFor('Alfa Fulano');
-    expect(tally.absentDays).toBe(1);
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('9');
+    expect(tally.absentDays).toBe(2);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('8');
   });
 
   it('records far fewer entries than there are days', () => {

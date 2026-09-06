@@ -334,8 +334,8 @@ withDatabase('the API over a seeded database', () => {
       }>;
     };
     const worker = body.workers.find((each) => each.name === 'Alfa Fulano');
-    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.471,50');
-    expect(worker?.breakdown.toReceive.cents).toBe(138150);
+    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.548,00');
+    expect(worker?.breakdown.toReceive.cents).toBe(154800);
   });
 
   it('hands over a receipt with the amount written out', async () => {
@@ -346,9 +346,7 @@ withDatabase('the API over a seeded database', () => {
     expect(response.statusCode).toBe(200);
 
     const body = response.json() as { totalInWords: string; text: string };
-    expect(body.totalInWords).toBe(
-      'mil trezentos e oitenta e um reais e cinquenta centavos',
-    );
+    expect(body.totalInWords).toBe('mil quinhentos e quarenta e oito reais');
     expect(body.text).toContain('Assinatura:');
     expect(body.text).toContain('Não substitui folha de pagamento');
   });

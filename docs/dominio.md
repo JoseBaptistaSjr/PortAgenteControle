@@ -326,13 +326,25 @@ O limite é afirmado por teste, e não só escrito: uma falta abonada e uma não
 abonada produzem salário, dias pagos, auxílio e adiantamento idênticos, e a
 única diferença está na gratificação.
 
-### 11.2 A gratificação é por pessoa, não valor único
+### 11.2 A gratificação era campo por pessoa — resolvido
 
-`WageBase.bonusPerDay` é campo congelado por pessoa. No negócio é **valor único
-do projeto**: 30,00 por dia trabalhado, igual para todos.
+Passou a ser **valor único do projeto**: R$ 30,00 por dia trabalhado, igual para
+todos, numa constante do domínio que ninguém preenche. E continua **congelada
+por período**, como a diária — a constante é a origem no momento de congelar, e
+o cálculo lê a cópia, para que mudar o valor amanhã não reescreva quinzena já
+assinada ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
 
-O código é mais geral que a regra. Não está errado, mas é generalidade que
-ninguém pediu e que precisa ser preenchida corretamente em todo cadastro.
+### 11.7 Não existe regime de remuneração
+
+A seção 2 descreve `proprio`, `sem_gratificacao` e `fora_do_calculo` como eixo
+independente do vínculo. O código não tem nenhum dos três: todo mundo recebe
+diária e gratificação.
+
+Apareceu como divergência ao resolver a 11.2 — enquanto a gratificação era campo
+por pessoa, dar zero a alguém imitava `sem_gratificacao` por acidente, e a
+falta do conceito não incomodava. Agora incomoda: `fora_do_calculo` é marcação
+deliberada, e quem está assim precisa aparecer no relatório **marcado**, nunca
+omitido.
 
 ### 11.3 O adiantamento é um valor, não parcelas
 
@@ -377,11 +389,10 @@ Este arquivo diz o que o negócio faz, e a seção 11 diz onde o código ainda n
 faz. **Onde o projeto está não se lê aqui** — mora nos checkboxes do
 [roadmap](roadmap.md), que é a casa única desse fato.
 
-Das divergências da seção 11, quatro foram resolvidas — o padrão do dia (ADR
-0005), o período da empresa (ADR 0006), o abono (ADR 0007) e o meio dia (ADR
-0008). **As que sobraram esperam decisão, não código**: a 11.2, se a
-gratificação é valor único ou campo por pessoa, e a 11.3, o adiantamento em
-parcelas.
+Cinco divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005), o
+período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008) e a
+gratificação (ADR 0009). Sobraram a **11.3**, o adiantamento em parcelas, e a
+**11.7**, o regime de remuneração, que só apareceu ao resolver a 11.2.
 
 Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
 são divergências e sim trabalho que elas destravaram: **criar um fechamento**
