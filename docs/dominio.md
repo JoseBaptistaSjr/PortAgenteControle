@@ -371,14 +371,16 @@ na observação do período.
 
 ## 12. Escopo
 
-As fases 1 a 5 do [roadmap](roadmap.md) estão fechadas: entidades, apuração,
-base congelada, fórmula, recibo, API, tela e vitrine.
+Este arquivo diz o que o negócio faz, e a seção 11 diz onde o código ainda não
+faz. **Onde o projeto está não se lê aqui** — mora nos checkboxes do
+[roadmap](roadmap.md), que é a casa única desse fato.
 
-O que falta é sobretudo decisão — as divergências da seção 11. A 11.1 e a 11.5
-foram resolvidas; a 11.4, o meio dia, é a única que sobrou com código pendente
-por consequência direta de uma decisão já tomada.
+Das divergências da seção 11, três foram resolvidas — o padrão do dia (ADR
+0005), o período da empresa (ADR 0006) e o abono (ADR 0007). A 11.4, o meio
+dia, é a única que sobrou com código pendente por consequência direta de uma
+decisão já tomada; as outras esperam decisão, não código.
 
-A 11.5 foi resolvida pelo [ADR 0006](adr/0006-periodo-da-empresa.md): o
-fechamento passou a ser da empresa e a conferência ganhou casa própria. Sobrou
-dela uma tela que não existe — **criar um fechamento**, com as datas escolhidas
-pelo operador. O seed escreve os dois que existem.
+Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
+são divergências e sim trabalho que elas destravaram: **criar um fechamento**
+com datas escolhidas pelo operador, e **abonar o dia de uma obra inteira num
+gesto** — que é como o feriado funciona. As duas estão no roadmap.

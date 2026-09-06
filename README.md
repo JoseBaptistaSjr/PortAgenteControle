@@ -91,9 +91,11 @@ cheio, com uma quinzena fechada e outra em aberto.
 Na tela: clique numa quinzena para abrir a apuração. A quinzena em aberto
 começa **não conferida em duas das três obras**, e nenhum dia vazio significa
 nada nelas — é o estado que a demonstração existe para mostrar, e o painel traz
-as duas leituras lado a lado, no mesmo intervalo de datas. Lance as exceções (um clique num dia:
-falta → atestado → meia diária → volta a presente) e depois **Conferir obra**:
-a grade inteira vira presença, menos o que você lançou.
+as duas leituras lado a lado, no mesmo intervalo de datas.
+
+Lance as exceções — um clique num dia percorre falta → falta abonada →
+atestado → meia diária → volta a presente — e depois **Conferir obra**: a grade
+inteira vira presença, menos o que você lançou.
 
 A quinzena fechada mostra o valor a receber de cada pessoa, o clique nele abre o
 recibo, e o recibo sai em PDF pronto para assinar — um maço por obra, uma folha
@@ -152,8 +154,9 @@ banco. A regra e o porquê estão em
 
 ## Escopo
 
-**Dentro:** cadastro de obras e funcionários, apuração diária, fechamento de
-período, cálculo de remuneração bruta e recibo em PDF.
+**Dentro:** cadastro de obras e funcionários, apuração diária, conferência da
+obra, abono de falta, fechamento de período, cálculo de remuneração bruta e
+recibo em PDF.
 
 **Fora, por decisão:** encargos, tributos, folha de pagamento oficial, rescisão
 e salário-família. O número que sai daqui é **insumo bruto para conferência

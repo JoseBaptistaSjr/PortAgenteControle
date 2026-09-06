@@ -138,41 +138,36 @@ O que falta da fase 5 continua marcado na fase 5, e não se repete aqui.
 
 **A lista sai de [`dominio.md`](dominio.md).** A especificação do domínio tem
 uma seção 11 que compara, regra a regra, o que o negócio faz com o que o código
-faz. Os itens abaixo são o que aquela seção deixou em aberto, na ordem em que
-compensa atacá-los — o **porquê** de cada um mora lá, e não se repete aqui.
+faz. Os itens abaixo saem dela, e o **porquê** de cada um mora lá — aqui fica só
+o estado e a ordem.
 
-**Em aberto agora:**
+**Já resolvido:**
 
-- [x] **o dia útil sem lançamento.** Era lido como falta; a especificação diz
-      presença. Deixou de ser questão de gosto quando a falta passou a custar a
-      gratificação do período inteiro: nenhum recibo do sistema mostrava
-      gratificação, para pessoa nenhuma. O padrão inverteu, a falta virou
-      lançamento, e a **conferência da obra** entrou como o ato que autoriza o
-      padrão — [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md).
-
-- [x] **o domingo.** Estava assim: a apuração não conhecia dia não útil, e todo
-      domingo já passado era lido como falta. Deixou de ser questão de gosto no
-      momento em que a falta passou a custar dinheiro — teria zerado toda
-      gratificação do sistema. O domínio passou a saber o que é fim de semana:
+- [x] **o dia útil sem lançamento** era lido como falta, e a especificação diz
+      presença. O padrão inverteu, a falta virou lançamento e a **conferência
+      da obra** entrou como o ato que autoriza o padrão —
+      [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md).
+- [x] **o domingo** — a apuração não conhecia dia não útil, e todo fim de
+      semana passado era lido como falta —
       [ADR 0004](adr/0004-a-falta-zera-a-gratificacao.md).
+- [x] **o período é da empresa, a conferência é por obra** — divergência 11.5.
+      Duas obras do mesmo fechamento em estados opostos deixaram de ser
+      impossíveis de representar —
+      [ADR 0006](adr/0006-periodo-da-empresa.md).
+- [x] **o abono** — divergência 11.1. Uma falta abonada deixa de zerar a
+      gratificação, e **não faz mais nada**: o limite está afirmado por teste —
+      [ADR 0007](adr/0007-o-abono.md).
 
-- [x] **o abono** — divergência 11.1. Uma falta pode ser marcada como abonada
-      e deixa de zerar a gratificação, e **não faz mais nada** — o limite está
-      afirmado por teste, não só escrito. O ADR 0004 deixou de estar aplicado
-      pela metade — [ADR 0007](adr/0007-o-abono.md).
+**Em aberto, na ordem em que compensa atacar:**
 
-- [ ] **abonar a coluna inteira de uma vez** — sobrou do abono. Feriado vale
-      para todo mundo no mesmo dia, e hoje a marca é lançada pessoa por
-      pessoa. O modelo não precisa mudar: é gesto de tela em cima da marca que
-      já existe.
-      **Pronto quando:** der para abonar o dia de uma obra inteira num gesto,
-      e desfazer do mesmo jeito.
-
-- [ ] **meio dia como status** — divergência 11.4, e agora a única da seção 11
-      com código pendente. Hoje é `WORKED` com meia diária e não zera a
-      gratificação; no negócio zera, como a falta. **O abono já existe**, então
-      a dependência que segurava este item saiu do caminho — e a marca está no
-      lugar certo para o meio dia também poder ser abonado.
+- [ ] **meio dia como status** — divergência 11.4, e a única da seção 11 com
+      código pendente por consequência de decisão já tomada. Hoje é `WORKED`
+      com meia diária e não zera a gratificação; no negócio zera, como a falta.
+      O abono já existe, então a dependência que segurava este item saiu do
+      caminho, e a marca está no lugar certo para o meio dia também poder ser
+      abonado.
+      **Pronto quando:** meio dia zerar a gratificação como a falta, e puder
+      ser abonado pelo mesmo gesto.
 
 - [ ] **a gratificação é valor único ou campo por pessoa?** — divergência 11.2.
       O código tem `bonusPerDay` congelado por pessoa; o negócio tem 30,00 por
@@ -187,19 +182,18 @@ compensa atacá-los — o **porquê** de cada um mora lá, e não se repete aqui
       e saldo devedor **derivado** delas. Saldo guardado é saldo que
       desencontra.
 
-- [x] **o período é da empresa, a conferência é por obra** — divergência 11.5.
-      `Period` perdeu `siteId`, o fechamento passou a ter datas únicas para
-      todas as obras, e a conferência ganhou tabela própria de (fechamento,
-      obra). Duas obras do mesmo fechamento em estados opostos deixaram de ser
-      impossíveis de representar, e passaram a ser o que a demonstração mostra
-      — [ADR 0006](adr/0006-periodo-da-empresa.md).
+- [ ] **abonar a coluna inteira de uma vez** — nasceu do abono, e não é
+      divergência: é gesto de tela em cima da marca que já existe. Feriado vale
+      para todo mundo no mesmo dia, e hoje a marca é lançada pessoa por pessoa.
+      **Pronto quando:** der para abonar o dia de uma obra inteira num gesto, e
+      desfazer do mesmo jeito.
 
-- [ ] **criar um fechamento pela tela** — sobrou da 11.5. A especificação diz
-      que o operador escolhe as datas, e um fechamento pode atravessar o mês
-      (31/08 a 11/09). Hoje só o seed escreve período, e `NOT_OPENED` continua
-      sendo um estado que nada alcança.
+- [ ] **criar um fechamento pela tela** — nasceu do período virar da empresa. A
+      especificação diz que o operador escolhe as datas, e um fechamento pode
+      atravessar o mês (31/08 a 11/09). Hoje só o seed escreve período, e
+      `NOT_OPENED` continua sendo um estado que nada alcança.
       **Pronto quando:** der para criar um fechamento com datas escolhidas, e
-      o estado `NOT_OPENED` deixar de ser inalcançável.
+      `NOT_OPENED` deixar de ser inalcançável.
 
 A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
 entra aqui se for feita, não como fase. Note que ela traz uma regra que o
