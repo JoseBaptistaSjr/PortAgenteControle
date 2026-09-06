@@ -43,6 +43,8 @@ export interface SeedWorker {
   readonly id: string;
   readonly name: string;
   readonly siteId: string;
+  /** Como a pessoa é remunerada. Eixo próprio, não derivado do vínculo. */
+  readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
 }
 
 export interface SeedPeriod {
@@ -72,6 +74,7 @@ export interface SeedWageBase {
   readonly periodId: string;
   readonly workerId: string;
   readonly dailyWageCents: number;
+  readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
   readonly bonusPerDayCents: number;
   readonly allowanceCents: number;
   readonly advanceCents: number;
@@ -94,10 +97,29 @@ export function buildSeedData(): SeedData {
     name,
   }));
 
+  /**
+   * Os três regimes, distribuídos de propósito: sem alguém em cada um, a
+   * demonstração mostraria a regra sem mostrar o efeito dela.
+   *
+   * O comprimento é **cinco**, e isso não é arbitrário: as obras são três, e
+   * um padrão de comprimento múltiplo de três daria a cada obra sempre as
+   * mesmas posições — a primeira delas ficou inteira em `PROPRIO` antes de
+   * alguém medir. Cinco e três não têm divisor comum, então o padrão passeia
+   * por todas as obras.
+   */
+  const REGIMES = [
+    'PROPRIO',
+    'PROPRIO',
+    'SEM_GRATIFICACAO',
+    'FORA_DO_CALCULO',
+    'SEM_GRATIFICACAO',
+  ] as const;
+
   const workers = workerNames().map((name, index) => ({
     id: `func-${String(index + 1).padStart(2, '0')}`,
     name,
     siteId: sites[index % sites.length]?.id ?? '',
+    regime: REGIMES[index % REGIMES.length] ?? 'PROPRIO',
   }));
 
   // Two periods for the whole company, not two per site: the dates are chosen
@@ -151,6 +173,8 @@ export function buildSeedData(): SeedData {
       bases.push({
         periodId: period.id,
         workerId: worker.id,
+        // Congelado com o resto: o regime que valia neste período.
+        regime: worker.regime,
         dailyWageCents: raised ? dailyWage + 1500 : dailyWage,
         // Valor único do projeto, congelado aqui como a diária. Ninguém
         // escolhe quanto é, então ninguém escolhe errado — ADR 0009.

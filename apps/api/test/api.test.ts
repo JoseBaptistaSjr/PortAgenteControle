@@ -351,6 +351,58 @@ withDatabase('the API over a seeded database', () => {
     expect(body.text).toContain('Não substitui folha de pagamento');
   });
 
+  it('marca quem está fora do cálculo, e não o omite', async () => {
+    // A regra em letras miúdas da especificação: sumir com alguém seria o
+    // sistema esquecendo uma pessoa.
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/calculo`,
+    });
+    const body = response.json() as {
+      workers: ReadonlyArray<{
+        id: string;
+        regime: string;
+        breakdown: { outOfCalculation: boolean; toReceive: { cents: number } };
+      }>;
+    };
+
+    const fora = body.workers.filter(
+      (each) => each.regime === 'FORA_DO_CALCULO',
+    );
+    expect(fora.length).toBeGreaterThan(0);
+    for (const each of fora) {
+      expect(each.breakdown.outOfCalculation).toBe(true);
+      expect(each.breakdown.toReceive.cents).toBe(0);
+    }
+
+    // E os outros continuam calculados normalmente.
+    expect(
+      body.workers.filter((each) => each.regime !== 'FORA_DO_CALCULO').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('recusa o recibo de quem está fora do cálculo', async () => {
+    const calculo = await app.inject({
+      method: 'GET',
+      url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/calculo`,
+    });
+    const fora = (
+      calculo.json() as {
+        workers: ReadonlyArray<{ id: string; regime: string }>;
+      }
+    ).workers.find((each) => each.regime === 'FORA_DO_CALCULO');
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/funcionarios/${fora?.id ?? ''}/recibo`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /fora do cálculo neste período/,
+    );
+  });
+
   it('hands over one PDF per site, with a page per person', async () => {
     const response = await app.inject({
       method: 'GET',
@@ -362,13 +414,23 @@ withDatabase('the API over a seeded database', () => {
     expect(response.headers['content-disposition']).toContain('inline');
     expect(response.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
 
-    // Uma folha por pessoa da obra, que é como o maço é assinado.
-    const workers = (
-      await app.inject({
-        method: 'GET',
-        url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/apuracao`,
-      })
-    ).json() as { workers: readonly unknown[] };
+    // Uma folha por pessoa **com recibo a assinar**: quem está fora do cálculo
+    // não tem, e por isso não entra no maço — continua aparecendo na apuração,
+    // que é onde o sistema não esquece ninguém.
+    const workers = {
+      workers: (
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/calculo`,
+          })
+        ).json() as {
+          workers: ReadonlyArray<{
+            breakdown: { outOfCalculation: boolean };
+          }>;
+        }
+      ).workers.filter((each) => !each.breakdown.outOfCalculation),
+    };
     const document = await PDFDocument.load(response.rawPayload);
     expect(document.getPageCount()).toBe(workers.workers.length);
   });

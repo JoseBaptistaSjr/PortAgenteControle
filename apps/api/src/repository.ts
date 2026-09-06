@@ -142,6 +142,7 @@ export class Repository {
           Money.cents(base.dailyWageCents),
           Money.cents(base.bonusPerDayCents),
           Money.cents(base.allowanceCents),
+          base.regime,
         ),
         advance: Money.cents(base.advanceCents),
       };

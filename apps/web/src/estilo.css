@@ -260,3 +260,12 @@ tbody th {
   color: var(--pendente);
   font-size: 0.85em;
 }
+
+/* Fora do cálculo não é um valor: é a ausência de conta. Por isso não parece
+   número, e não é clicável — não há recibo do outro lado. */
+.fora-do-calculo {
+  color: var(--pendente);
+  font-size: 0.85em;
+  font-style: italic;
+  white-space: nowrap;
+}

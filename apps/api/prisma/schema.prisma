@@ -23,6 +23,15 @@ enum PeriodStatus {
 /// Only the exception is recorded. A day of a checked site with no row at all
 /// is a present day — see ADR 0005. `WORKED` survives for the day where
 /// presence is *not* the default: a Saturday shift.
+/// How somebody is paid — an axis of its own, and not the tie they have with
+/// the company. `FORA_DO_CALCULO` is a deliberate marking, never a gap: whoever
+/// is in it shows up in the report marked, and never omitted.
+enum WageRegime {
+  PROPRIO
+  SEM_GRATIFICACAO
+  FORA_DO_CALCULO
+}
+
 enum EntryKind {
   WORKED
   HALF_DAY
@@ -114,9 +123,11 @@ model DailyEntry {
 /// already signed would stop adding up.
 model PeriodWageBase {
   periodId         String
-  period           Period @relation(fields: [periodId], references: [id])
+  period           Period     @relation(fields: [periodId], references: [id])
   workerId         String
-  worker           Worker @relation(fields: [workerId], references: [id])
+  worker           Worker     @relation(fields: [workerId], references: [id])
+  /// Frozen with the rest: the regime that was in force in this period.
+  regime           WageRegime @default(PROPRIO)
   dailyWageCents   Int
   bonusPerDayCents Int    @default(0)
   allowanceCents   Int    @default(0)

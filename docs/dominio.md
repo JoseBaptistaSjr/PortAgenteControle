@@ -334,17 +334,20 @@ por período**, como a diária — a constante é a origem no momento de congela
 o cálculo lê a cópia, para que mudar o valor amanhã não reescreva quinzena já
 assinada ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
 
-### 11.7 Não existe regime de remuneração
+### 11.7 O regime de remuneração — resolvido
 
-A seção 2 descreve `proprio`, `sem_gratificacao` e `fora_do_calculo` como eixo
-independente do vínculo. O código não tem nenhum dos três: todo mundo recebe
-diária e gratificação.
+Os três regimes existem, congelados na base do período como a diária, e como
+eixo independente do vínculo ([ADR 0010](adr/0010-regime-de-remuneracao.md)).
 
-Apareceu como divergência ao resolver a 11.2 — enquanto a gratificação era campo
-por pessoa, dar zero a alguém imitava `sem_gratificacao` por acidente, e a
-falta do conceito não incomodava. Agora incomoda: `fora_do_calculo` é marcação
-deliberada, e quem está assim precisa aparecer no relatório **marcado**, nunca
-omitido.
+`fora_do_calculo` levou junto a regra em letras miúdas: a pessoa aparece na
+apuração **marcada**, a tela mostra "fora do cálculo" em vez de `R$ 0,00`, e não
+há recibo — o maço da obra pula quem não tem o que assinar.
+
+### 11.8 Não existe vínculo
+
+`com_carteira`, `sem_carteira` e `terceirizado`, da seção 2. Não muda cálculo
+nenhum — entra na elegibilidade à cesta básica, que está fora do escopo atual —
+mas é o outro eixo da mesma seção, e agora o único dela que falta.
 
 ### 11.3 O adiantamento é um valor, não parcelas
 
@@ -389,10 +392,11 @@ Este arquivo diz o que o negócio faz, e a seção 11 diz onde o código ainda n
 faz. **Onde o projeto está não se lê aqui** — mora nos checkboxes do
 [roadmap](roadmap.md), que é a casa única desse fato.
 
-Cinco divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005), o
-período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008) e a
-gratificação (ADR 0009). Sobraram a **11.3**, o adiantamento em parcelas, e a
-**11.7**, o regime de remuneração, que só apareceu ao resolver a 11.2.
+Seis divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005), o
+período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008), a
+gratificação (ADR 0009) e o regime (ADR 0010). Sobrou a **11.3**, o adiantamento
+em parcelas — a única que ainda muda uma conta —, e a **11.8**, o vínculo, que
+não muda nenhuma.
 
 Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
 são divergências e sim trabalho que elas destravaram: **criar um fechamento**

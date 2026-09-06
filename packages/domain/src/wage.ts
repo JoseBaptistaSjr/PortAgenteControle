@@ -24,6 +24,16 @@ export interface WageBreakdown {
   /** Everything the daily wage is paid for: worked plus sick notes. */
   readonly paidHalfDays: HalfDays;
 
+  /**
+   * True when this person is outside the calculation.
+   *
+   * Every figure below is zero, and none of them means "earned nothing" — they
+   * mean **nobody worked this out**. The distinction has to survive all the
+   * way to the screen, because the person still appears there: dropping them
+   * would be the system forgetting somebody.
+   */
+  readonly outOfCalculation: boolean;
+
   readonly wages: Cents;
   readonly bonus: Cents;
   /**
@@ -87,18 +97,43 @@ export function calculate(
     WorkedDays.halfDays(tally.sickNoteDays * 2),
   );
 
+  // Fora do cálculo não é "ganhou zero": é ninguém ter feito a conta. A
+  // presença continua apurada, e a pessoa continua aparecendo — marcada.
+  if (base.regime === 'FORA_DO_CALCULO') {
+    return {
+      outOfCalculation: true,
+      workedHalfDays: tally.workedHalfDays,
+      sickNoteDays: tally.sickNoteDays,
+      paidHalfDays,
+      wages: ZERO,
+      bonus: ZERO,
+      bonusForfeited: false,
+      allowance: ZERO,
+      gross: ZERO,
+      advance: ZERO,
+      toReceive: ZERO,
+    };
+  }
+
   const wages = Money.scale(base.dailyWage, paidHalfDays, 2);
 
   // Quem decide o que zera é a apuração, que sabe o que é dia útil e o que
   // foi abonado. Aqui só se lê a contagem.
-  const bonusForfeited = tally.forfeitingDays > 0;
-  const bonus = bonusForfeited
-    ? ZERO
-    : Money.scale(base.bonusPerDay, tally.fullWorkedDays, 1);
+  //
+  // Sem gratificação no regime é diferente de gratificação perdida: uma nunca
+  // existiu, a outra foi custada por uma falta. Por isso `bonusForfeited`
+  // continua falso aqui — não há o que ter sido perdido.
+  const bonusForfeited =
+    base.regime !== 'SEM_GRATIFICACAO' && tally.forfeitingDays > 0;
+  const bonus =
+    base.regime === 'SEM_GRATIFICACAO' || bonusForfeited
+      ? ZERO
+      : Money.scale(base.bonusPerDay, tally.fullWorkedDays, 1);
 
   const gross = Money.sum([wages, bonus, base.allowance]);
 
   return {
+    outOfCalculation: false,
     workedHalfDays: tally.workedHalfDays,
     sickNoteDays: tally.sickNoteDays,
     paidHalfDays,

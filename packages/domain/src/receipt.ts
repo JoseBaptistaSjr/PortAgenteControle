@@ -69,6 +69,14 @@ export function receipt(input: ReceiptInput): Receipt {
   if (sitePeriod.siteId !== site.id) {
     throw new DomainError(`O período apurado não é da obra ${site.name}.`);
   }
+  // Quem não é calculável não vira recibo. Um papel com R$ 0,00 para assinar
+  // afirmaria que a pessoa não tem nada a receber, e o que o sistema sabe é
+  // outra coisa: que ninguém fez a conta dela.
+  if (breakdown.outOfCalculation) {
+    throw new DomainError(
+      `${worker.name} está fora do cálculo neste período: a presença foi apurada, mas a remuneração não é calculada aqui, então não há recibo a emitir.`,
+    );
+  }
   if (Money.isNegative(breakdown.toReceive)) {
     throw new DomainError(
       `Não há recibo a assinar: o adiantamento de ${Money.format(breakdown.advance)} passa do total apurado no período, que ficou em ${Money.format(breakdown.gross)}.`,

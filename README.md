@@ -63,6 +63,12 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
   esperado, então quem trabalhou metade dele trabalhou a mais — e a regra que
   pune a metade não pode alcançá-lo
   ([ADR 0008](docs/adr/0008-meio-dia-como-status.md)).
+- **Quem está fora do cálculo aparece marcado, e nunca some.** Há um regime em
+  que a presença é apurada e a remuneração não é calculada — e a diferença entre
+  isso e "ganhou R$ 0,00" é o sistema não afirmar uma coisa que não sabe. A tela
+  escreve *fora do cálculo* em vez de um zero, e não emite recibo: um papel com
+  R$ 0,00 para assinar diria a mesma mentira, em documento
+  ([ADR 0010](docs/adr/0010-regime-de-remuneracao.md)).
 - **A gratificação é valor único do projeto, e ainda assim congelada.** Ninguém
   escolhe quanto ela vale — é constante, e constante não se preenche errado. Mas
   o cálculo lê uma **cópia** congelada no período, não a constante: mudá-la
@@ -171,9 +177,9 @@ banco. A regra e o porquê estão em
 
 ## Escopo
 
-**Dentro:** cadastro de obras e funcionários, apuração diária, conferência da
-obra, abono de falta, fechamento de período, cálculo de remuneração bruta e
-recibo em PDF.
+**Dentro:** cadastro de obras e funcionários, regime de remuneração, apuração
+diária, conferência da obra, abono de falta, fechamento de período, cálculo de
+remuneração bruta e recibo em PDF.
 
 **Fora, por decisão:** encargos, tributos, folha de pagamento oficial, rescisão
 e salário-família. O número que sai daqui é **insumo bruto para conferência

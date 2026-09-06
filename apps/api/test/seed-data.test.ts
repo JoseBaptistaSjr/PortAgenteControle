@@ -255,6 +255,35 @@ describe('the demonstration shows the bonus rule in all three states', () => {
   });
 });
 
+describe('os três regimes de remuneração', () => {
+  it('aparecem todos, e em todas as obras', () => {
+    // Um regime que não aparece é uma regra que a vitrine não mostra. E como
+    // as obras são três, um padrão de comprimento múltiplo de três daria a
+    // cada obra sempre as mesmas posições — a primeira delas já ficou inteira
+    // em PROPRIO por causa disso, antes de alguém medir.
+    for (const site of data.sites) {
+      const regimes = new Set(
+        data.workers
+          .filter((worker) => worker.siteId === site.id)
+          .map((worker) => worker.regime),
+      );
+
+      expect([...regimes].sort()).toEqual([
+        'FORA_DO_CALCULO',
+        'PROPRIO',
+        'SEM_GRATIFICACAO',
+      ]);
+    }
+  });
+
+  it('vão congelados para a base de cada período', () => {
+    for (const base of data.bases) {
+      const worker = data.workers.find((each) => each.id === base.workerId);
+      expect(base.regime).toBe(worker?.regime);
+    }
+  });
+});
+
 describe('the names are invented, and look it', () => {
   it('calls people what a placeholder is called', () => {
     for (const worker of data.workers) {

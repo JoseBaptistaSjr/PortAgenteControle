@@ -21,6 +21,44 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O regime de remuneração passou a existir
+
+**Data:** 2026-09-06
+
+A especificação descreve o regime desde sempre e o código não tinha nada disso:
+todo mundo recebia diária e gratificação. Agora são três, congelados na base do
+período como a diária — e **eixo independente do vínculo**, que é a distinção
+que a especificação faz questão de nomear: um terceirizado pode estar fora do
+cálculo, e um registrado também.
+
+| Regime | Efeito |
+|---|---|
+| `PROPRIO` | diária + gratificação |
+| `SEM_GRATIFICACAO` | diária, e nunca a gratificação — nem no período limpo |
+| `FORA_DO_CALCULO` | presença apurada, remuneração **não calculada** |
+
+**`SEM_GRATIFICACAO` devolveu ao sistema um caso que a entrada anterior tinha
+tirado dele.** Quando a gratificação virou valor único, "esta pessoa nunca teve
+gratificação" sumiu da demonstração. Voltou, e com a distinção intacta:
+`bonusForfeited` continua falso aqui, porque não há o que ter sido perdido.
+
+**`FORA_DO_CALCULO` obriga a regra em letras miúdas** da especificação — *quem
+está assim aparece marcado, nunca omitido*. Todos os valores saem zero, e
+nenhum deles significa "ganhou nada": significam **ninguém fez esta conta**. A
+distinção sobrevive até a tela, que mostra "fora do cálculo" e não `R$ 0,00`,
+porque zero afirmaria que a pessoa não tem nada a receber — uma afirmação mais
+forte do que a verdade.
+
+**Não há recibo para quem não é calculado**, pelo mesmo motivo: um papel com R$
+0,00 para assinar diria a mesma coisa, em documento. O maço da obra pula essas
+pessoas em vez de falhar inteiro — o maço é uma pilha de recibos, e a apuração é
+o relatório onde ninguém some.
+
+Razão e alternativas descartadas no
+[ADR 0010](docs/adr/0010-regime-de-remuneracao.md).
+
+---
+
 ## A gratificação virou valor único do projeto
 
 **Data:** 2026-09-06

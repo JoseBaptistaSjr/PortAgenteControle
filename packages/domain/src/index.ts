@@ -30,7 +30,7 @@ export * as Entries from './entry.js';
 export type { DayStatus, DayTally, PeriodTally } from './attendance.js';
 export * as Attendance from './attendance.js';
 
-export type { WageBase } from './wage-base.js';
+export type { WageBase, WageRegime } from './wage-base.js';
 export { wageBase, BONUS_PER_DAY } from './wage-base.js';
 
 export type { WageBreakdown } from './wage.js';

@@ -358,6 +358,85 @@ describe('a gratificação, que é valor único do projeto', () => {
   });
 });
 
+describe('o regime de remuneração', () => {
+  const base = (regime: Parameters<typeof wageBase>[3]) =>
+    wageBase(Money.brl(137, 55), BONUS_PER_DAY, Money.brl(50), regime);
+
+  it('paga diária e gratificação no regime próprio', () => {
+    const result = Wages.calculate(fortnight(), base('PROPRIO'), tallyOf([]));
+
+    expect(Money.format(result.wages)).toBe('R$ 1.375,50');
+    expect(Money.format(result.bonus)).toBe('R$ 300,00');
+    expect(result.outOfCalculation).toBe(false);
+  });
+
+  it('nunca soma a gratificação em sem_gratificacao, nem com o período limpo', () => {
+    // "Mesmo com o período limpo" é a parte que importa: não é uma
+    // gratificação perdida, é uma que não existe para esta pessoa.
+    const result = Wages.calculate(
+      fortnight(),
+      base('SEM_GRATIFICACAO'),
+      tallyOf([]),
+    );
+
+    expect(Money.format(result.wages)).toBe('R$ 1.375,50');
+    expect(Money.isZero(result.bonus)).toBe(true);
+    expect(Money.format(result.allowance)).toBe('R$ 50,00');
+  });
+
+  it('distingue "nunca teve gratificação" de "perdeu a gratificação"', () => {
+    // As duas mostram R$ 0,00, e a razão é oposta. É para isto que
+    // bonusForfeited existe, e o regime devolveu a distinção ao sistema.
+    const semGratificacao = Wages.calculate(
+      fortnight(),
+      base('SEM_GRATIFICACAO'),
+      tallyOf([Entries.absence(WORKER, day('2026-08-03'))]),
+    );
+    const perdeu = Wages.calculate(
+      fortnight(),
+      base('PROPRIO'),
+      tallyOf([Entries.absence(WORKER, day('2026-08-03'))]),
+    );
+
+    expect(Money.isZero(semGratificacao.bonus)).toBe(true);
+    expect(semGratificacao.bonusForfeited).toBe(false);
+
+    expect(Money.isZero(perdeu.bonus)).toBe(true);
+    expect(perdeu.bonusForfeited).toBe(true);
+  });
+
+  it('não calcula nada em fora_do_calculo, e diz que não calculou', () => {
+    const result = Wages.calculate(
+      fortnight(),
+      base('FORA_DO_CALCULO'),
+      tallyOf([]),
+    );
+
+    expect(result.outOfCalculation).toBe(true);
+    expect(Money.isZero(result.wages)).toBe(true);
+    expect(Money.isZero(result.bonus)).toBe(true);
+    expect(Money.isZero(result.allowance)).toBe(true);
+    expect(Money.isZero(result.toReceive)).toBe(true);
+    // E não é "perdeu": ninguém fez a conta.
+    expect(result.bonusForfeited).toBe(false);
+  });
+
+  it('mantém a presença apurada de quem está fora do cálculo', () => {
+    // A presença é registrada; o que não acontece é a remuneração. Zerar a
+    // apuração junto seria esquecer a pessoa, que é o que a especificação
+    // proíbe em letras miúdas.
+    const result = Wages.calculate(
+      fortnight(),
+      base('FORA_DO_CALCULO'),
+      tallyOf([Entries.sickNote(WORKER, day('2026-08-03'))]),
+    );
+
+    expect(result.workedHalfDays).toBe(18);
+    expect(result.sickNoteDays).toBe(1);
+    expect(result.paidHalfDays).toBe(20);
+  });
+});
+
 describe('the abono, and exactly how far it goes', () => {
   const base = wageBase(Money.brl(137, 55), Money.brl(10));
   const missedDay = '2026-08-03';
