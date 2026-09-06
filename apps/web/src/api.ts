@@ -62,8 +62,9 @@ export const api = {
       body: JSON.stringify({
         workerId,
         day,
-        kind: choice === 'SICK_NOTE' ? 'SICK_NOTE' : 'WORKED',
-        amount: choice === 'SICK_NOTE' ? undefined : choice,
+        kind:
+          choice === 'SICK_NOTE' || choice === 'ABSENCE' ? choice : 'WORKED',
+        amount: choice === 'HALF' ? 'HALF' : undefined,
       }),
     });
   },
@@ -74,6 +75,13 @@ export const api = {
 
   receiptPdfUrl: (periodId: string, workerId: string) =>
     `/api/periodos/${periodId}/funcionarios/${workerId}/recibo.pdf`,
+
+  /** Conferir a obra: o ato que faz o dia vazio passar a significar presença. */
+  confer: (periodId: string) =>
+    request<{ id: string; conferred: boolean }>(
+      `/periodos/${periodId}/conferencia`,
+      { method: 'POST' },
+    ),
 
   close: (periodId: string) =>
     request<{ id: string; status: string }>(

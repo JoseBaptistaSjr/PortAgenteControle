@@ -12,6 +12,8 @@ export interface DayTally {
   readonly formatted: string;
   readonly status: DayStatus;
   readonly halfDays: number;
+  /** Saturday or Sunday. Decided by the domain, never by the screen. */
+  readonly weekend: boolean;
 }
 
 export interface Tally {
@@ -29,6 +31,9 @@ export interface PeriodSummary {
   readonly end: string;
   readonly formatted: string;
   readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
+  /** Whether the site was checked in this period. It is what decides what an
+   * empty day means, so the screen needs it before drawing a single cell. */
+  readonly conferred: boolean;
 }
 
 export interface SiteSummary {
@@ -50,6 +55,7 @@ export interface PeriodTallyView {
     readonly start: string;
     readonly end: string;
     readonly status: PeriodSummary['status'];
+    readonly conferred: boolean;
   };
   readonly today: string;
   readonly workers: readonly WorkerTally[];

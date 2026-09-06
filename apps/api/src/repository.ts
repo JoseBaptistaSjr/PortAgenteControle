@@ -89,18 +89,14 @@ export class Repository {
       }
       return {
         worker: buildWorker(workerId(row.id), row.name, siteId(row.siteId)),
-        entries: row.entries.map((entry) =>
-          entry.kind === 'SICK_NOTE'
-            ? Entries.sickNote(
-                workerId(entry.workerId),
-                toWorkDate(entry.onDay),
-              )
-            : Entries.worked(
-                workerId(entry.workerId),
-                toWorkDate(entry.onDay),
-                entry.amount ?? 'FULL',
-              ),
-        ),
+        entries: row.entries.map((entry) => {
+          const worker = workerId(entry.workerId);
+          const onDay = toWorkDate(entry.onDay);
+          if (entry.kind === 'SICK_NOTE')
+            return Entries.sickNote(worker, onDay);
+          if (entry.kind === 'ABSENCE') return Entries.absence(worker, onDay);
+          return Entries.worked(worker, onDay, entry.amount ?? 'FULL');
+        }),
         base: wageBase(
           Money.cents(base.dailyWageCents),
           Money.cents(base.bonusPerDayCents),
@@ -115,7 +111,7 @@ export class Repository {
     readonly periodId: string;
     readonly workerId: string;
     readonly day: WorkDate;
-    readonly kind: 'WORKED' | 'SICK_NOTE';
+    readonly kind: 'WORKED' | 'SICK_NOTE' | 'ABSENCE';
     readonly amount: 'FULL' | 'HALF' | undefined;
   }): Promise<void> {
     await this.prisma.dailyEntry.upsert({
@@ -145,6 +141,21 @@ export class Repository {
     });
   }
 
+  /**
+   * Checking the site for this period.
+   *
+   * It is the act the whole tally turns on: from here a workday with nothing
+   * recorded stops meaning "nobody looked" and starts meaning "the ordinary
+   * happened". Recorded once — checking again would move the instant and say
+   * something happened that did not.
+   */
+  async conferPeriod(id: string, at: Date): Promise<void> {
+    await this.prisma.period.updateMany({
+      where: { id, conferredOn: null },
+      data: { conferredOn: at },
+    });
+  }
+
   async closePeriod(id: string): Promise<void> {
     await this.prisma.period.update({
       where: { id },
@@ -158,6 +169,7 @@ export class Repository {
     startsOn: Date;
     endsOn: Date;
     status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
+    conferredOn: Date | null;
     site: { name: string };
   }): PeriodRecord {
     return {
@@ -168,6 +180,7 @@ export class Repository {
         toWorkDate(row.startsOn),
         toWorkDate(row.endsOn),
         row.status,
+        row.conferredOn !== null,
       ),
     };
   }

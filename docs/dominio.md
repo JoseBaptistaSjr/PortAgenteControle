@@ -306,6 +306,14 @@ divergências serem **decididas**, não descobertas depois num recibo.
 > **Já resolvido:** a gratificação era paga por dia e agora zera o período
 > inteiro com uma falta, e o fim de semana deixou de ser contado como falta —
 > [ADR 0004](adr/0004-a-falta-zera-a-gratificacao.md).
+>
+> **Também resolvido, e esta seção não a listava:** o código lia dia útil sem
+> lançamento como **falta**, e a seção 3 acima diz presença. Era a maior
+> divergência de todas, e a única que a primeira redação desta seção deixou
+> passar — porque foi escrita olhando as regras uma a uma, e esta não é uma
+> regra, é o padrão sobre o qual todas as outras incidem.
+> [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md) inverteu o padrão, tornou a
+> falta um lançamento e trouxe a conferência como ato próprio.
 
 ### 11.1 Não existe abono — e agora ele faz falta
 
@@ -365,3 +373,8 @@ base congelada, fórmula, recibo, API, tela e vitrine.
 O que falta é sobretudo decisão — as divergências da seção 11. A 11.1, o abono,
 é a única que tem código pendente por consequência direta de uma decisão já
 tomada.
+
+A 11.5 — o período pertencer a uma obra — ganhou peso com o
+[ADR 0005](adr/0005-o-dia-vazio-e-presenca.md): a conferência passou a existir
+como ato, mas mora no período, que é da obra. Quando o fechamento virar da
+empresa, ela precisa de casa própria.

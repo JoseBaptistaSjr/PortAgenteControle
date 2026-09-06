@@ -14,7 +14,7 @@ const LABELS: Record<
   WORKED: { long: 'Trabalhou', short: '●' },
   SICK_NOTE: { long: 'Atestado', short: 'A' },
   ABSENT: { long: 'Falta', short: '—' },
-  PENDING: { long: 'Ninguém lançou ainda', short: '' },
+  PENDING: { long: 'Ninguém conferiu ainda', short: '' },
   WEEKEND: { long: 'Fim de semana', short: '·' },
 };
 
@@ -28,6 +28,21 @@ export function statusMark(day: DayTally): string {
   return LABELS[day.status].short;
 }
 
+/**
+ * What a day says when it is the default rather than something recorded.
+ *
+ * A present day and a day somebody typed in look the same on purpose — the
+ * grid is about what happened, not about who wrote it down — but the tooltip
+ * says which, because "nobody wrote anything" is the ordinary case and the
+ * reader should know that is what they are looking at.
+ */
+export function statusDetail(day: DayTally, conferred: boolean): string {
+  if (day.status === 'WORKED' && day.halfDays === 2 && conferred) {
+    return `${day.formatted} — Presente (nada foi lançado, e a obra está conferida)`;
+  }
+  return statusTitle(day);
+}
+
 export function statusTitle(day: DayTally): string {
   const amount =
     day.status === 'WORKED' && day.halfDays === 1 ? ' (meia diária)' : '';
@@ -38,14 +53,24 @@ export function statusTitle(day: DayTally): string {
  * The next thing a click means.
  *
  * Recording is the most repeated action on this screen, so a day cycles rather
- * than opening a menu: whole day, half day, sick note, nothing.
+ * than opening a menu. The cycle starts from **presence**, because presence is
+ * what a checked day already is: falta, atestado, meia diária, and back to
+ * nothing recorded. Only the exception is ever written down, so going round
+ * the last step deletes the entry instead of writing another one.
+ *
+ * A weekend is its own small cycle. Nothing is expected there, so the only
+ * lançamento that means anything is saying a shift happened — and a click
+ * must never be able to put a falta on a Saturday, which would cost the
+ * bonus of the whole fortnight for a day nobody was due to work.
  */
-export type EntryChoice = 'FULL' | 'HALF' | 'SICK_NOTE' | 'NONE';
+export type EntryChoice = 'FULL' | 'HALF' | 'SICK_NOTE' | 'ABSENCE' | 'NONE';
 
 export function nextChoice(day: DayTally): EntryChoice {
-  if (day.status === 'WORKED') return day.halfDays === 2 ? 'HALF' : 'SICK_NOTE';
-  if (day.status === 'SICK_NOTE') return 'NONE';
-  return 'FULL';
+  if (day.weekend) return day.status === 'WORKED' ? 'NONE' : 'FULL';
+  if (day.status === 'ABSENT') return 'SICK_NOTE';
+  if (day.status === 'SICK_NOTE') return 'HALF';
+  if (day.status === 'WORKED' && day.halfDays === 1) return 'NONE';
+  return 'ABSENCE';
 }
 
 /** Two decisions the screen must not get wrong, so they live here and are

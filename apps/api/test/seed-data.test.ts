@@ -28,18 +28,22 @@ const tallyFor = (workerName: string) => {
     .filter(
       (entry) => entry.periodId === period.id && entry.workerId === worker.id,
     )
-    .map((entry) =>
-      entry.kind === 'SICK_NOTE'
-        ? Entries.sickNote(workerId(entry.workerId), entry.day)
-        : Entries.worked(
-            workerId(entry.workerId),
-            entry.day,
-            entry.amount ?? 'FULL',
-          ),
-    );
+    .map((entry) => {
+      const worker = workerId(entry.workerId);
+      if (entry.kind === 'SICK_NOTE')
+        return Entries.sickNote(worker, entry.day);
+      if (entry.kind === 'ABSENCE') return Entries.absence(worker, entry.day);
+      return Entries.worked(worker, entry.day, entry.amount ?? 'FULL');
+    });
 
   return Attendance.tallyPeriod(
-    Periods.period(siteId(period.siteId), period.start, period.end, 'CLOSED'),
+    Periods.period(
+      siteId(period.siteId),
+      period.start,
+      period.end,
+      'CLOSED',
+      period.conferred,
+    ),
     workerId(worker.id),
     entries,
     fixedClock(CLOSED_PERIOD.end),
@@ -54,13 +58,12 @@ describe('the same command builds the same database', () => {
   });
 
   it('says exactly what someone worked, and keeps saying it tomorrow', () => {
+    // One half day written down; the other nine are present because nobody
+    // had anything to write about them.
     const tally = tallyFor('Charlie Fulano');
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('9,5');
-    expect(tally.sickNoteDays).toBe(1);
-    // Two absences, and two Sundays that are not absences. Before the weekend
-    // was modelled, the Sundays were counted here too and this said four.
-    expect(tally.absentDays).toBe(2);
-    expect(tally.weekendDays).toBe(2);
+    expect(tally.absentDays).toBe(0);
+    expect(tally.weekendDays).toBe(5);
   });
 });
 
@@ -120,9 +123,22 @@ describe('what the demo has to show', () => {
     }
   });
 
-  it('leaves days with nothing recorded, which is not a gap but an absence', () => {
+  it('writes down only the exception, and leaves the ordinary silent', () => {
+    // One absence recorded, nine days present with no row at all. A seed that
+    // wrote a row per person per day would be saying the ordinary out loud.
     const tally = tallyFor('Alfa Fulano');
-    expect(tally.absentDays).toBeGreaterThan(0);
+    expect(tally.absentDays).toBe(1);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('9');
+  });
+
+  it('records far fewer entries than there are days', () => {
+    // The measure of the inversion: presence is derived, so the table holds
+    // the exceptions and nothing else.
+    const workdays = data.periods
+      .flatMap((period) => WorkDates.range(period.start, period.end))
+      .filter((day) => !WorkDates.isWeekend(day)).length;
+
+    expect(data.entries.length).toBeLessThan(workdays);
   });
 });
 

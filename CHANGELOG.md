@@ -21,6 +21,45 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O dia vazio passou a ser presença
+
+**Data:** 2026-09-06
+
+Dia útil sem lançamento era falta. Passou a ser **presença** — e o que muda o
+significado é um ato novo: a **conferência da obra**. Antes dela, todo dia
+vazio é "ninguém olhou"; depois, dia útil vazio é "olhei, e o ordinário
+aconteceu". Só a exceção é gravada.
+
+**O que isso consertou.** A entrada anterior deste arquivo diz que uma falta
+zera a gratificação da quinzena, e a regra está certa. O fato sobre o qual ela
+incidia estava errado: como a falta era inferida do silêncio, e o seed apura até
+25/08 enquanto o "hoje" da demonstração é 26/08, aquele único dia produzia uma
+falta para **20 de 20 pessoas**. Nenhum recibo do sistema mostrava gratificação
+— nem um. Agora 4 das 11 pessoas com gratificação na base a mantêm.
+
+**O que passou a existir:**
+
+- **A falta é lançada, nunca inferida.** Uma falta custa a gratificação de
+  quinze dias, e um custo desse tamanho não pode nascer de ninguém ter chegado
+  a digitar.
+- **A conferência como ato próprio**, com rota própria. O cálculo recusa
+  período não conferido, porque a base congela nesse instante; e fechar exige
+  conferir antes, porque fechar sem conferir apura uma grade que ninguém leu.
+- **O clique da tela inverteu junto.** Partia de "nada" e marcava presença;
+  agora parte de presença e marca exceção — falta, atestado, meia diária, e de
+  volta. O último passo apaga o lançamento. No fim de semana o ciclo é outro, e
+  um clique não consegue pôr falta num sábado.
+
+**A medida da inversão:** o seed caiu de centenas de lançamentos para **44**. A
+tabela guarda exceção, e mais nada.
+
+Razão, alternativas descartadas e o que ficou aberto — o abono, e o período que
+ainda é da obra — no
+[ADR 0005](docs/adr/0005-o-dia-vazio-e-presenca.md). Como o defeito apareceu
+está em [`docs/retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## A falta zera a gratificação do período
 
 **Data:** 2026-09-06

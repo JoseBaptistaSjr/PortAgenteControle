@@ -20,9 +20,13 @@ enum PeriodStatus {
   CLOSED
 }
 
+/// Only the exception is recorded. A day of a checked site with no row at all
+/// is a present day — see ADR 0005. `WORKED` survives for the day that was
+/// worked in part, or worked on a weekend.
 enum EntryKind {
   WORKED
   SICK_NOTE
+  ABSENCE
 }
 
 enum DayAmount {
@@ -55,6 +59,14 @@ model Period {
   startsOn DateTime     @db.Date
   endsOn   DateTime     @db.Date
   status   PeriodStatus
+
+  /// When somebody went over this period and declared it checked.
+  ///
+  /// Null means nobody has, and a day with no entry then means "nobody
+  /// looked" instead of "the ordinary happened". It carries the instant and
+  /// not a flag because the question "since when does this grid pay?" has an
+  /// answer worth keeping.
+  conferredOn DateTime?
 
   entries DailyEntry[]
   bases   PeriodWageBase[]

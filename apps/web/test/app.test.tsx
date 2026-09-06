@@ -12,20 +12,40 @@ import { App } from '../src/App.js';
  */
 
 const DAYS = [
-  { day: '2026-08-16', formatted: '16/08/2026', status: 'ABSENT', halfDays: 0 },
-  { day: '2026-08-17', formatted: '17/08/2026', status: 'WORKED', halfDays: 2 },
-  { day: '2026-08-18', formatted: '18/08/2026', status: 'WORKED', halfDays: 1 },
+  {
+    day: '2026-08-16',
+    formatted: '16/08/2026',
+    status: 'ABSENT',
+    halfDays: 0,
+    weekend: false,
+  },
+  {
+    day: '2026-08-17',
+    formatted: '17/08/2026',
+    status: 'WORKED',
+    halfDays: 2,
+    weekend: false,
+  },
+  {
+    day: '2026-08-18',
+    formatted: '18/08/2026',
+    status: 'WORKED',
+    halfDays: 1,
+    weekend: false,
+  },
   {
     day: '2026-08-19',
     formatted: '19/08/2026',
     status: 'SICK_NOTE',
     halfDays: 0,
+    weekend: false,
   },
   {
     day: '2026-08-27',
     formatted: '27/08/2026',
     status: 'PENDING',
     halfDays: 0,
+    weekend: false,
   },
 ];
 
@@ -40,6 +60,7 @@ const SITES = [
         end: '2026-08-31',
         formatted: '16/08/2026 a 31/08/2026',
         status: 'OPEN',
+        conferred: true,
       },
     ],
   },
@@ -52,6 +73,7 @@ const TALLY = {
     start: '2026-08-16',
     end: '2026-08-31',
     status: 'OPEN',
+    conferred: true,
   },
   today: '2026-08-26',
   workers: [
@@ -64,6 +86,7 @@ const TALLY = {
         sickNoteDays: 1,
         absentDays: 1,
         pendingDays: 1,
+        weekendDays: 0,
       },
     },
   ],
@@ -172,14 +195,16 @@ describe('recording and checking, on the same screen', () => {
     // not offer to turn it into anything.
     await openBoard();
     const tomorrow = screen.getByLabelText(
-      'Alfa Fulano, 27/08/2026 — Ninguém lançou ainda',
+      'Alfa Fulano, 27/08/2026 — Ninguém conferiu ainda',
     );
     expect(tomorrow.hasAttribute('disabled')).toBe(true);
   });
 
-  it('records a day with one click, and says what it recorded', async () => {
+  it('records the exception with one click, starting from presence', async () => {
+    // The present day is the default, so the first click on it is the one
+    // that says something departed from the ordinary.
     await openBoard();
-    screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta').click();
+    screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou').click();
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
@@ -187,38 +212,85 @@ describe('recording and checking, on the same screen', () => {
     expect(posted[0]?.method).toBe('POST');
     expect(posted[0]?.body).toEqual({
       workerId: 'func-01',
-      day: '2026-08-16',
-      kind: 'WORKED',
-      amount: 'FULL',
+      day: '2026-08-17',
+      kind: 'ABSENCE',
+      amount: undefined,
     });
   });
 
-  it('turns a whole day into half a day on the next click', async () => {
+  it('turns a falta into a sick note on the next click', async () => {
     await openBoard();
-    screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou').click();
+    screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta').click();
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
-    expect(posted[0]?.body).toMatchObject({ amount: 'HALF' });
+    expect(posted[0]?.body).toMatchObject({ kind: 'SICK_NOTE' });
   });
 
-  it('undoes a sick note instead of leaving it stuck', async () => {
+  it('undoes half a day instead of leaving it stuck', async () => {
+    // The last step of the cycle deletes the entry, and the day goes back to
+    // being present by default — which is a state of its own, not a blank.
     await openBoard();
-    screen.getByLabelText('Alfa Fulano, 19/08/2026 — Atestado').click();
+    screen
+      .getByLabelText('Alfa Fulano, 18/08/2026 — Trabalhou (meia diária)')
+      .click();
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
     expect(posted[0]?.method).toBe('DELETE');
-    expect(posted[0]?.url).toContain('/lancamentos/func-01/2026-08-19');
+    expect(posted[0]?.url).toContain('/lancamentos/func-01/2026-08-18');
+  });
+});
+
+describe('the checking, which is what the empty day waits for', () => {
+  const openUnchecked = async (): Promise<void> => {
+    stubFetch({ period: { ...TALLY.period, conferred: false } });
+    render(<App />);
+    (await screen.findByText('16/08/2026 a 31/08/2026')).click();
+    await screen.findByText(/hoje é 2026-08-26/);
+  };
+
+  it('says plainly that no empty day means anything yet', async () => {
+    await openUnchecked();
+    expect(screen.getByText(/Ninguém conferiu esta obra ainda/)).toBeDefined();
+  });
+
+  it('offers checking, and not closing, while the site is unchecked', async () => {
+    // Closing before checking would settle a grid nobody read — and under the
+    // present-by-default rule that grid pays.
+    await openUnchecked();
+    expect(screen.getByText('Conferir obra')).toBeDefined();
+    expect(screen.queryByText('Fechar período')).toBeNull();
+  });
+
+  it('checks the site with one click', async () => {
+    await openUnchecked();
+    screen.getByText('Conferir obra').click();
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.method).toBe('POST');
+    expect(posted[0]?.url).toContain('/conferencia');
+  });
+
+  it('offers closing once the site has been checked', async () => {
+    stubFetch();
+    render(<App />);
+    (await screen.findByText('16/08/2026 a 31/08/2026')).click();
+    await screen.findByText(/hoje é 2026-08-26/);
+
+    expect(screen.getByText('Fechar período')).toBeDefined();
+    expect(screen.queryByText('Conferir obra')).toBeNull();
   });
 });
 
 describe('a closed period', () => {
   it('records nothing and offers the receipt instead', async () => {
     stubFetch({
-      period: { ...TALLY.period, status: 'CLOSED' },
+      period: { ...TALLY.period, status: 'CLOSED', conferred: true },
     });
     render(<App />);
     (await screen.findByText('16/08/2026 a 31/08/2026')).click();

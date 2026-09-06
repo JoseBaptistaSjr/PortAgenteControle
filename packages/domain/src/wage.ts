@@ -51,8 +51,8 @@ export interface WageBreakdown {
  *
  * **One absence wipes the bonus for the whole period** — not for the day it
  * fell on. The bonus rewards showing up for the entire fortnight, so it is
- * all or nothing; see ADR 0004. A `PENDING` day is not an absence and costs
- * nothing: nobody has looked at it yet.
+ * all or nothing; see ADR 0004. Only a *recorded* absence does it: a pending
+ * day, a weekend and a plain checked day all cost nothing.
  */
 export function calculate(
   period: Period,
@@ -60,9 +60,11 @@ export function calculate(
   tally: PeriodTally,
   advance: Cents = ZERO,
 ): WageBreakdown {
-  if (period.status === 'NOT_OPENED') {
+  // Checking is what freezes the base and what gives the empty days their
+  // meaning. Calculating before it would price a grid nobody has read.
+  if (!period.conferred) {
     throw new DomainError(
-      'O período ainda não foi aberto: não existe base de remuneração congelada para calcular.',
+      'A obra ainda não foi conferida neste período: sem a conferência a base de remuneração não está congelada, e os dias vazios ainda não significam nada.',
     );
   }
   if (Money.isNegative(advance)) {

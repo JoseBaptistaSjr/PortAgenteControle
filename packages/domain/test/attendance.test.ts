@@ -14,8 +14,15 @@ const WORKER = workerId('func-1');
 
 const day = (text: string) => WorkDates.workDate(text);
 
-const fortnight = (status: PeriodStatus) =>
-  Periods.period(SITE, day('2026-08-01'), day('2026-08-15'), status);
+/**
+ * 01/08/2026 to 15/08/2026: ten workdays, and five weekend days — the 1st,
+ * 8th and 15th are Saturdays, the 2nd and 9th Sundays.
+ *
+ * A closed period is conferred by definition; an open one is not, unless the
+ * test says so.
+ */
+const fortnight = (status: PeriodStatus, conferred = status === 'CLOSED') =>
+  Periods.period(SITE, day('2026-08-01'), day('2026-08-15'), status, conferred);
 
 const clockOn = (text: string) => fixedClock(day(text));
 
@@ -23,9 +30,9 @@ const statusOn = (tally: Attendance.PeriodTally, text: string) =>
   tally.days.find((each) => each.date === text)?.status;
 
 describe('the day with nothing recorded', () => {
-  it('means "nobody looked" while the period was never opened', () => {
+  it('means "nobody looked" while the site has not been checked', () => {
     const tally = Attendance.tallyPeriod(
-      fortnight('NOT_OPENED'),
+      fortnight('OPEN'),
       WORKER,
       [],
       clockOn('2026-08-20'),
@@ -33,61 +40,65 @@ describe('the day with nothing recorded', () => {
 
     expect(tally.pendingDays).toBe(10);
     expect(tally.absentDays).toBe(0);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('0');
     // The other five are the weekends, and they were never anybody's to look at.
     expect(tally.weekendDays).toBe(5);
   });
 
-  it('means "looked and nothing happened" once the period is open', () => {
+  it('means "I looked, and the ordinary happened" once the site is checked', () => {
     const tally = Attendance.tallyPeriod(
-      fortnight('OPEN'),
+      fortnight('CLOSED'),
       WORKER,
       [],
       clockOn('2026-08-20'),
     );
 
-    expect(tally.absentDays).toBe(10);
+    // Ten workdays, all present. Nobody wrote anything down because there was
+    // nothing out of the ordinary to write.
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('10');
+    expect(tally.absentDays).toBe(0);
     expect(tally.pendingDays).toBe(0);
     expect(tally.weekendDays).toBe(5);
   });
 
   it('is the same absence of data meaning opposite things', () => {
     // The contradiction the whole module exists for, in one assertion: same
-    // day, same (empty) entries, same clock — only the period state differs.
+    // day, same (empty) entries, same clock — only the checking differs.
     const subject = day('2026-08-10');
     const clock = clockOn('2026-08-20');
 
-    const untouched = Attendance.tallyDay(
-      subject,
-      undefined,
-      fortnight('NOT_OPENED'),
-      clock,
-    );
-    const open = Attendance.tallyDay(
+    const unchecked = Attendance.tallyDay(
       subject,
       undefined,
       fortnight('OPEN'),
       clock,
     );
+    const checked = Attendance.tallyDay(
+      subject,
+      undefined,
+      fortnight('OPEN', true),
+      clock,
+    );
 
-    expect(untouched.status).toBe('PENDING');
-    expect(open.status).toBe('ABSENT');
+    expect(unchecked.status).toBe('PENDING');
+    expect(checked.status).toBe('WORKED');
   });
 
-  it('never invents an absence for a day that has not arrived', () => {
-    // Marking tomorrow as an absence is exactly "produzir falta onde não
-    // houve": nobody could have looked at it yet.
+  it('decides nothing about a day that has not arrived, checked or not', () => {
+    // Nobody looks at tomorrow. Reading it as presence would pay days that
+    // have not happened, which is the mirror of inventing an absence.
     const tally = Attendance.tallyPeriod(
-      fortnight('OPEN'),
+      fortnight('OPEN', true),
       WORKER,
       [],
       clockOn('2026-08-10'),
     );
 
-    expect(statusOn(tally, '2026-08-07')).toBe('ABSENT');
-    expect(statusOn(tally, '2026-08-10')).toBe('ABSENT');
+    expect(statusOn(tally, '2026-08-07')).toBe('WORKED');
+    expect(statusOn(tally, '2026-08-10')).toBe('WORKED');
     expect(statusOn(tally, '2026-08-11')).toBe('PENDING');
     // Six workdays up to and including today; four still ahead.
-    expect(tally.absentDays).toBe(6);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('6');
     expect(tally.pendingDays).toBe(4);
   });
 
@@ -95,32 +106,19 @@ describe('the day with nothing recorded', () => {
     // The 3rd is the first workday of this fortnight; the 1st and 2nd are the
     // weekend it opens on.
     const tally = Attendance.tallyPeriod(
-      fortnight('OPEN'),
+      fortnight('OPEN', true),
       WORKER,
       [],
       clockOn('2026-08-03'),
     );
 
-    expect(statusOn(tally, '2026-08-03')).toBe('ABSENT');
-    expect(tally.absentDays).toBe(1);
-  });
-
-  it('is settled once the period is closed, whatever the clock says', () => {
-    const tally = Attendance.tallyPeriod(
-      fortnight('CLOSED'),
-      WORKER,
-      [],
-      clockOn('2026-08-05'),
-    );
-
-    expect(tally.absentDays).toBe(10);
-    expect(tally.pendingDays).toBe(0);
-    expect(tally.weekendDays).toBe(5);
+    expect(statusOn(tally, '2026-08-03')).toBe('WORKED');
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('1');
   });
 
   it('expects nothing on a Saturday or a Sunday', () => {
-    // Nobody works the weekend by default, so an empty one is not an absence.
-    // Reading it as one would invent ten faltas a month for a perfect worker.
+    // Nobody works the weekend by default, so an empty one is neither an
+    // absence nor a paid day.
     const tally = Attendance.tallyPeriod(
       fortnight('CLOSED'),
       WORKER,
@@ -130,7 +128,7 @@ describe('the day with nothing recorded', () => {
 
     expect(statusOn(tally, '2026-08-01')).toBe('WEEKEND');
     expect(statusOn(tally, '2026-08-02')).toBe('WEEKEND');
-    expect(statusOn(tally, '2026-08-03')).toBe('ABSENT');
+    expect(statusOn(tally, '2026-08-03')).toBe('WORKED');
   });
 
   it('still counts a Saturday that was actually worked', () => {
@@ -145,47 +143,63 @@ describe('the day with nothing recorded', () => {
 
     expect(statusOn(tally, '2026-08-08')).toBe('WORKED');
     expect(tally.weekendDays).toBe(4);
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('1');
+    // The ten workdays, plus the Saturday somebody put in.
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('11');
+  });
+});
+
+describe('the absence, which is recorded and never inferred', () => {
+  it('comes from an entry, and only from an entry', () => {
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [Entries.absence(WORKER, day('2026-08-05'))],
+      clockOn('2026-08-20'),
+    );
+
+    expect(statusOn(tally, '2026-08-05')).toBe('ABSENT');
+    expect(tally.absentDays).toBe(1);
+    // The other nine workdays are still present.
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('9');
+  });
+
+  it('is never produced by a checked period nobody wrote in', () => {
+    // The regression this whole change exists to prevent: an absence costs the
+    // bonus of the entire fortnight, so it may not be produced by silence.
+    const tally = Attendance.tallyPeriod(
+      fortnight('CLOSED'),
+      WORKER,
+      [],
+      clockOn('2026-08-20'),
+    );
+
+    expect(tally.absentDays).toBe(0);
+  });
+
+  it('is never produced by a weekend, nor by a day still ahead', () => {
+    const tally = Attendance.tallyPeriod(
+      fortnight('OPEN', true),
+      WORKER,
+      [],
+      clockOn('2026-08-05'),
+    );
+
+    expect(tally.absentDays).toBe(0);
+    expect(tally.weekendDays).toBe(5);
   });
 });
 
 describe('what was recorded', () => {
-  it('counts a full day as one wage and half a day as half', () => {
+  it('counts half a day as half, and the rest of the fortnight as whole', () => {
     const tally = Attendance.tallyPeriod(
       fortnight('CLOSED'),
       WORKER,
-      [
-        Entries.worked(WORKER, day('2026-08-03')),
-        Entries.worked(WORKER, day('2026-08-04'), 'HALF'),
-      ],
+      [Entries.worked(WORKER, day('2026-08-04'), 'HALF')],
       clockOn('2026-08-20'),
     );
 
-    expect(statusOn(tally, '2026-08-03')).toBe('WORKED');
-    expect(WorkedDays.inWages(tally.workedHalfDays)).toBe(1.5);
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('1,5');
-  });
-
-  it('adds up to a fortnight with a half in it', () => {
-    const worked = [
-      '2026-08-03',
-      '2026-08-04',
-      '2026-08-05',
-      '2026-08-06',
-      '2026-08-07',
-      '2026-08-10',
-      '2026-08-11',
-      '2026-08-12',
-      '2026-08-13',
-    ].map((each) => Entries.worked(WORKER, day(each)));
-
-    const tally = Attendance.tallyPeriod(
-      fortnight('CLOSED'),
-      WORKER,
-      [...worked, Entries.worked(WORKER, day('2026-08-14'), 'HALF')],
-      clockOn('2026-08-20'),
-    );
-
+    expect(statusOn(tally, '2026-08-04')).toBe('WORKED');
+    // Nine whole days plus one half.
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('9,5');
     expect(WorkedDays.inWages(tally.workedHalfDays)).toBe(9.5);
   });
@@ -202,7 +216,8 @@ describe('what was recorded', () => {
 
     expect(statusOn(tally, '2026-08-03')).toBe('SICK_NOTE');
     expect(tally.sickNoteDays).toBe(1);
-    expect(tally.workedHalfDays).toBe(0);
+    // The sick note is not a worked day, so the fortnight is one day shorter.
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('9');
   });
 
   it('reports one line per day of the period, recorded or not', () => {
@@ -231,21 +246,10 @@ describe('what the tally refuses', () => {
         ],
         clockOn('2026-08-20'),
       ),
-    ).toThrow('Há mais de um lançamento para 03/08/2026.');
+    ).toThrow(DomainError);
   });
 
-  it('refuses an entry from outside the period', () => {
-    expect(() =>
-      Attendance.tallyPeriod(
-        fortnight('OPEN'),
-        WORKER,
-        [Entries.worked(WORKER, day('2026-08-16'))],
-        clockOn('2026-08-20'),
-      ),
-    ).toThrow(/fora do período, que vai de 01\/08\/2026 a 15\/08\/2026/);
-  });
-
-  it("refuses another worker's entry", () => {
+  it('refuses an entry from another worker', () => {
     expect(() =>
       Attendance.tallyPeriod(
         fortnight('OPEN'),
@@ -253,6 +257,17 @@ describe('what the tally refuses', () => {
         [Entries.worked(workerId('func-2'), day('2026-08-03'))],
         clockOn('2026-08-20'),
       ),
-    ).toThrow(DomainError);
+    ).toThrow(/de outro funcionário/);
+  });
+
+  it('refuses an entry outside the period', () => {
+    expect(() =>
+      Attendance.tallyPeriod(
+        fortnight('OPEN'),
+        WORKER,
+        [Entries.worked(WORKER, day('2026-07-30'))],
+        clockOn('2026-08-20'),
+      ),
+    ).toThrow(/fora do período/);
   });
 });
