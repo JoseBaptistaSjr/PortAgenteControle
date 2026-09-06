@@ -110,6 +110,7 @@ echo 'Segredo:'
 bloqueia '.env'                  'variável de ambiente'
 bloqueia '.env.producao'         'variável de ambiente'
 bloqueia 'chave.pem'             'chave'
+bloqueia '.env.local'            'variável de ambiente'
 
 echo
 echo 'Pasta de dado e de saída:'
@@ -125,6 +126,8 @@ passa 'packages/domain/src/apuração.ts'
 passa 'apps/api/seed/nomes.ts'
 passa 'nome com espaço.ts'
 passa 'apps/api/prisma/migrations/20260906000550_inicial/migration.sql'
+passa '.env.example'
+passa 'apps/api/.env.example'
 
 echo
 if [ $falhas -eq 0 ]; then

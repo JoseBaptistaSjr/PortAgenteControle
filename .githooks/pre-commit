@@ -36,6 +36,11 @@ for arquivo in $adicionados; do
         # porque o seed é código.
         *.sql|*.dump|*.sqlite3|*.db|*.csv|*.xlsx|*.xls|*.ods|*.odt|*.pdf)
             barrado="$barrado  $arquivo  (formato de dado ou documento)\n" ;;
+        # .env.example é modelo, não segredo: mostra quais variáveis existem,
+        # com valores de mentira, e é o arquivo que diz a quem clona o que
+        # precisa definir. Barrar ele barrava trabalho legítimo.
+        .env.example|*/.env.example)
+            continue ;;
         # Segredo.
         .env|.env.*|*.pem|*.key)
             barrado="$barrado  $arquivo  (segredo)\n" ;;
