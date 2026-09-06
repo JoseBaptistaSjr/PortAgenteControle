@@ -63,6 +63,11 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
   esperado, então quem trabalhou metade dele trabalhou a mais — e a regra que
   pune a metade não pode alcançá-lo
   ([ADR 0008](docs/adr/0008-meio-dia-como-status.md)).
+- **A gratificação é valor único do projeto, e ainda assim congelada.** Ninguém
+  escolhe quanto ela vale — é constante, e constante não se preenche errado. Mas
+  o cálculo lê uma **cópia** congelada no período, não a constante: mudá-la
+  amanhã não pode fazer uma quinzena assinada em agosto somar diferente
+  ([ADR 0009](docs/adr/0009-gratificacao-valor-unico.md)).
 - **O valor da diária de um período não é o do cadastro de hoje.** Quem teve
   aumento não pode ver a quinzena passada mudar de valor. A base é congelada no
   ato de abrir o período, e o histórico fica imune a edição posterior.

@@ -8,7 +8,7 @@ import * as Money from '../src/money.js';
 import * as Periods from '../src/period.js';
 import type { PeriodStatus } from '../src/period.js';
 import * as WorkDates from '../src/work-date.js';
-import { wageBase } from '../src/wage-base.js';
+import { BONUS_PER_DAY, wageBase } from '../src/wage-base.js';
 import * as Wages from '../src/wage.js';
 
 const SITE = siteId('obra-1');
@@ -315,6 +315,46 @@ describe('an absence and the bonus', () => {
 
     expect(Money.isZero(lostIt.bonus)).toBe(true);
     expect(lostIt.bonusForfeited).toBe(true);
+  });
+});
+
+describe('a gratificação, que é valor único do projeto', () => {
+  it('vale o mesmo para todo mundo, e ninguém escolhe quanto é', () => {
+    expect(Money.format(BONUS_PER_DAY)).toBe('R$ 30,00');
+  });
+
+  it('é lida da cópia congelada, e não da constante', () => {
+    // A constante é a origem no momento de congelar; o cálculo lê a cópia.
+    // Sem isso, mudar o valor do projeto amanhã reescreveria toda quinzena já
+    // fechada — e um recibo assinado tem de continuar somando o que diz.
+    const congeladaAntiga = wageBase(Money.brl(137, 55), Money.brl(20));
+
+    const result = Wages.calculate(fortnight(), congeladaAntiga, tallyOf([]));
+
+    // Dez dias × R$ 20,00, o valor daquele período — não × R$ 30,00.
+    expect(Money.format(result.bonus)).toBe('R$ 200,00');
+  });
+
+  it('paga por dia inteiro trabalhado, e o atestado não é um deles', () => {
+    // Isto era consequência acidental da forma da fórmula. Passa a ser regra
+    // afirmada: o atestado paga a diária e tira só a gratificação do dia dele
+    // — não a da quinzena, que é o que a falta faz.
+    const base = wageBase(Money.brl(137, 55), BONUS_PER_DAY);
+
+    const limpa = Wages.calculate(fortnight(), base, tallyOf([]));
+    const comAtestado = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([Entries.sickNote(WORKER, day(EVERY_WORKDAY[0] ?? ''))]),
+    );
+
+    // A diária é paga nos dois casos, e o total é o mesmo.
+    expect(Money.format(comAtestado.wages)).toBe(Money.format(limpa.wages));
+    // A gratificação perde um dia, e só um.
+    expect(Money.format(limpa.bonus)).toBe('R$ 300,00');
+    expect(Money.format(comAtestado.bonus)).toBe('R$ 270,00');
+    // E a quinzena não é zerada: atestado não é falta.
+    expect(comAtestado.bonusForfeited).toBe(false);
   });
 });
 

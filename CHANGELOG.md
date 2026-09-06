@@ -21,6 +21,40 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A gratificação virou valor único do projeto
+
+**Data:** 2026-09-06
+
+Era campo por pessoa, e o seed sorteava valores diferentes — inclusive zero. No
+negócio não varia: **R$ 30,00 por dia trabalhado, igual para todos**. O código
+era mais geral que a regra, e cada campo que existe é um campo que alguém
+precisa preencher certo.
+
+**As duas coisas, e elas não brigam.** O valor é uma constante do domínio, então
+ninguém escolhe quanto é — e continua sendo **congelado por período**, como a
+diária. A constante é a origem no momento de congelar; o cálculo lê a cópia.
+
+Isso importa porque uma constante lida ao vivo tem o defeito oposto ao campo: no
+dia em que ela mudasse, toda quinzena já fechada passaria a somar diferente,
+inclusive as assinadas. Congelar custa um campo que já existia — e o campo não
+guarda uma escolha, guarda um fato datado: quanto o projeto pagava naquele
+período.
+
+**O atestado deixou de estar certo por acidente.** Ele paga a diária e perde a
+gratificação **daquele dia** — não a da quinzena, que é o que a falta e a meia
+diária fazem. Isso já era verdade por consequência da forma da fórmula; agora é
+regra com teste próprio, porque o contraste entre perder um dia e perder a
+quinzena é a distinção que separa atestado de falta.
+
+**Efeito na demonstração:** a gratificação virou uma linha de verdade no recibo
+— R$ 240,00 num total de R$ 1.548,00, em vez de um valor sorteado que metade das
+pessoas não tinha.
+
+Razão e alternativas descartadas no
+[ADR 0009](docs/adr/0009-gratificacao-valor-unico.md).
+
+---
+
 ## Meia diária virou status próprio, e zera a quinzena
 
 **Data:** 2026-09-06

@@ -1,5 +1,5 @@
 import type { WorkDate } from '@portagentecontrole/domain';
-import { WorkDates } from '@portagentecontrole/domain';
+import { BONUS_PER_DAY, WorkDates } from '@portagentecontrole/domain';
 import { random } from './random.js';
 import { SITE_NAMES, workerNames } from './names.js';
 
@@ -152,7 +152,9 @@ export function buildSeedData(): SeedData {
         periodId: period.id,
         workerId: worker.id,
         dailyWageCents: raised ? dailyWage + 1500 : dailyWage,
-        bonusPerDayCents: dice.chance(0.5) ? dice.between(5, 20) * 100 : 0,
+        // Valor único do projeto, congelado aqui como a diária. Ninguém
+        // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
+        bonusPerDayCents: BONUS_PER_DAY,
         allowanceCents: dice.chance(0.4) ? dice.between(20, 90) * 100 : 0,
         advanceCents: dice.chance(0.35) ? dice.between(5, 40) * 1000 : 0,
       });

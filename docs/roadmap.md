@@ -161,18 +161,21 @@ o estado e a ordem.
       trabalhado menor": paga metade, não gera gratificação e zera a do
       período, como a falta — e pode ser abonado
       ([ADR 0008](adr/0008-meio-dia-como-status.md)).
+- [x] **a gratificação é valor único do projeto** — divergência 11.2. R$ 30,00
+      para todos, numa constante que ninguém preenche, e **mesmo assim
+      congelada por período**: a constante é a origem no ato de congelar, e o
+      cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
 
-**Em aberto, na ordem em que compensa atacar.** As duas primeiras esperam
-**decisão**, não código: a seção 11 não tem mais nada com implementação
-pendente.
+**Em aberto, na ordem em que compensa atacar:**
 
-- [ ] **a gratificação é valor único ou campo por pessoa?** — divergência 11.2.
-      O código tem `bonusPerDay` congelado por pessoa; o negócio tem 30,00 por
-      dia trabalhado, igual para todos. O código é mais geral que a regra, o
-      que não está errado, mas é generalidade que ninguém pediu — e que alguém
-      precisa preencher certo em todo cadastro.
-      **Pronto quando:** a escolha estiver num ADR. Qualquer das duas serve;
-      manter a dúvida, não.
+- [ ] **o regime de remuneração** — divergência 11.7, e ela nasceu ao resolver
+      a 11.2. A especificação tem `proprio`, `sem_gratificacao` e
+      `fora_do_calculo` como eixo independente do vínculo; o código não tem
+      nenhum dos três, e hoje todo mundo recebe diária e gratificação.
+      Enquanto a gratificação era campo por pessoa, dar zero a alguém imitava
+      `sem_gratificacao` por acidente — agora nem isso.
+      **Pronto quando:** `fora_do_calculo` aparecer no relatório **marcado** e
+      nunca omitido, que é o que a especificação exige em letras miúdas.
 
 - [ ] **adiantamento em parcelas** — divergência 11.3. `calculate` recebe um
       valor; o negócio tem parcelas, cada uma cobrada num fechamento escolhido,
