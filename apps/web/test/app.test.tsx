@@ -622,6 +622,22 @@ describe('o cadastro de remuneração', () => {
     ).toBeDefined();
   });
 
+  it('escreve dinheiro como o resto do sistema escreve', async () => {
+    // O campo mostrava `163.5` — ponto, e sem os centavos — num sistema que
+    // escreve R$ 163,50 em todo lugar. Um número escrito de dois jeitos ensina
+    // quem lê a duvidar de qual dos dois é o certo.
+    await openRegistration();
+
+    expect(
+      (screen.getByLabelText('Diária de Alfa Fulano') as HTMLInputElement)
+        .value,
+    ).toBe('163,50');
+    expect(
+      (screen.getByLabelText('Auxílio de Delta Beltrano') as HTMLInputElement)
+        .value,
+    ).toBe('54,00');
+  });
+
   it('mostra diária ausente como ausente, e não como R$ 0,00', async () => {
     await openRegistration();
     const semDiaria = screen.getByLabelText(

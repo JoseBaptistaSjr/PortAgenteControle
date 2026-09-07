@@ -324,3 +324,13 @@ tbody th {
   font-size: 0.75em;
   font-weight: normal;
 }
+
+/* O cadastro cabe sem rolagem horizontal: os campos de dinheiro são estreitos
+   porque o valor é curto, e o botão precisa estar à vista para ser apertado. */
+.cadastro input[type='text'] {
+  width: 6rem;
+}
+
+.cadastro select {
+  max-width: 12rem;
+}
