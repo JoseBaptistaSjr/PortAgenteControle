@@ -204,6 +204,10 @@ fora do Docker:
 docker compose up -d db
 cp apps/api/.env.example apps/api/.env
 npm run db:generate && npm run db:migrate && npm run db:seed
+
+# O seed apaga tudo antes de escrever. Num banco vazio ele passa direto; num
+# que já tem obras, recusa — e aí você autoriza de propósito:
+#   SEED_APAGA_TUDO="sim, eu sei" npm run db:seed
 npm run dev --workspace @portagentecontrole/api    # :3000
 npm run dev --workspace @portagentecontrole/web    # :5173, com proxy para a API
 npm run test:integration                           # a API contra o banco semeado
