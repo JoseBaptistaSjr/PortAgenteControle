@@ -3,10 +3,21 @@ import { api } from '../api.js';
 import type { RegistrationView, WageRegime } from '../types.js';
 
 const REGIME_LABEL: Record<WageRegime, string> = {
-  PROPRIO: 'próprio — diária e gratificação',
-  SEM_GRATIFICACAO: 'sem gratificação — só a diária',
-  FORA_DO_CALCULO: 'fora do cálculo — presença sim, remuneração não',
+  PROPRIO: 'próprio',
+  SEM_GRATIFICACAO: 'sem gratificação',
+  FORA_DO_CALCULO: 'fora do cálculo',
 };
+
+/**
+ * Dinheiro no campo de edição, como o resto do sistema o escreve.
+ *
+ * A API já manda o valor formatado em pt-BR; tirar o "R$ " dele é mais honesto
+ * do que dividir centavos por cem aqui — `163.5` num sistema que escreve
+ * `R$ 163,50` em todo lugar ensina quem lê a duvidar de qual é o número.
+ */
+function toField(amount: { readonly formatted: string }): string {
+  return amount.formatted.replace('R$', '').trim();
+}
 
 /**
  * O cadastro de remuneração de uma obra: os valores **vigentes**.
@@ -75,12 +86,19 @@ export function RegistrationScreen({
   };
 
   return (
-    <section aria-label="Cadastro">
+    <section className="cadastro" aria-label="Cadastro">
       <h2>Cadastro de remuneração</h2>
       <p className="ajuda">
         Estes são os valores <strong>vigentes</strong>. A conferência copia cada
         um para o período, e o cálculo lê a cópia — mudar aqui vale da próxima
         conferência em diante, e nenhuma quinzena já conferida se move.
+      </p>
+      <p className="ajuda">
+        <strong>próprio</strong> paga diária e gratificação;{' '}
+        <strong>sem gratificação</strong> paga só a diária;{' '}
+        <strong>fora do cálculo</strong> registra a presença e não calcula
+        remuneração — quem está assim aparece na apuração marcado, e não sai
+        recibo.
       </p>
 
       <div className="rolagem">
@@ -125,11 +143,9 @@ function Row({
 }): React.JSX.Element {
   const [regime, setRegime] = useState<WageRegime>(person.regime);
   const [dailyWage, setDailyWage] = useState(
-    person.dailyWage === null ? '' : String(person.dailyWage.cents / 100),
+    person.dailyWage === null ? '' : toField(person.dailyWage),
   );
-  const [allowance, setAllowance] = useState(
-    String(person.allowance.cents / 100),
-  );
+  const [allowance, setAllowance] = useState(toField(person.allowance));
 
   return (
     <tr>
