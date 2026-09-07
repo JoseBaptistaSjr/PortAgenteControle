@@ -131,6 +131,14 @@ export function calculate(
     };
   }
 
+  // Diária ausente não é diária zero: zero seria uma resposta, e ausente é uma
+  // pergunta. Estimar aqui produziria um recibo assinado sobre um palpite.
+  if (base.dailyWage === undefined) {
+    throw new DomainError(
+      'Não há valor de diária congelado para esta pessoa neste período: o cadastro estava sem o valor quando a obra foi conferida, e o cálculo não estima.',
+    );
+  }
+
   const wages = Money.scale(base.dailyWage, paidHalfDays, 2);
 
   // Quem decide o que zera é a apuração, que sabe o que é dia útil e o que

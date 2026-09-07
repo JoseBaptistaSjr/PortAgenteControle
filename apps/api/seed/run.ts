@@ -41,6 +41,9 @@ async function main(): Promise<void> {
           id: worker.id,
           name: worker.name,
           siteId: worker.siteId,
+          regime: worker.regime,
+          dailyWageCents: worker.dailyWageCents ?? null,
+          allowanceCents: worker.allowanceCents,
         })),
       }),
       prisma.period.createMany({
@@ -60,7 +63,12 @@ async function main(): Promise<void> {
           conferredOn: CONFERRED_AT,
         })),
       }),
-      prisma.periodWageBase.createMany({ data: [...data.bases] }),
+      prisma.periodWageBase.createMany({
+        data: data.bases.map((base) => ({
+          ...base,
+          dailyWageCents: base.dailyWageCents ?? null,
+        })),
+      }),
       prisma.advance.createMany({ data: [...data.advances] }),
       prisma.advanceInstalment.createMany({ data: [...data.instalments] }),
       prisma.dailyEntry.createMany({

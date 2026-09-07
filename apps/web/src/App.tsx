@@ -69,6 +69,8 @@ export function App(): React.JSX.Element {
           onOpen={(periodId, siteId) =>
             go({ name: 'period', periodId, siteId })
           }
+          onChanged={loadSites}
+          onError={setError}
         />
       )}
 

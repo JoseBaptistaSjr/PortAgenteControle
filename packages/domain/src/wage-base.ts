@@ -32,8 +32,19 @@ export type WageRegime = 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
 export interface WageBase {
   /** How this person is paid, frozen with the rest. */
   readonly regime: WageRegime;
-  /** The daily wage. */
-  readonly dailyWage: Cents;
+  /**
+   * The daily wage — **or nothing at all**.
+   *
+   * Absent is a real state, and it is not zero. Zero would say the person
+   * earns nothing per day, which is an answer; absent says the registration
+   * never had the figure, which is a question. The calculation refuses on it
+   * instead of estimating, because a fortnight priced on a guess is a receipt
+   * somebody signs.
+   *
+   * It is the ordinary state of `FORA_DO_CALCULO`, where no wage was ever
+   * meant to exist.
+   */
+  readonly dailyWage: Cents | undefined;
   /**
    * Bonus earned per **full day worked**. A sick note pays the wage and earns
    * none of this, and half a day earns none either — that is the rule the two
@@ -65,12 +76,12 @@ export interface WageBase {
 export const BONUS_PER_DAY: Cents = Money.brl(30);
 
 export function wageBase(
-  dailyWage: Cents,
+  dailyWage: Cents | undefined,
   bonusPerDay: Cents = ZERO,
   allowance: Cents = ZERO,
   regime: WageRegime = 'PROPRIO',
 ): WageBase {
-  refuseNegative(dailyWage, 'A diária');
+  if (dailyWage !== undefined) refuseNegative(dailyWage, 'A diária');
   refuseNegative(bonusPerDay, 'A gratificação por diária');
   refuseNegative(allowance, 'O auxílio');
   return { regime, dailyWage, bonusPerDay, allowance };

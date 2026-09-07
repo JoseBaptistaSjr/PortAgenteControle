@@ -73,6 +73,70 @@ export function registerRoutes(
     }));
   });
 
+  /**
+   * Criar um fechamento, com as datas que o operador escolheu.
+   *
+   * Ele nasce `NOT_OPENED`: existe, e ainda não recebe lançamento. É o estado
+   * que o enum sempre teve e que nada alcançava.
+   */
+  app.post<{ Body: { id?: string; start?: string; end?: string } }>(
+    '/periodos',
+    async (request, reply) => {
+      const body = request.body;
+      if (body.start === undefined || body.end === undefined) {
+        throw new DomainError(
+          'Informe a data inicial e a final do fechamento.',
+        );
+      }
+
+      const start = WorkDates.workDate(body.start);
+      const end = WorkDates.workDate(body.end);
+      // Constrói o período para o domínio recusar o intervalo invertido antes
+      // de qualquer coisa tocar o banco.
+      Periods.period(start, end, 'NOT_OPENED');
+
+      // Dois fechamentos sobre o mesmo dia fariam o dia ser apurado duas
+      // vezes, e pago duas vezes: o lançamento é único por pessoa e dia, então
+      // o segundo período leria o dia como vazio — presença — e pagaria.
+      const overlapping = await repository.periodsOverlapping(start, end);
+      if (overlapping.length > 0) {
+        const conflito = overlapping
+          .map(
+            (each) =>
+              `${WorkDates.format(each.period.start)} a ${WorkDates.format(each.period.end)}`,
+          )
+          .join(', ');
+        throw new DomainError(
+          `Já existe fechamento cobrindo esses dias (${conflito}): um dia pertence a um fechamento só, senão seria apurado duas vezes.`,
+        );
+      }
+
+      const id = body.id ?? `fechamento-${body.start}-${body.end}`;
+      await repository.createPeriod({ id, start, end });
+
+      reply.code(201);
+      return {
+        id,
+        ...present.period(Periods.period(start, end, 'NOT_OPENED')),
+      };
+    },
+  );
+
+  /** Abrir o fechamento: daqui em diante ele recebe lançamento. */
+  app.post<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/abertura',
+    async (request) => {
+      const record = await repository.period(request.params.periodId);
+      if (record.period.status !== 'NOT_OPENED') {
+        throw new DomainError(
+          'Só se abre fechamento que ainda não foi aberto: este já passou desse ponto.',
+        );
+      }
+      await repository.openPeriod(record.id);
+      return { id: record.id, status: 'OPEN' };
+    },
+  );
+
   app.get<{ Params: { periodId: string; siteId: string } }>(
     '/periodos/:periodId/obras/:siteId/apuracao',
     async (request) => {
@@ -122,7 +186,10 @@ export function registerRoutes(
           id: input.worker.id,
           name: input.worker.name,
           regime: input.base.regime,
-          dailyWage: present.amount(input.base.dailyWage),
+          dailyWage:
+            input.base.dailyWage === undefined
+              ? null
+              : present.amount(input.base.dailyWage),
           breakdown: present.breakdown(
             Wages.calculate(
               record.sitePeriod,
@@ -258,9 +325,11 @@ export function registerRoutes(
         request.params.periodId,
         request.params.siteId,
       );
-      if (record.sitePeriod.period.status === 'CLOSED') {
+      if (record.sitePeriod.period.status !== 'OPEN') {
         throw new DomainError(
-          'O período está fechado: não se lança em quinzena já apurada.',
+          record.sitePeriod.period.status === 'CLOSED'
+            ? 'O período está fechado: não se lança em quinzena já apurada.'
+            : 'O fechamento ainda não foi aberto: abra-o antes de lançar.',
         );
       }
 

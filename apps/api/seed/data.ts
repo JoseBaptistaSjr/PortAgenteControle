@@ -45,6 +45,10 @@ export interface SeedWorker {
   readonly siteId: string;
   /** Como a pessoa é remunerada. Eixo próprio, não derivado do vínculo. */
   readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
+  /** A diária vigente — ausente para quem está fora do cálculo, que é o
+   * estado normal dela e não uma lacuna. */
+  readonly dailyWageCents: number | undefined;
+  readonly allowanceCents: number;
 }
 
 export interface SeedPeriod {
@@ -73,8 +77,9 @@ export interface SeedEntry {
 export interface SeedWageBase {
   readonly periodId: string;
   readonly workerId: string;
-  readonly dailyWageCents: number;
   readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
+  /** Cópia do cadastro, ausente inclusive — nunca zero no lugar de ausente. */
+  readonly dailyWageCents: number | undefined;
   readonly bonusPerDayCents: number;
   readonly allowanceCents: number;
 }
@@ -131,12 +136,23 @@ export function buildSeedData(): SeedData {
     'SEM_GRATIFICACAO',
   ] as const;
 
-  const workers = workerNames().map((name, index) => ({
-    id: `func-${String(index + 1).padStart(2, '0')}`,
-    name,
-    siteId: sites[index % sites.length]?.id ?? '',
-    regime: REGIMES[index % REGIMES.length] ?? 'PROPRIO',
-  }));
+  const workers = workerNames().map((name, index) => {
+    const regime = REGIMES[index % REGIMES.length] ?? 'PROPRIO';
+    // Cêntimo ímpar de propósito: é o que faz meia diária cair em meio centavo
+    // e exercitar o arredondamento do ADR 0002.
+    const dailyWage = dice.between(2400, 3600) * 5 + 5;
+
+    return {
+      id: `func-${String(index + 1).padStart(2, '0')}`,
+      name,
+      siteId: sites[index % sites.length]?.id ?? '',
+      regime,
+      // Quem está fora do cálculo não tem diária, e isso não é lacuna de
+      // cadastro: é o estado normal dessa marcação.
+      dailyWageCents: regime === 'FORA_DO_CALCULO' ? undefined : dailyWage,
+      allowanceCents: dice.chance(0.4) ? dice.between(20, 90) * 100 : 0,
+    };
+  });
 
   // Two periods for the whole company, not two per site: the dates are chosen
   // once and every site is tallied inside them.
@@ -179,23 +195,22 @@ export function buildSeedData(): SeedData {
     const days = WorkDates.range(period.start, period.end);
 
     for (const worker of workers) {
-      // Odd cents on purpose: it is what makes half a wage land on half a
-      // cent and exercise the rounding of ADR 0002.
-      const dailyWage = dice.between(2400, 3600) * 5 + 5;
-      // Someone who got a raise between the fortnights: the closed period has
-      // to keep its own value, which is the whole point of freezing the base.
+      // Alguém que recebeu aumento entre as quinzenas: a fechada tem de manter
+      // o valor dela, que é o motivo inteiro de congelar a base.
       const raised = period.status === 'OPEN' && dice.chance(0.25);
+      const frozen = worker.dailyWageCents;
 
       bases.push({
         periodId: period.id,
         workerId: worker.id,
-        // Congelado com o resto: o regime que valia neste período.
+        // Cópia do cadastro no ato da conferência.
         regime: worker.regime,
-        dailyWageCents: raised ? dailyWage + 1500 : dailyWage,
+        dailyWageCents:
+          frozen === undefined ? undefined : raised ? frozen + 1500 : frozen,
         // Valor único do projeto, congelado aqui como a diária. Ninguém
         // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
         bonusPerDayCents: BONUS_PER_DAY,
-        allowanceCents: dice.chance(0.4) ? dice.between(20, 90) * 100 : 0,
+        allowanceCents: worker.allowanceCents,
       });
 
       for (const day of days) {

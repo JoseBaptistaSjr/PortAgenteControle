@@ -10,6 +10,7 @@ import type {
 } from '@portagentecontrole/domain';
 import {
   Advances,
+  BONUS_PER_DAY,
   DomainError,
   Entries,
   Money,
@@ -146,7 +147,9 @@ export class Repository {
           return Entries.worked(worker, onDay);
         }),
         base: wageBase(
-          Money.cents(base.dailyWageCents),
+          base.dailyWageCents === null
+            ? undefined
+            : Money.cents(base.dailyWageCents),
           Money.cents(base.bonusPerDayCents),
           Money.cents(base.allowanceCents),
           base.regime,
@@ -198,10 +201,78 @@ export class Repository {
    * happened". Recorded once — checking again would move the instant and say
    * something happened that did not.
    */
+  /**
+   * Conferir a obra, e **congelar a base de quem ainda não tem uma**.
+   *
+   * É aqui que os valores vigentes do cadastro viram cópia daquele período —
+   * inclusive a diária ausente, que é copiada como ausente e não como zero.
+   * Depois disto o cadastro pode mudar à vontade: a quinzena já não muda com
+   * ele.
+   *
+   * A cópia é de quem ainda não tem base, e não de todo mundo: conferir de
+   * novo não pode reescrever o que já foi congelado.
+   */
   async conferSite(periodId: string, site: string, at: Date): Promise<void> {
-    await this.prisma.conference.create({
-      data: { periodId, siteId: site, conferredOn: at },
+    const workers = await this.prisma.worker.findMany({
+      where: { siteId: site },
+      include: { bases: { where: { periodId } } },
     });
+
+    await this.prisma.$transaction([
+      this.prisma.periodWageBase.createMany({
+        data: workers
+          .filter((worker) => worker.bases.length === 0)
+          .map((worker) => ({
+            periodId,
+            workerId: worker.id,
+            regime: worker.regime,
+            dailyWageCents: worker.dailyWageCents,
+            bonusPerDayCents: BONUS_PER_DAY,
+            allowanceCents: worker.allowanceCents,
+          })),
+      }),
+      this.prisma.conference.create({
+        data: { periodId, siteId: site, conferredOn: at },
+      }),
+    ]);
+  }
+
+  /** Um fechamento novo, com as datas que o operador escolheu. */
+  async createPeriod(input: {
+    readonly id: string;
+    readonly start: WorkDate;
+    readonly end: WorkDate;
+  }): Promise<void> {
+    await this.prisma.period.create({
+      data: {
+        id: input.id,
+        startsOn: toColumnDate(input.start),
+        endsOn: toColumnDate(input.end),
+        status: 'NOT_OPENED',
+      },
+    });
+  }
+
+  async openPeriod(id: string): Promise<void> {
+    await this.prisma.period.update({
+      where: { id },
+      data: { status: 'OPEN' },
+    });
+  }
+
+  /** Os fechamentos que se sobrepõem a este intervalo. */
+  async periodsOverlapping(
+    start: WorkDate,
+    end: WorkDate,
+  ): Promise<readonly PeriodRecord[]> {
+    const rows = await this.prisma.period.findMany({
+      where: {
+        startsOn: { lte: toColumnDate(end) },
+        endsOn: { gte: toColumnDate(start) },
+      },
+      orderBy: { startsOn: 'asc' },
+    });
+    return rows.map((row) => this.toPeriodRecord(row));
   }
 
   /** The sites that still have no checking in this period. Closing the period

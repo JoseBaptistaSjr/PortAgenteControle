@@ -46,11 +46,22 @@ model Site {
   conferences Conference[]
 }
 
+/// O cadastro da pessoa — os valores **vigentes**, que a conferência copia.
+///
+/// O cálculo nunca lê daqui: ele lê a cópia congelada no período. Quem recebe
+/// aumento não pode ver a quinzena passada mudar de valor.
 model Worker {
   id      String           @id
   name    String
   siteId  String
   site    Site             @relation(fields: [siteId], references: [id])
+
+  /// Como a pessoa é remunerada hoje.
+  regime         WageRegime @default(PROPRIO)
+  /// A diária vigente, ou **nada**. Ausente não é zero: zero seria uma
+  /// resposta, e ausente é o cadastro nunca ter tido o valor.
+  dailyWageCents Int?
+  allowanceCents Int        @default(0)
   entries  DailyEntry[]
   bases    PeriodWageBase[]
   advances Advance[]
@@ -162,8 +173,11 @@ model PeriodWageBase {
   worker           Worker     @relation(fields: [workerId], references: [id])
   /// Frozen with the rest: the regime that was in force in this period.
   regime           WageRegime @default(PROPRIO)
-  dailyWageCents   Int
-  bonusPerDayCents Int    @default(0)
+  /// Cópia do cadastro no ato da conferência — inclusive quando ele estava
+  /// sem valor: a base guarda **ausente**, e o cálculo recusa em vez de
+  /// estimar.
+  dailyWageCents   Int?
+  bonusPerDayCents Int        @default(0)
   allowanceCents   Int        @default(0)
 
   @@id([periodId, workerId])

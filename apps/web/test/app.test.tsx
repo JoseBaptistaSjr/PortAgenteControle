@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { App } from '../src/App.js';
 
 /**
@@ -209,6 +215,66 @@ describe('the panel of sites', () => {
     await waitFor(() => {
       expect(window.location.hash).toBe('#/periodo/quinzena-2/obra/obra-1');
     });
+  });
+});
+
+describe('criar e abrir um fechamento', () => {
+  it('cria com as datas escolhidas, que são dois campos e não um mês', async () => {
+    // O período é do operador, não do calendário: uma quinzena pode começar
+    // em agosto e terminar em setembro.
+    render(<App />);
+    await screen.findByText('Obra Rua Inventada');
+
+    const de = screen.getByLabelText('De') as HTMLInputElement;
+    const ate = screen.getByLabelText('até') as HTMLInputElement;
+    fireEvent.change(de, { target: { value: '2026-08-31' } });
+    fireEvent.change(ate, { target: { value: '2026-09-11' } });
+    fireEvent.click(screen.getByText('Criar fechamento'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.url).toBe('/api/periodos');
+    expect(posted[0]?.body).toEqual({
+      start: '2026-08-31',
+      end: '2026-09-11',
+    });
+  });
+
+  it('oferece abrir o que ainda não foi aberto, e só isso', async () => {
+    stubFetch();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        if (method !== 'GET') {
+          posted.push({ url, method, body: undefined });
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        if (url === '/api/obras')
+          return new Response(
+            JSON.stringify([
+              {
+                id: 'obra-1',
+                name: 'Obra Rua Inventada',
+                periods: [
+                  { ...PERIOD, status: 'NOT_OPENED', conferred: false },
+                ],
+              },
+            ]),
+          );
+        return new Response(JSON.stringify({}));
+      }),
+    );
+
+    render(<App />);
+    expect(await screen.findByText('não aberta')).toBeDefined();
+
+    screen.getByText('Abrir').click();
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.url).toContain('/abertura');
   });
 });
 
