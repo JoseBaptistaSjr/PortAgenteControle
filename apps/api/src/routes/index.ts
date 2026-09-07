@@ -121,6 +121,7 @@ export function registerRoutes(
         workers: inputs.map((input) => ({
           id: input.worker.id,
           name: input.worker.name,
+          regime: input.base.regime,
           dailyWage: present.amount(input.base.dailyWage),
           breakdown: present.breakdown(
             Wages.calculate(
@@ -149,12 +150,17 @@ export function registerRoutes(
     const inputs = await repository.tallyInputs(record);
     const chosen =
       workerId === undefined
-        ? inputs
+        ? // O maço é o que vai para a impressora: quem está fora do cálculo
+          // não tem recibo a assinar, então não entra nele. Ele continua
+          // aparecendo na apuração, que é onde o sistema não esquece ninguém.
+          inputs.filter((each) => each.base.regime !== 'FORA_DO_CALCULO')
         : inputs.filter((each) => each.worker.id === workerId);
 
     if (chosen.length === 0) {
       throw new DomainError(
-        `Funcionário ${workerId ?? ''} não trabalha na obra ${record.siteName}.`,
+        workerId === undefined
+          ? `Nenhuma pessoa da obra ${record.siteName} tem recibo a emitir neste período.`
+          : `Funcionário ${workerId} não trabalha na obra ${record.siteName}.`,
       );
     }
 

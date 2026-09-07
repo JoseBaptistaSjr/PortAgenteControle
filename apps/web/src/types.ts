@@ -70,7 +70,11 @@ export interface PeriodTallyView {
   readonly workers: readonly WorkerTally[];
 }
 
+export type WageRegime = 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
+
 export interface Breakdown {
+  /** Quem está fora do cálculo aparece marcado, nunca omitido. */
+  readonly outOfCalculation: boolean;
   readonly workedDays: string;
   readonly paidDays: string;
   readonly sickNoteDays: number;
@@ -89,6 +93,7 @@ export interface CalculationView {
   readonly workers: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
+    readonly regime: WageRegime;
     readonly dailyWage: Amount;
     readonly breakdown: Breakdown;
   }>;

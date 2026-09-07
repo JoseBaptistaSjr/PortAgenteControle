@@ -200,17 +200,29 @@ export function PeriodBoard({
                   <td className="numero">{worker.tally.pendingDays}</td>
                   {calculation !== undefined && (
                     <td className="numero">
-                      <button
-                        type="button"
-                        onClick={() => onReceipt(worker.id)}
-                        title={
-                          wage?.breakdown.bonusForfeited === true
-                            ? 'Ver recibo — gratificação perdida por falta no período'
-                            : 'Ver recibo'
-                        }
-                      >
-                        {wage?.breakdown.toReceive.formatted ?? '—'}
-                      </button>
+                      {wage?.breakdown.outOfCalculation === true ? (
+                        // Fora do cálculo aparece marcado, e não some nem vira
+                        // R$ 0,00: zero afirmaria que a pessoa não tem nada a
+                        // receber, e o que se sabe é que ninguém fez a conta.
+                        <span
+                          className="fora-do-calculo"
+                          title="Fora do cálculo neste período: a presença foi apurada, a remuneração não é calculada aqui, e não há recibo a emitir."
+                        >
+                          fora do cálculo
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onReceipt(worker.id)}
+                          title={
+                            wage?.breakdown.bonusForfeited === true
+                              ? 'Ver recibo — gratificação perdida por falta ou meia diária no período'
+                              : 'Ver recibo'
+                          }
+                        >
+                          {wage?.breakdown.toReceive.formatted ?? '—'}
+                        </button>
+                      )}
                     </td>
                   )}
                 </tr>

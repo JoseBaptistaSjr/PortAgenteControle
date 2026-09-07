@@ -67,6 +67,9 @@ export function tally(subject: PeriodTally): Record<string, unknown> {
 
 export function breakdown(subject: WageBreakdown): Record<string, unknown> {
   return {
+    // Quem está fora do cálculo aparece marcado, nunca omitido — e a tela só
+    // consegue marcar se souber, então isto atravessa a fronteira.
+    outOfCalculation: subject.outOfCalculation,
     workedDays: WorkedDays.format(subject.workedHalfDays),
     paidDays: WorkedDays.format(subject.paidHalfDays),
     sickNoteDays: subject.sickNoteDays,

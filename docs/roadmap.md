@@ -165,19 +165,16 @@ o estado e a ordem.
       para todos, numa constante que ninguém preenche, e **mesmo assim
       congelada por período**: a constante é a origem no ato de congelar, e o
       cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
+- [x] **o regime de remuneração** — divergência 11.7. Os três regimes existem,
+      congelados como a diária e independentes do vínculo. `fora_do_calculo`
+      trouxe junto a regra em letras miúdas: a pessoa aparece **marcada**, a
+      tela não mostra `R$ 0,00`, e não há recibo
+      ([ADR 0010](adr/0010-regime-de-remuneracao.md)).
 
 **Em aberto, na ordem em que compensa atacar:**
 
-- [ ] **o regime de remuneração** — divergência 11.7, e ela nasceu ao resolver
-      a 11.2. A especificação tem `proprio`, `sem_gratificacao` e
-      `fora_do_calculo` como eixo independente do vínculo; o código não tem
-      nenhum dos três, e hoje todo mundo recebe diária e gratificação.
-      Enquanto a gratificação era campo por pessoa, dar zero a alguém imitava
-      `sem_gratificacao` por acidente — agora nem isso.
-      **Pronto quando:** `fora_do_calculo` aparecer no relatório **marcado** e
-      nunca omitido, que é o que a especificação exige em letras miúdas.
-
-- [ ] **adiantamento em parcelas** — divergência 11.3. `calculate` recebe um
+- [ ] **adiantamento em parcelas** — divergência 11.3, e a **última que ainda
+      muda uma conta**. `calculate` recebe um
       valor; o negócio tem parcelas, cada uma cobrada num fechamento escolhido,
       e saldo devedor **derivado** delas. Saldo guardado é saldo que
       desencontra.
@@ -187,6 +184,11 @@ o estado e a ordem.
       para todo mundo no mesmo dia, e hoje a marca é lançada pessoa por pessoa.
       **Pronto quando:** der para abonar o dia de uma obra inteira num gesto, e
       desfazer do mesmo jeito.
+
+- [ ] **o vínculo** — divergência 11.8. `com_carteira`, `sem_carteira` e
+      `terceirizado`, o outro eixo da seção 2 da especificação. Não muda
+      cálculo nenhum: entra na elegibilidade à cesta básica, que está fora de
+      escopo. Fica registrado para não parecer esquecimento.
 
 - [ ] **criar um fechamento pela tela** — nasceu do período virar da empresa. A
       especificação diz que o operador escolhe as datas, e um fechamento pode

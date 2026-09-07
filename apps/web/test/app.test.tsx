@@ -119,8 +119,10 @@ const CALCULATION = {
     {
       id: 'func-01',
       name: 'Alfa Fulano',
+      regime: 'PROPRIO',
       dailyWage: { cents: 13755, formatted: 'R$ 137,55' },
       breakdown: {
+        outOfCalculation: false,
         workedDays: '1,5',
         paidDays: '2,5',
         sickNoteDays: 1,
@@ -349,6 +351,57 @@ describe('a closed period', () => {
 
     // O valor a receber é o caminho para o recibo, e sai do cálculo.
     expect(screen.getByTitle('Ver recibo').textContent).toBe('R$ 343,88');
+  });
+});
+
+describe('quem está fora do cálculo', () => {
+  it('aparece marcado, e não como R$ 0,00 nem em branco', async () => {
+    // Zero afirmaria que a pessoa não tem nada a receber. O que o sistema sabe
+    // é outra coisa: que ninguém fez a conta dela. E sumir com ela seria o
+    // sistema esquecendo uma pessoa.
+    stubFetch({
+      period: { ...TALLY.period, status: 'CLOSED', conferred: true },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/obras') return new Response(JSON.stringify(SITES));
+        if (url.endsWith('/apuracao'))
+          return new Response(
+            JSON.stringify({
+              ...TALLY,
+              period: { ...TALLY.period, status: 'CLOSED', conferred: true },
+            }),
+          );
+        if (url.endsWith('/calculo'))
+          return new Response(
+            JSON.stringify({
+              ...CALCULATION,
+              workers: [
+                {
+                  ...CALCULATION.workers[0],
+                  regime: 'FORA_DO_CALCULO',
+                  breakdown: {
+                    ...CALCULATION.workers[0]?.breakdown,
+                    outOfCalculation: true,
+                    toReceive: { cents: 0, formatted: 'R$ 0,00' },
+                  },
+                },
+              ],
+            }),
+          );
+        return new Response(JSON.stringify({}));
+      }),
+    );
+
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+
+    expect(await screen.findByText('fora do cálculo')).toBeDefined();
+    // E não oferece recibo, porque não há recibo do outro lado.
+    expect(screen.queryByTitle('Ver recibo')).toBeNull();
+    // Mas a pessoa continua na grade.
+    expect(screen.getByText('Alfa Fulano')).toBeDefined();
   });
 });
 

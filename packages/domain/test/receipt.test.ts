@@ -169,6 +169,27 @@ describe('what the receipt refuses to be', () => {
     ).toThrow(/Não há recibo a assinar/);
   });
 
+  it('refuses to exist for somebody outside the calculation', () => {
+    // Um papel com R$ 0,00 para assinar afirmaria que a pessoa não tem nada a
+    // receber. O que o sistema sabe é outra coisa: que ninguém fez a conta.
+    const period = fortnight();
+    const base = wageBase(
+      Money.brl(137, 55),
+      Money.brl(0),
+      Money.brl(0),
+      'FORA_DO_CALCULO',
+    );
+    const breakdown = Wages.calculate(
+      period,
+      base,
+      Attendance.tallyPeriod(period, WORKER_ID, [], clock),
+    );
+
+    expect(() =>
+      Receipts.receipt({ worker: WORKER, site: SITE, period, base, breakdown }),
+    ).toThrow(/fora do cálculo neste período/);
+  });
+
   it('refuses a worker from another site', () => {
     const other = site(siteId('obra-2'), 'Outra Obra');
     const period = fortnight();

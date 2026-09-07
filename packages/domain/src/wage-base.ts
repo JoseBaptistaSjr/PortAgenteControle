@@ -4,6 +4,25 @@ import { ZERO } from './money.js';
 import * as Money from './money.js';
 
 /**
+ * How one person is paid — and it is an axis of its own.
+ *
+ * It says nothing about the tie the person has with the company: a
+ * subcontractor can be outside the calculation, and so can somebody on the
+ * books. Folding the two together is the classic mistake here, and the reason
+ * this is a separate field.
+ *
+ * `PROPRIO`          — daily wage plus bonus. The ordinary case.
+ * `SEM_GRATIFICACAO` — daily wage only. Never earns the bonus, not even in a
+ *                      fortnight with nothing against it.
+ * `FORA_DO_CALCULO`  — presence is recorded, pay is **not calculated**. It is
+ *                      a deliberate marking, never a gap in the registration,
+ *                      and whoever is in it shows up in the report **marked**
+ *                      and never omitted. Dropping somebody would be the
+ *                      system forgetting a person.
+ */
+export type WageRegime = 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
+
+/**
  * What one person is paid by, for one period.
  *
  * Frozen when the period is opened, and read from there afterwards — never
@@ -11,6 +30,8 @@ import * as Money from './money.js';
  * fortnight change value, and a receipt already signed has to keep adding up.
  */
 export interface WageBase {
+  /** How this person is paid, frozen with the rest. */
+  readonly regime: WageRegime;
   /** The daily wage. */
   readonly dailyWage: Cents;
   /**
@@ -47,11 +68,12 @@ export function wageBase(
   dailyWage: Cents,
   bonusPerDay: Cents = ZERO,
   allowance: Cents = ZERO,
+  regime: WageRegime = 'PROPRIO',
 ): WageBase {
   refuseNegative(dailyWage, 'A diária');
   refuseNegative(bonusPerDay, 'A gratificação por diária');
   refuseNegative(allowance, 'O auxílio');
-  return { dailyWage, bonusPerDay, allowance };
+  return { regime, dailyWage, bonusPerDay, allowance };
 }
 
 function refuseNegative(value: Cents, subject: string): void {
