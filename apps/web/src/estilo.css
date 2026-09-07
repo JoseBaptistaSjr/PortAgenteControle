@@ -316,3 +316,11 @@ tbody th {
   gap: 0.35rem;
   color: var(--pendente);
 }
+
+/* O cadastro é de outra natureza que a apuração: mora em tela própria, e o
+   caminho para ela fica junto do nome da obra. */
+.ver-cadastro {
+  margin-left: 0.6rem;
+  font-size: 0.75em;
+  font-weight: normal;
+}

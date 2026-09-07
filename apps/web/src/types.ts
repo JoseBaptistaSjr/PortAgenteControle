@@ -127,3 +127,13 @@ export interface AdvanceView {
   readonly now: Amount;
   readonly balance: Amount;
 }
+
+/** O cadastro de remuneração de uma pessoa — os valores vigentes. */
+export interface RegistrationView {
+  readonly id: string;
+  readonly name: string;
+  readonly regime: WageRegime;
+  /** Ausente atravessa como ausente: `null` não é R$ 0,00. */
+  readonly dailyWage: Amount | null;
+  readonly allowance: Amount;
+}

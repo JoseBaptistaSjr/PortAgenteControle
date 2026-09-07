@@ -17,6 +17,7 @@ export type Route =
       readonly periodId: string;
       readonly siteId: string;
     }
+  | { readonly name: 'registration'; readonly siteId: string }
   | {
       readonly name: 'receipt';
       readonly periodId: string;
@@ -29,6 +30,14 @@ export function parseRoute(hash: string): Route {
 
   // O fechamento é da empresa e a apuração é de uma obra dentro dele, então o
   // endereço carrega os dois: nenhum dos dois sozinho identifica uma tela.
+  if (
+    parts[0] === 'obra' &&
+    parts[1] !== undefined &&
+    parts[2] === 'cadastro'
+  ) {
+    return { name: 'registration', siteId: parts[1] };
+  }
+
   if (parts[0] === 'periodo' && parts[1] !== undefined && parts[2] === 'obra') {
     const siteId = parts[3];
     if (siteId !== undefined) {
@@ -50,6 +59,9 @@ export function parseRoute(hash: string): Route {
 }
 
 export function toHash(route: Route): string {
+  if (route.name === 'registration') {
+    return `#/obra/${route.siteId}/cadastro`;
+  }
   if (route.name === 'period') {
     return `#/periodo/${route.periodId}/obra/${route.siteId}`;
   }

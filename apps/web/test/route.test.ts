@@ -29,6 +29,14 @@ describe('reading the address', () => {
     });
   });
 
+  it('opens a site registration straight from a link', () => {
+    // O cadastro é da obra e não de um fechamento: o endereço não leva período.
+    expect(parseRoute('#/obra/obra-1/cadastro')).toEqual({
+      name: 'registration',
+      siteId: 'obra-1',
+    });
+  });
+
   it('sends an address nobody recognises to the front door', () => {
     // Quem digitou errado quer chegar a algum lugar, não a uma tela de erro.
     expect(parseRoute('#/nada')).toEqual({ name: 'sites' });
@@ -48,6 +56,7 @@ describe('writing the address', () => {
   it('writes what it can read back', () => {
     const routes = [
       { name: 'sites' },
+      { name: 'registration', siteId: 'obra-1' },
       { name: 'period', periodId: 'quinzena-2', siteId: 'obra-1' },
       {
         name: 'receipt',

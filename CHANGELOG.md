@@ -21,6 +21,35 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O cadastro de remuneração passou a ser editável
+
+**Data:** 2026-09-07
+
+Regime, diária e auxílio vigentes só eram escritos pelo seed. Agora têm tela
+própria, por obra — e ela existe tanto para editar quanto para **dizer o que a
+edição não faz**.
+
+**Mexer no cadastro não move quinzena já conferida.** É o motivo inteiro de a
+base ser congelada, e quem edita precisa saber disso antes de editar, não
+depois: a tela diz em voz alta, e um teste afirma ponta a ponta — muda-se a
+diária de R$ 163,50 para R$ 999,00 e o valor a receber da quinzena fechada não
+se move um centavo.
+
+**Ausente atravessa como ausente.** Campo vazio vira `null`, e não zero: zero
+afirmaria que a pessoa ganha nada por dia, que é outra coisa. O campo mostra
+"sem diária" como marca-d'água, não `R$ 0,00`.
+
+**Quem entra no cálculo precisa de diária, e a recusa é aqui.** Sem ela a
+quinzena não fecharia — e é melhor recusar no cadastro, onde dá para corrigir,
+do que no fechamento. Deixar sem diária só é aceito para quem está fora do
+cálculo, onde é o estado normal.
+
+Com isto, **tudo o que a especificação descreve é alcançável pela tela**: criar
+e abrir fechamento, lançar, abonar, conferir, fechar, registrar adiantamento,
+cobrar parcela e editar cadastro.
+
+---
+
 ## O adiantamento passou a ser registrado e cobrado pela tela
 
 **Data:** 2026-09-07
