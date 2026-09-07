@@ -9,18 +9,27 @@ cálculo de remuneração bruta e emissão de recibo.
 > [`docs/roadmap.md`](docs/roadmap.md) — este README descreve o alvo, não o
 > andamento.
 
-![A apuração de uma quinzena numa obra já conferida: cada dia é uma célula, o fim de semana e os dias que ainda não chegaram aparecem apagados, e a coluna de faltas separa as abonadas](docs/imagens/apuracao.png)
+![A apuração de uma quinzena numa obra já conferida, com a grade de dias em cima e o painel de adiantamentos embaixo](docs/imagens/apuracao.png)
 
 > A quinzena em apuração, numa obra **já conferida**: por isso o dia útil sem
 > lançamento vale presença (`●`), e só a exceção foi escrita — falta (`—`),
-> falta abonada (`⊘`) e atestado (`A`). O fim de semana (`·`) não é falta, e os
-> dias hachurados à direita ainda não chegaram: ninguém olha para amanhã, e a
-> tela não deixa lançá-los.
+> falta abonada (`⊘`), atestado (`A`) e meia diária (`◐`). O fim de semana
+> (`·`) não é falta, e os dias hachurados à direita ainda não chegaram: ninguém
+> olha para amanhã, e a tela não deixa lançá-los.
 >
-> Repare na coluna de faltas: `1 (1 abonada)`. As duas contam como falta, e só
-> uma custa a gratificação da quinzena. A meia diária (`◐`) existe e não caiu
-> nesta quinzena. Tudo o que se vê aí é gerado por código, com nomes
-> inventados.
+> Duas coisas ali valem mais que o resto da tela.
+>
+> Na coluna **Descontos**, o `1 (1 abonada)` do Romeu Sicrano: a falta conta, e
+> não custa a gratificação da quinzena. Falta e falta abonada são o mesmo dia
+> com preços opostos, e a grade mostra as duas sem confundi-las.
+>
+> No painel de baixo, o adiantamento do Índia Sicrano: **R$ 840,00 no total,
+> R$ 280,00 já cobrados, R$ 0,00 cobrados aqui, R$ 560,00 faltando.** Dívida em
+> aberto e nenhum desconto nesta quinzena — porque cobrar é uma decisão, e não
+> consequência de dever. O saldo é derivado ali na hora; não existe coluna de
+> saldo em lugar nenhum.
+>
+> Tudo o que se vê é gerado por código, com nomes inventados.
 
 ---
 
@@ -147,12 +156,23 @@ por pessoa.
 
 | | |
 |---|---|
-| ![Painel de obras: as três obras com o mesmo intervalo de datas, e a quinzena aberta conferida em uma só](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
-| O painel: **o mesmo intervalo nas três obras** — o fechamento é da empresa —, e a quinzena aberta conferida só numa delas | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
+| ![Painel de obras: o formulário de criar fechamento, as três obras com o mesmo intervalo de datas e a quinzena aberta conferida em uma só](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
+| O painel: o fechamento nasce ali, com **as datas que você escolher** — e o mesmo intervalo aparece nas três obras, porque o fechamento é da empresa. A quinzena aberta está conferida só numa delas | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
 
 O **cadastro** de cada obra fica no link ao lado do nome dela: regime, diária e
-auxílio vigentes. Mexer ali não move nenhuma quinzena já conferida — é o que a
-base congelada existe para garantir, e a tela diz isso antes de você editar.
+auxílio vigentes.
+
+![O cadastro de remuneração de uma obra, com os três regimes e duas pessoas sem valor de diária](docs/imagens/cadastro.png)
+
+> Mexer aqui **não move nenhuma quinzena já conferida** — é o que a base
+> congelada existe para garantir, e a tela diz isso antes de você editar, e não
+> depois de você descobrir.
+>
+> Repare em `Delta Beltrano` e `Serra Fulano`: campo de diária vazio, com
+> *sem diária* escrito em cinza. **Ausente não é zero.** Zero seria uma
+> resposta — esta pessoa ganha nada por dia. Ausente é o cadastro nunca ter tido
+> o valor, e é o estado normal de quem está fora do cálculo. O cálculo recusa
+> sobre ele em vez de estimar.
 
 Cada tela tem endereço próprio, então dá para mandar o link direto para a que
 interessa — `#/periodo/quinzena-2/obra/obra-1` abre a apuração acima. O endereço
