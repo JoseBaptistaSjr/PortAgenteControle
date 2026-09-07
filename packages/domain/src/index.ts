@@ -24,6 +24,9 @@ export * as WorkedDays from './worked-days.js';
 export type { Period, PeriodStatus, SitePeriod } from './period.js';
 export * as Periods from './period.js';
 
+export type { AdvanceCharge } from './advance.js';
+export * as Advances from './advance.js';
+
 export type { DailyEntry } from './entry.js';
 export * as Entries from './entry.js';
 

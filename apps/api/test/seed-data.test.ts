@@ -61,11 +61,12 @@ describe('the same command builds the same database', () => {
   });
 
   it('says exactly what someone worked, and keeps saying it tomorrow', () => {
-    // One half day written down; the other nine are present because nobody
-    // had anything to write about them.
+    // Uma falta e uma meia diária escritas; os outros oito dias são presença
+    // porque ninguém teve nada a escrever sobre eles.
     const tally = tallyFor('Charlie Fulano');
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('8,5');
-    expect(tally.absentDays).toBe(0);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('7,5');
+    expect(tally.absentDays).toBe(1);
+    expect(tally.partialDays).toBe(1);
     expect(tally.weekendDays).toBe(5);
   });
 });
@@ -141,12 +142,31 @@ describe('what the demo has to show', () => {
   });
 
   it('writes down only the exception, and leaves the ordinary silent', () => {
-    // Duas ausências registradas, e o resto do período presente sem uma linha
-    // sequer. Um seed que escrevesse uma linha por pessoa por dia estaria
-    // dizendo o ordinário em voz alta.
-    const tally = tallyFor('Alfa Fulano');
-    expect(tally.absentDays).toBe(2);
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('8');
+    // A grade tem dez dias úteis e é preenchida inteira, mas as linhas
+    // gravadas são só as exceções. Afirmar a relação, e não um número, é o que
+    // mantém este teste dizendo a mesma coisa quando o sorteio andar.
+    const worker = data.workers.find((each) => each.name === 'Charlie Fulano');
+    const written = data.entries.filter(
+      (each) =>
+        each.workerId === worker?.id && each.periodId === closedPeriod?.id,
+    );
+    const tally = tallyFor('Charlie Fulano');
+
+    const decided =
+      tally.absentDays +
+      tally.partialDays +
+      tally.sickNoteDays +
+      tally.fullWorkedDays;
+    expect(decided).toBe(10);
+    // Dez dias decididos, e só as exceções escritas — cada linha gravada
+    // correspondendo a um dia que fugiu do ordinário, e nenhuma a mais.
+    expect(written.length).toBeLessThan(decided);
+
+    const byKind = (kind: string) =>
+      written.filter((each) => each.kind === kind).length;
+    expect(byKind('ABSENCE')).toBe(tally.absentDays);
+    expect(byKind('HALF_DAY')).toBe(tally.partialDays);
+    expect(byKind('SICK_NOTE')).toBe(tally.sickNoteDays);
   });
 
   it('records far fewer entries than there are days', () => {

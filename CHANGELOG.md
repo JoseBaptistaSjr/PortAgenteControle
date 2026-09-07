@@ -21,6 +21,41 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O adiantamento passou a ser cobrado em parcelas
+
+**Data:** 2026-09-07
+
+Era um número por pessoa e por período, congelado na base. Agora é o que o
+negócio tem: **valor cheio** registrado uma vez, e **parcelas**, cada uma
+cobrada num fechamento escolhido.
+
+**A cobrança nunca é automática.** Uma parcela existe porque alguém decidiu
+cobrá-la ali. Fechamento sem parcela não desconta nada, e isso é um mês normal —
+o modelo antigo não conseguia distinguir *"não devia nada"* de *"devia e ninguém
+cobrou este mês"*.
+
+**O saldo é derivado, e não existe coluna para ele.** É `total − cobrado`,
+calculado toda vez. Saldo guardado é saldo que desencontra: no dia em que
+alguém corrige uma parcela e esquece do saldo, os dois discordam e não há como
+saber qual mente, porque os dois parecem dado bom.
+
+O tipo recusa a soma das parcelas passar do total — sem isso o saldo ficaria
+**negativo** em vez de errado em voz alta, e número negativo é fácil de formatar
+e difícil de notar.
+
+**O saldo viaja junto do número, até a tela.** Ele não muda o que a pessoa
+recebe neste fechamento, e é por isso mesmo que precisa aparecer: é o que vai
+mudar o das próximas. Aparece no aviso do valor a receber, ao lado da
+gratificação perdida — e **inclusive para quem está fora do cálculo**, porque a
+remuneração não ser calculada não faz a dívida deixar de existir.
+
+**O recibo não mudou:** ele diz o que foi descontado agora, não a dívida futura.
+
+Razão e alternativas descartadas no
+[ADR 0011](docs/adr/0011-adiantamento-em-parcelas.md).
+
+---
+
 ## O regime de remuneração passou a existir
 
 **Data:** 2026-09-06

@@ -85,6 +85,8 @@ export interface Breakdown {
   readonly allowance: Amount;
   readonly gross: Amount;
   readonly advance: Amount;
+  /** O que ainda falta do adiantamento. Derivado, nunca guardado. */
+  readonly advanceBalance: Amount;
   readonly toReceive: Amount;
 }
 

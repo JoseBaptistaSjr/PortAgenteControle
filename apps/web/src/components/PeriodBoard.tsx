@@ -7,7 +7,7 @@ import {
   statusMark,
   statusTitle,
 } from '../labels.js';
-import type { CalculationView, PeriodTallyView } from '../types.js';
+import type { Breakdown, CalculationView, PeriodTallyView } from '../types.js';
 
 /**
  * Recording and checking on one screen.
@@ -16,6 +16,26 @@ import type { CalculationView, PeriodTallyView } from '../types.js';
  * before recording, which is the wrong order — whoever is tallying has nothing
  * to check yet. Every day of the period is a cell, and a click records it.
  */
+/**
+ * O que o valor a receber tem a dizer além do número.
+ *
+ * A gratificação perdida e o saldo de adiantamento são as duas coisas que
+ * mudam o total sem aparecer nele, e quem confere precisa saber que existem
+ * antes de abrir o recibo.
+ */
+function receiptTitle(breakdown: Breakdown | undefined): string {
+  const notes: string[] = [];
+  if (breakdown?.bonusForfeited === true) {
+    notes.push('gratificação perdida por falta ou meia diária no período');
+  }
+  if (breakdown !== undefined && breakdown.advanceBalance.cents > 0) {
+    notes.push(
+      `ainda faltam ${breakdown.advanceBalance.formatted} do adiantamento`,
+    );
+  }
+  return notes.length === 0 ? 'Ver recibo' : `Ver recibo — ${notes.join('; ')}`;
+}
+
 export function PeriodBoard({
   periodId,
   siteId,
@@ -214,11 +234,7 @@ export function PeriodBoard({
                         <button
                           type="button"
                           onClick={() => onReceipt(worker.id)}
-                          title={
-                            wage?.breakdown.bonusForfeited === true
-                              ? 'Ver recibo — gratificação perdida por falta ou meia diária no período'
-                              : 'Ver recibo'
-                          }
+                          title={receiptTitle(wage?.breakdown)}
                         >
                           {wage?.breakdown.toReceive.formatted ?? '—'}
                         </button>

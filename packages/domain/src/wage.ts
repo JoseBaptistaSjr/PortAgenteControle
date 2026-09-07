@@ -3,6 +3,8 @@ import { DomainError } from './errors.js';
 import type { Cents } from './money.js';
 import { ZERO } from './money.js';
 import * as Money from './money.js';
+import type { AdvanceCharge } from './advance.js';
+import * as Advances from './advance.js';
 import type { SitePeriod } from './period.js';
 import type { WageBase } from './wage-base.js';
 import type { HalfDays } from './worked-days.js';
@@ -47,13 +49,26 @@ export interface WageBreakdown {
   readonly allowance: Cents;
   /** Wages plus bonus plus allowance, before the advance comes off. */
   readonly gross: Cents;
+  /** The instalment charged in this period. */
   readonly advance: Cents;
+  /**
+   * What is still owed on the advance after this period.
+   *
+   * Derived from the total and what has been charged, never stored — a stored
+   * balance is a balance that drifts.
+   */
+  readonly advanceBalance: Cents;
   /** What is left to hand over. Negative means the advance was larger. */
   readonly toReceive: Cents;
 }
 
 /**
- * Daily wage × days tallied, plus bonus and allowance, minus the advance.
+ * Daily wage × days tallied, plus bonus and allowance, minus the instalment of
+ * the advance charged **in this period**.
+ *
+ * Charging is never automatic: what comes off here is the instalment somebody
+ * decided to charge, and a period with nothing charged takes nothing off. What
+ * is still owed is derived and travels along, never stored.
  *
  * A sick note pays the daily wage and earns no bonus. The two totals stay
  * apart all the way here because that is the only place both rules can be
@@ -77,7 +92,7 @@ export function calculate(
   site: SitePeriod,
   base: WageBase,
   tally: PeriodTally,
-  advance: Cents = ZERO,
+  advance: AdvanceCharge = Advances.NO_ADVANCE,
 ): WageBreakdown {
   // Checking is what freezes the base and what gives the empty days their
   // meaning. Calculating before it would price a grid nobody has read.
@@ -86,9 +101,9 @@ export function calculate(
       'A obra ainda não foi conferida neste período: sem a conferência a base de remuneração não está congelada, e os dias vazios ainda não significam nada.',
     );
   }
-  if (Money.isNegative(advance)) {
+  if (Money.isNegative(advance.now)) {
     throw new DomainError(
-      `O adiantamento não pode ser negativo; recebido ${Money.format(advance)}.`,
+      `O adiantamento não pode ser negativo; recebido ${Money.format(advance.now)}.`,
     );
   }
 
@@ -111,6 +126,7 @@ export function calculate(
       allowance: ZERO,
       gross: ZERO,
       advance: ZERO,
+      advanceBalance: Advances.balance(advance),
       toReceive: ZERO,
     };
   }
@@ -142,7 +158,8 @@ export function calculate(
     bonusForfeited,
     allowance: base.allowance,
     gross,
-    advance,
-    toReceive: Money.subtract(gross, advance),
+    advance: advance.now,
+    advanceBalance: Advances.balance(advance),
+    toReceive: Money.subtract(gross, advance.now),
   };
 }

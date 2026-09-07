@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as Advances from '../src/advance.js';
 import * as Attendance from '../src/attendance.js';
 import { fixedClock } from '../src/clock.js';
 import * as Entries from '../src/entry.js';
@@ -203,7 +204,7 @@ describe('bonus, allowance and advance', () => {
       period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
-      Money.brl(100),
+      Advances.paidInFull(Money.brl(100)),
     );
 
     expect(Money.format(result.gross)).toBe('R$ 275,10');
@@ -216,7 +217,7 @@ describe('bonus, allowance and advance', () => {
       period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
-      Money.brl(275, 10),
+      Advances.paidInFull(Money.brl(275, 10)),
     );
 
     expect(Money.isZero(result.toReceive)).toBe(true);
@@ -228,7 +229,7 @@ describe('bonus, allowance and advance', () => {
       period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
-      Money.brl(200),
+      Advances.paidInFull(Money.brl(200)),
     );
 
     expect(Money.isNegative(result.toReceive)).toBe(true);
@@ -355,6 +356,61 @@ describe('a gratificação, que é valor único do projeto', () => {
     expect(Money.format(comAtestado.bonus)).toBe('R$ 270,00');
     // E a quinzena não é zerada: atestado não é falta.
     expect(comAtestado.bonusForfeited).toBe(false);
+  });
+});
+
+describe('o adiantamento em parcelas', () => {
+  const base = wageBase(Money.brl(137, 55));
+
+  it('desconta só a parcela deste fechamento, e leva o saldo junto', () => {
+    const result = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([]),
+      Advances.advanceCharge(Money.brl(600), Money.brl(200), Money.brl(200)),
+    );
+
+    // Dez dias × R$ 137,55 = R$ 1.375,50, menos os R$ 200,00 desta parcela.
+    expect(Money.format(result.gross)).toBe('R$ 1.375,50');
+    expect(Money.format(result.advance)).toBe('R$ 200,00');
+    expect(Money.format(result.toReceive)).toBe('R$ 1.175,50');
+    // E o que ainda falta viaja junto do número, derivado.
+    expect(Money.format(result.advanceBalance)).toBe('R$ 200,00');
+  });
+
+  it('não desconta nada num fechamento em que ninguém cobrou parcela', () => {
+    // A cobrança nunca é automática. Ter dívida não é ter desconto.
+    const result = Wages.calculate(
+      fortnight(),
+      base,
+      tallyOf([]),
+      Advances.advanceCharge(Money.brl(600), Money.brl(200)),
+    );
+
+    expect(Money.isZero(result.advance)).toBe(true);
+    expect(Money.format(result.toReceive)).toBe('R$ 1.375,50');
+    // O saldo continua o que era: nada foi cobrado aqui.
+    expect(Money.format(result.advanceBalance)).toBe('R$ 400,00');
+  });
+
+  it('leva o saldo mesmo para quem está fora do cálculo', () => {
+    // A remuneração não é calculada; a dívida continua existindo, e some da
+    // tela seria fingir que ela foi paga.
+    const result = Wages.calculate(
+      fortnight(),
+      wageBase(
+        Money.brl(137, 55),
+        Money.brl(0),
+        Money.brl(0),
+        'FORA_DO_CALCULO',
+      ),
+      tallyOf([]),
+      Advances.advanceCharge(Money.brl(600), Money.brl(200)),
+    );
+
+    expect(result.outOfCalculation).toBe(true);
+    expect(Money.isZero(result.advance)).toBe(true);
+    expect(Money.format(result.advanceBalance)).toBe('R$ 400,00');
   });
 });
 
@@ -532,7 +588,7 @@ describe('what the calculation refuses', () => {
         fortnight(),
         wageBase(Money.brl(137, 55)),
         tallyOf([]),
-        Money.brl(-10),
+        Advances.paidInFull(Money.brl(-10)),
       ),
     ).toThrow(/adiantamento não pode ser negativo/);
   });

@@ -165,25 +165,18 @@ o estado e a ordem.
       para todos, numa constante que ninguém preenche, e **mesmo assim
       congelada por período**: a constante é a origem no ato de congelar, e o
       cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
+- [x] **adiantamento em parcelas** — divergência 11.3. Valor cheio, parcelas
+      cobradas num fechamento escolhido, e o saldo **derivado** — sem coluna em
+      lugar nenhum ([ADR 0011](adr/0011-adiantamento-em-parcelas.md)).
 - [x] **o regime de remuneração** — divergência 11.7. Os três regimes existem,
       congelados como a diária e independentes do vínculo. `fora_do_calculo`
       trouxe junto a regra em letras miúdas: a pessoa aparece **marcada**, a
       tela não mostra `R$ 0,00`, e não há recibo
       ([ADR 0010](adr/0010-regime-de-remuneracao.md)).
 
-**Em aberto, na ordem em que compensa atacar:**
-
-- [ ] **adiantamento em parcelas** — divergência 11.3, e a **última que ainda
-      muda uma conta**. `calculate` recebe um
-      valor; o negócio tem parcelas, cada uma cobrada num fechamento escolhido,
-      e saldo devedor **derivado** delas. Saldo guardado é saldo que
-      desencontra.
-
-- [ ] **abonar a coluna inteira de uma vez** — nasceu do abono, e não é
-      divergência: é gesto de tela em cima da marca que já existe. Feriado vale
-      para todo mundo no mesmo dia, e hoje a marca é lançada pessoa por pessoa.
-      **Pronto quando:** der para abonar o dia de uma obra inteira num gesto, e
-      desfazer do mesmo jeito.
+**Em aberto, na ordem em que compensa atacar.** Nenhuma delas muda uma conta: a
+seção 11 não tem mais divergência de regra. O que falta é **operação** — três
+coisas que só o seed sabe fazer.
 
 - [ ] **o vínculo** — divergência 11.8. `com_carteira`, `sem_carteira` e
       `terceirizado`, o outro eixo da seção 2 da especificação. Não muda
@@ -196,6 +189,13 @@ o estado e a ordem.
       `NOT_OPENED` continua sendo um estado que nada alcança.
       **Pronto quando:** der para criar um fechamento com datas escolhidas, e
       `NOT_OPENED` deixar de ser inalcançável.
+
+- [ ] **registrar adiantamento e cobrar parcela pela tela** — a mesma lacuna do
+      item acima, e pelo mesmo motivo: a regra existe e a operação não. Hoje só
+      o seed escreve adiantamento e parcela.
+      **Pronto quando:** der para registrar um adiantamento e escolher em que
+      fechamento cada parcela é cobrada — inclusive não cobrar em nenhum, que é
+      um mês normal.
 
 A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
 entra aqui se for feita, não como fase. Note que ela traz uma regra que o

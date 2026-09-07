@@ -24,6 +24,8 @@ async function main(): Promise<void> {
 
   try {
     await prisma.$transaction([
+      prisma.advanceInstalment.deleteMany(),
+      prisma.advance.deleteMany(),
       prisma.dailyEntry.deleteMany(),
       prisma.periodWageBase.deleteMany(),
       prisma.conference.deleteMany(),
@@ -59,6 +61,8 @@ async function main(): Promise<void> {
         })),
       }),
       prisma.periodWageBase.createMany({ data: [...data.bases] }),
+      prisma.advance.createMany({ data: [...data.advances] }),
+      prisma.advanceInstalment.createMany({ data: [...data.instalments] }),
       prisma.dailyEntry.createMany({
         data: data.entries.map((entry) => ({
           id: entry.id,
@@ -73,8 +77,9 @@ async function main(): Promise<void> {
 
     console.log(
       `Banco semeado: ${data.sites.length} obras, ${data.workers.length} funcionários, ` +
-        `${data.periods.length} períodos, ${data.conferences.length} conferências ` +
-        `e ${data.entries.length} lançamentos.`,
+        `${data.periods.length} períodos, ${data.conferences.length} conferências, ` +
+        `${data.entries.length} lançamentos e ` +
+        `${data.advances.length} adiantamentos em ${data.instalments.length} parcelas.`,
     );
   } finally {
     await prisma.$disconnect();

@@ -131,6 +131,7 @@ const CALCULATION = {
         allowance: { cents: 0, formatted: 'R$ 0,00' },
         gross: { cents: 34388, formatted: 'R$ 343,88' },
         advance: { cents: 0, formatted: 'R$ 0,00' },
+        advanceBalance: { cents: 0, formatted: 'R$ 0,00' },
         toReceive: { cents: 34388, formatted: 'R$ 343,88' },
       },
     },
@@ -351,6 +352,52 @@ describe('a closed period', () => {
 
     // O valor a receber é o caminho para o recibo, e sai do cálculo.
     expect(screen.getByTitle('Ver recibo').textContent).toBe('R$ 343,88');
+  });
+});
+
+describe('o saldo do adiantamento', () => {
+  it('avisa no valor a receber que ainda falta pagar', async () => {
+    // O saldo muda o total das próximas quinzenas sem aparecer nesta. Quem
+    // confere precisa saber que ele existe antes de abrir o recibo.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/obras') return new Response(JSON.stringify(SITES));
+        if (url.endsWith('/apuracao'))
+          return new Response(
+            JSON.stringify({
+              ...TALLY,
+              period: { ...TALLY.period, status: 'CLOSED', conferred: true },
+            }),
+          );
+        if (url.endsWith('/calculo'))
+          return new Response(
+            JSON.stringify({
+              ...CALCULATION,
+              workers: [
+                {
+                  ...CALCULATION.workers[0],
+                  breakdown: {
+                    ...CALCULATION.workers[0]?.breakdown,
+                    advance: { cents: 12000, formatted: 'R$ 120,00' },
+                    advanceBalance: { cents: 12000, formatted: 'R$ 120,00' },
+                  },
+                },
+              ],
+            }),
+          );
+        return new Response(JSON.stringify({}));
+      }),
+    );
+
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+
+    expect(
+      await screen.findByTitle(
+        'Ver recibo — ainda faltam R$ 120,00 do adiantamento',
+      ),
+    ).toBeDefined();
   });
 });
 

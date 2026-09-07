@@ -63,6 +63,12 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
   esperado, então quem trabalhou metade dele trabalhou a mais — e a regra que
   pune a metade não pode alcançá-lo
   ([ADR 0008](docs/adr/0008-meio-dia-como-status.md)).
+- **O saldo do adiantamento não é guardado em lugar nenhum.** Ele é a
+  subtração entre o que foi adiantado e o que já se cobrou, feita toda vez — e
+  a cobrança nunca é automática: fechamento sem parcela decidida não desconta
+  nada, o que é um mês normal. Saldo guardado é saldo que desencontra no dia em
+  que alguém corrige uma parcela e esquece dele
+  ([ADR 0011](docs/adr/0011-adiantamento-em-parcelas.md)).
 - **Quem está fora do cálculo aparece marcado, e nunca some.** Há um regime em
   que a presença é apurada e a remuneração não é calculada — e a diferença entre
   isso e "ganhou R$ 0,00" é o sistema não afirmar uma coisa que não sabe. A tela
@@ -178,8 +184,8 @@ banco. A regra e o porquê estão em
 ## Escopo
 
 **Dentro:** cadastro de obras e funcionários, regime de remuneração, apuração
-diária, conferência da obra, abono de falta, fechamento de período, cálculo de
-remuneração bruta e recibo em PDF.
+diária, conferência da obra, abono de falta, fechamento de período,
+adiantamento em parcelas, cálculo de remuneração bruta e recibo em PDF.
 
 **Fora, por decisão:** encargos, tributos, folha de pagamento oficial, rescisão
 e salário-família. O número que sai daqui é **insumo bruto para conferência

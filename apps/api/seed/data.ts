@@ -77,7 +77,21 @@ export interface SeedWageBase {
   readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
   readonly bonusPerDayCents: number;
   readonly allowanceCents: number;
-  readonly advanceCents: number;
+}
+
+/** Um adiantamento, com o valor cheio. O saldo não existe como campo. */
+export interface SeedAdvance {
+  readonly id: string;
+  readonly workerId: string;
+  readonly totalCents: number;
+}
+
+/** Uma parcela, cobrada num fechamento escolhido. */
+export interface SeedInstalment {
+  readonly id: string;
+  readonly advanceId: string;
+  readonly periodId: string;
+  readonly amountCents: number;
 }
 
 export interface SeedData {
@@ -85,6 +99,8 @@ export interface SeedData {
   readonly workers: readonly SeedWorker[];
   readonly periods: readonly SeedPeriod[];
   readonly conferences: readonly SeedConference[];
+  readonly advances: readonly SeedAdvance[];
+  readonly instalments: readonly SeedInstalment[];
   readonly entries: readonly SeedEntry[];
   readonly bases: readonly SeedWageBase[];
 }
@@ -180,7 +196,6 @@ export function buildSeedData(): SeedData {
         // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
         bonusPerDayCents: BONUS_PER_DAY,
         allowanceCents: dice.chance(0.4) ? dice.between(20, 90) * 100 : 0,
-        advanceCents: dice.chance(0.35) ? dice.between(5, 40) * 1000 : 0,
       });
 
       for (const day of days) {
@@ -207,7 +222,58 @@ export function buildSeedData(): SeedData {
     }
   }
 
-  return { sites, workers, periods, conferences, entries, bases };
+  /**
+   * Adiantamentos, em parcelas que atravessam os dois fechamentos.
+   *
+   * Três casos, de propósito, porque são os três que a regra tem: um já
+   * quitado, um com saldo aberto e cobrando parcela agora, e um com saldo
+   * aberto e **nada cobrado neste fechamento** — que é o caso que prova que a
+   * cobrança não é automática.
+   */
+  const advances: SeedAdvance[] = [];
+  const instalments: SeedInstalment[] = [];
+  const [closed, open] = periods;
+
+  for (const [index, worker] of workers.entries()) {
+    if (index % 4 !== 0 || closed === undefined || open === undefined) continue;
+
+    const id = `adiantamento-${worker.id}`;
+    const shape = (index / 4) % 3;
+    const parcela = dice.between(10, 30) * 1000;
+
+    advances.push({
+      id,
+      workerId: worker.id,
+      totalCents: shape === 0 ? parcela * 2 : parcela * 3,
+    });
+    instalments.push({
+      id: `${id}-1`,
+      advanceId: id,
+      periodId: closed.id,
+      amountCents: parcela,
+    });
+    // shape 0: a segunda parcela quita. shape 1: cobra e ainda sobra saldo.
+    // shape 2: não cobra nada agora — dívida sem desconto, que é normal.
+    if (shape !== 2) {
+      instalments.push({
+        id: `${id}-2`,
+        advanceId: id,
+        periodId: open.id,
+        amountCents: parcela,
+      });
+    }
+  }
+
+  return {
+    sites,
+    workers,
+    periods,
+    conferences,
+    advances,
+    instalments,
+    entries,
+    bases,
+  };
 }
 
 /**
