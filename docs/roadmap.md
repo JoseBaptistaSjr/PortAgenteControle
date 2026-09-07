@@ -165,6 +165,10 @@ o estado e a ordem.
       para todos, numa constante que ninguém preenche, e **mesmo assim
       congelada por período**: a constante é a origem no ato de congelar, e o
       cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
+- [x] **registrar adiantamento e cobrar parcela pela tela** — a regra do
+      [ADR 0011](adr/0011-adiantamento-em-parcelas.md) passou a ser
+      alcançável, inclusive o "não cobrar", que é o gesto que prova que dever e
+      ser descontado são coisas diferentes.
 - [x] **criar e abrir um fechamento pela tela** — e, junto, o **cadastro de
       remuneração** de onde a conferência copia a base, que não existia. A
       diária passou a poder estar ausente, e ausente não é zero: o cálculo
@@ -188,10 +192,12 @@ coisas que só o seed sabe fazer.
       cálculo nenhum: entra na elegibilidade à cesta básica, que está fora de
       escopo. Fica registrado para não parecer esquecimento.
 
-- [ ] **editar o cadastro, registrar adiantamento e cobrar parcela pela tela** —
-      a lacuna de operação que sobrou, e a lista dela agora está completa. A
-      regra dos três existe; a tela, não. Hoje só o seed escreve cadastro,
-      adiantamento e parcela.
+- [ ] **editar o cadastro pela tela** — a lacuna de operação que sobrou. Regime,
+      diária e auxílio vigentes só são escritos pelo seed, e é deles que a
+      conferência copia a base.
+      **Pronto quando:** der para mudar o cadastro de alguém e a mudança valer
+      só dali para a frente — as quinzenas já conferidas continuam com o valor
+      que congelaram.
       **Pronto quando:** der para registrar um adiantamento e escolher em que
       fechamento cada parcela é cobrada — inclusive não cobrar em nenhum, que é
       um mês normal.

@@ -1,4 +1,5 @@
 import type {
+  AdvanceView,
   CalculationView,
   PeriodTallyView,
   ReceiptView,
@@ -87,6 +88,36 @@ export const api = {
 
   receiptPdfUrl: (periodId: string, siteId: string, workerId: string) =>
     `/api/periodos/${periodId}/obras/${siteId}/funcionarios/${workerId}/recibo.pdf`,
+
+  advances: (periodId: string, siteId: string) =>
+    request<readonly AdvanceView[]>(
+      `/periodos/${periodId}/obras/${siteId}/adiantamentos`,
+    ),
+
+  /** Registrar um adiantamento pelo valor cheio. As parcelas vêm depois. */
+  recordAdvance: (workerId: string, totalCents: number) =>
+    request<{ id: string }>(`/funcionarios/${workerId}/adiantamentos`, {
+      method: 'POST',
+      body: JSON.stringify({ totalCents }),
+    }),
+
+  /** Cobrar uma parcela neste fechamento, ou trocar a que estava cobrada. */
+  chargeInstalment: (
+    periodId: string,
+    advanceId: string,
+    amountCents: number,
+  ) =>
+    request<{ ok: boolean }>(
+      `/periodos/${periodId}/adiantamentos/${advanceId}/parcela`,
+      { method: 'POST', body: JSON.stringify({ amountCents }) },
+    ),
+
+  /** Descobrar: este fechamento volta a não descontar nada. */
+  dropInstalment: (periodId: string, advanceId: string) =>
+    request<{ ok: boolean }>(
+      `/periodos/${periodId}/adiantamentos/${advanceId}/parcela`,
+      { method: 'DELETE' },
+    ),
 
   /** Criar um fechamento com as datas escolhidas. Ele nasce não aberto. */
   createPeriod: (start: string, end: string) =>

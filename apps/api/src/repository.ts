@@ -237,6 +237,107 @@ export class Repository {
     ]);
   }
 
+  /** Os adiantamentos de uma obra, com o que cada fechamento já cobrou. */
+  async advancesOfSite(site: string): Promise<
+    ReadonlyArray<{
+      readonly id: string;
+      readonly workerId: string;
+      readonly workerName: string;
+      readonly totalCents: number;
+      readonly instalments: ReadonlyArray<{
+        readonly periodId: string;
+        readonly amountCents: number;
+      }>;
+    }>
+  > {
+    const rows = await this.prisma.advance.findMany({
+      where: { worker: { siteId: site } },
+      include: { worker: true, instalments: true },
+      orderBy: { id: 'asc' },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      workerId: row.workerId,
+      workerName: row.worker.name,
+      totalCents: row.totalCents,
+      instalments: row.instalments.map((each) => ({
+        periodId: each.periodId,
+        amountCents: each.amountCents,
+      })),
+    }));
+  }
+
+  async advance(id: string): Promise<{
+    readonly id: string;
+    readonly workerId: string;
+    readonly totalCents: number;
+    readonly instalments: ReadonlyArray<{
+      readonly periodId: string;
+      readonly amountCents: number;
+    }>;
+  }> {
+    const row = await this.prisma.advance.findUnique({
+      where: { id },
+      include: { instalments: true },
+    });
+    if (row === null) {
+      throw new DomainError(`Adiantamento ${id} não encontrado.`);
+    }
+    return {
+      id: row.id,
+      workerId: row.workerId,
+      totalCents: row.totalCents,
+      instalments: row.instalments.map((each) => ({
+        periodId: each.periodId,
+        amountCents: each.amountCents,
+      })),
+    };
+  }
+
+  async recordAdvance(input: {
+    readonly id: string;
+    readonly workerId: string;
+    readonly totalCents: number;
+  }): Promise<void> {
+    await this.prisma.advance.create({ data: input });
+  }
+
+  /**
+   * Cobrar uma parcela neste fechamento — ou trocar a que já estava cobrada.
+   *
+   * `upsert` porque a decisão é do operador e ele pode mudá-la: uma parcela
+   * por adiantamento e fechamento, e mexer nela é mexer na mesma linha.
+   */
+  async chargeInstalment(input: {
+    readonly advanceId: string;
+    readonly periodId: string;
+    readonly amountCents: number;
+  }): Promise<void> {
+    await this.prisma.advanceInstalment.upsert({
+      where: {
+        advanceId_periodId: {
+          advanceId: input.advanceId,
+          periodId: input.periodId,
+        },
+      },
+      create: {
+        id: `${input.advanceId}-${input.periodId}`,
+        advanceId: input.advanceId,
+        periodId: input.periodId,
+        amountCents: input.amountCents,
+      },
+      update: { amountCents: input.amountCents },
+    });
+  }
+
+  /** Descobrar: o fechamento volta a não descontar nada deste adiantamento. */
+  async dropInstalment(advanceId: string, periodId: string): Promise<void> {
+    await this.prisma.advanceInstalment.deleteMany({
+      where: { advanceId, periodId },
+    });
+  }
+
   /** Um fechamento novo, com as datas que o operador escolheu. */
   async createPeriod(input: {
     readonly id: string;

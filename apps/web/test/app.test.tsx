@@ -144,6 +144,18 @@ const CALCULATION = {
   ],
 };
 
+const ADVANCES = [
+  {
+    id: 'adiantamento-1',
+    workerId: 'func-01',
+    worker: 'Alfa Fulano',
+    total: { cents: 60000, formatted: 'R$ 600,00' },
+    before: { cents: 30000, formatted: 'R$ 300,00' },
+    now: { cents: 0, formatted: 'R$ 0,00' },
+    balance: { cents: 30000, formatted: 'R$ 300,00' },
+  },
+];
+
 const posted: Array<{ url: string; method: string; body: unknown }> = [];
 
 function stubFetch(overrides: Record<string, unknown> = {}): void {
@@ -170,7 +182,9 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
             ? { ...TALLY, ...overrides }
             : url.endsWith('/calculo')
               ? CALCULATION
-              : {};
+              : url.endsWith('/adiantamentos')
+                ? ADVANCES
+                : {};
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -401,6 +415,61 @@ describe('the checking, which is what the empty day waits for', () => {
 
     expect(screen.getByText('Fechar período')).toBeDefined();
     expect(screen.queryByText('Conferir obra')).toBeNull();
+  });
+});
+
+describe('o adiantamento, cobrado por decisão', () => {
+  const openBoard = async (): Promise<void> => {
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+    await screen.findByText(/hoje é 2026-08-26/);
+  };
+
+  it('mostra o que falta ao lado do que está sendo cobrado', async () => {
+    // "Cobrado aqui" em R$ 0,00 com saldo em aberto é o caso que prova que
+    // dever e ser descontado são coisas diferentes.
+    await openBoard();
+    await screen.findByText('Adiantamentos');
+
+    expect(screen.getByText('R$ 600,00')).toBeDefined();
+    expect(screen.getAllByText('R$ 300,00').length).toBeGreaterThan(0);
+  });
+
+  it('cobra a parcela que o operador digitou, e não uma que ele não pediu', async () => {
+    await openBoard();
+    await screen.findByText('Adiantamentos');
+
+    fireEvent.change(screen.getByLabelText('Parcela de Alfa Fulano'), {
+      target: { value: '150,00' },
+    });
+    fireEvent.click(screen.getByText('Cobrar'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.url).toContain(
+      '/periodos/quinzena-2/adiantamentos/adiantamento-1/parcela',
+    );
+    expect(posted[0]?.body).toEqual({ amountCents: 15000 });
+  });
+
+  it('registra um adiantamento pelo valor cheio', async () => {
+    await openBoard();
+    await screen.findByText('Adiantamentos');
+
+    fireEvent.change(screen.getByLabelText('Adiantar a'), {
+      target: { value: 'func-01' },
+    });
+    fireEvent.change(screen.getByLabelText('R$'), {
+      target: { value: '900' },
+    });
+    fireEvent.click(screen.getByText('Registrar adiantamento'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.url).toBe('/api/funcionarios/func-01/adiantamentos');
+    expect(posted[0]?.body).toEqual({ totalCents: 90000 });
   });
 });
 
