@@ -349,11 +349,15 @@ há recibo — o maço da obra pula quem não tem o que assinar.
 nenhum — entra na elegibilidade à cesta básica, que está fora do escopo atual —
 mas é o outro eixo da mesma seção, e agora o único dela que falta.
 
-### 11.3 O adiantamento é um valor, não parcelas
+### 11.3 O adiantamento era um valor — resolvido
 
-`calculate` recebe `advance: Cents`. O negócio tem adiantamento com **parcelas**,
-cada uma cobrada num fechamento escolhido, e saldo devedor **derivado** das
-parcelas — nunca armazenado.
+Passou a ser valor cheio com parcelas, cada uma cobrada num fechamento
+escolhido, e o saldo derivado das parcelas — sem coluna em lugar nenhum
+([ADR 0011](adr/0011-adiantamento-em-parcelas.md)).
+
+As duas frases da seção 6 que o modelo antigo não conseguia dizer passaram a
+ter forma: a cobrança não é automática (fechamento sem parcela não desconta
+nada, e isso é normal), e o saldo é subtração, não campo.
 
 ### 11.4 Meio dia era quantidade — resolvido
 
@@ -392,11 +396,15 @@ Este arquivo diz o que o negócio faz, e a seção 11 diz onde o código ainda n
 faz. **Onde o projeto está não se lê aqui** — mora nos checkboxes do
 [roadmap](roadmap.md), que é a casa única desse fato.
 
-Seis divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005), o
+Sete divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005), o
 período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008), a
-gratificação (ADR 0009) e o regime (ADR 0010). Sobrou a **11.3**, o adiantamento
-em parcelas — a única que ainda muda uma conta —, e a **11.8**, o vínculo, que
-não muda nenhuma.
+gratificação (ADR 0009), o regime (ADR 0010) e o adiantamento (ADR 0011).
+**Nenhuma das que sobraram muda uma conta**: a 11.6 é escopo cortado de
+propósito, e a 11.8, o vínculo, entra na cesta básica, que está fora.
+
+O que falta hoje não é regra — é operação: não há como **criar um fechamento**,
+**registrar um adiantamento** nem **cobrar uma parcela** pelo sistema. O seed
+escreve os três.
 
 Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
 são divergências e sim trabalho que elas destravaram: **criar um fechamento**

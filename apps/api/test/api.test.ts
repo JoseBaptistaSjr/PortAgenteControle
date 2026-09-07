@@ -174,7 +174,9 @@ withDatabase('the API over a seeded database', () => {
   it('checking a site turns its empty days into presence', async () => {
     // The act the whole tally turns on, over HTTP. Before it the grid says
     // nobody looked; after it, the same grid says the ordinary happened.
-    const statusesOf = async (): Promise<readonly string[]> => {
+    const gridOf = async (): Promise<
+      ReadonlyArray<{ day: string; status: string }>
+    > => {
       const response = await app.inject({
         method: 'GET',
         url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
@@ -184,12 +186,15 @@ withDatabase('the API over a seeded database', () => {
           tally: { days: ReadonlyArray<{ day: string; status: string }> };
         }>;
       };
-      return (body.workers[0]?.tally.days ?? [])
-        .filter((each) => each.day === '2026-08-17')
-        .map((each) => each.status);
+      return body.workers[0]?.tally.days ?? [];
     };
 
-    expect(await statusesOf()).toEqual(['PENDING']);
+    // Um dia sem lançamento, escolhido pela grade e não fixado à mão: o seed
+    // muda de valores quando muda de forma, e um dia cravado aqui amarraria
+    // este teste ao sorteio.
+    const before = await gridOf();
+    const empty = before.find((each) => each.status === 'PENDING')?.day;
+    expect(empty).toBeDefined();
 
     const checked = await app.inject({
       method: 'POST',
@@ -197,7 +202,8 @@ withDatabase('the API over a seeded database', () => {
     });
     expect(checked.statusCode).toBe(200);
 
-    expect(await statusesOf()).toEqual(['WORKED']);
+    const after = await gridOf();
+    expect(after.find((each) => each.day === empty)?.status).toBe('WORKED');
   });
 
   it('refuses to check the same site twice', async () => {
@@ -330,12 +336,18 @@ withDatabase('the API over a seeded database', () => {
         breakdown: {
           gross: { formatted: string };
           toReceive: { cents: number };
+          advance: { formatted: string };
+          advanceBalance: { formatted: string };
         };
       }>;
     };
     const worker = body.workers.find((each) => each.name === 'Alfa Fulano');
-    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.548,00');
-    expect(worker?.breakdown.toReceive.cents).toBe(154800);
+    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.875,00');
+    expect(worker?.breakdown.toReceive.cents).toBe(175500);
+    // Uma parcela do adiantamento cobrada aqui, e o saldo derivado viajando
+    // junto: o que ainda falta não é coluna em lugar nenhum.
+    expect(worker?.breakdown.advance.formatted).toBe('R$ 120,00');
+    expect(worker?.breakdown.advanceBalance.formatted).toBe('R$ 120,00');
   });
 
   it('hands over a receipt with the amount written out', async () => {
@@ -346,7 +358,7 @@ withDatabase('the API over a seeded database', () => {
     expect(response.statusCode).toBe(200);
 
     const body = response.json() as { totalInWords: string; text: string };
-    expect(body.totalInWords).toBe('mil quinhentos e quarenta e oito reais');
+    expect(body.totalInWords).toBe('mil setecentos e cinquenta e cinco reais');
     expect(body.text).toContain('Assinatura:');
     expect(body.text).toContain('Não substitui folha de pagamento');
   });

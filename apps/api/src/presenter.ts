@@ -79,6 +79,7 @@ export function breakdown(subject: WageBreakdown): Record<string, unknown> {
     allowance: amount(subject.allowance),
     gross: amount(subject.gross),
     advance: amount(subject.advance),
+    advanceBalance: amount(subject.advanceBalance),
     toReceive: amount(subject.toReceive),
   };
 }

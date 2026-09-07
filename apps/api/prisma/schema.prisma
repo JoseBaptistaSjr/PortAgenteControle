@@ -51,8 +51,9 @@ model Worker {
   name    String
   siteId  String
   site    Site             @relation(fields: [siteId], references: [id])
-  entries DailyEntry[]
-  bases   PeriodWageBase[]
+  entries  DailyEntry[]
+  bases    PeriodWageBase[]
+  advances Advance[]
 
   @@index([siteId])
 }
@@ -71,6 +72,7 @@ model Period {
   conferences Conference[]
   entries     DailyEntry[]
   bases       PeriodWageBase[]
+  instalments AdvanceInstalment[]
 
   @@unique([startsOn, endsOn])
 }
@@ -91,6 +93,38 @@ model Conference {
 
   @@id([periodId, siteId])
   @@index([siteId])
+}
+
+/// Um adiantamento, com o valor cheio de quando foi entregue.
+///
+/// **Não há coluna de saldo.** O saldo é a subtração entre este total e as
+/// parcelas cobradas, calculada toda vez — saldo guardado é saldo que
+/// desencontra no dia em que alguém corrigir uma parcela e esquecer dele.
+model Advance {
+  id          String              @id
+  workerId    String
+  worker      Worker              @relation(fields: [workerId], references: [id])
+  totalCents  Int
+  instalments AdvanceInstalment[]
+
+  @@index([workerId])
+}
+
+/// Uma parcela, cobrada num fechamento escolhido.
+///
+/// A cobrança nunca é automática: a parcela existe porque alguém decidiu
+/// cobrá-la naquele período. Um fechamento sem linha aqui não desconta nada,
+/// e isso é um mês normal.
+model AdvanceInstalment {
+  id          String   @id
+  advanceId   String
+  advance     Advance  @relation(fields: [advanceId], references: [id])
+  periodId    String
+  period      Period   @relation(fields: [periodId], references: [id])
+  amountCents Int
+
+  @@unique([advanceId, periodId])
+  @@index([periodId])
 }
 
 model DailyEntry {
@@ -130,8 +164,7 @@ model PeriodWageBase {
   regime           WageRegime @default(PROPRIO)
   dailyWageCents   Int
   bonusPerDayCents Int    @default(0)
-  allowanceCents   Int    @default(0)
-  advanceCents     Int    @default(0)
+  allowanceCents   Int        @default(0)
 
   @@id([periodId, workerId])
 }

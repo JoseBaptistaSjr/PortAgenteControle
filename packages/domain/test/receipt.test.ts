@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as Advances from '../src/advance.js';
 import * as Attendance from '../src/attendance.js';
 import { fixedClock } from '../src/clock.js';
 import * as Entries from '../src/entry.js';
@@ -74,7 +75,7 @@ const build = (options: {
     period,
     base,
     tally,
-    options.advance ?? Money.brl(0),
+    Advances.paidInFull(options.advance ?? Money.brl(0)),
   );
   return Receipts.receipt({
     worker: WORKER,

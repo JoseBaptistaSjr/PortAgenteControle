@@ -1,4 +1,5 @@
 import type {
+  AdvanceCharge,
   DailyEntry,
   Period,
   Site,
@@ -8,6 +9,7 @@ import type {
   WorkDate,
 } from '@portagentecontrole/domain';
 import {
+  Advances,
   DomainError,
   Entries,
   Money,
@@ -47,7 +49,7 @@ export interface WorkerTallyInput {
   readonly worker: Worker;
   readonly entries: readonly DailyEntry[];
   readonly base: WageBase;
-  readonly advance: ReturnType<typeof Money.cents>;
+  readonly advance: AdvanceCharge;
 }
 
 export class Repository {
@@ -115,8 +117,13 @@ export class Repository {
       include: {
         entries: { where: { periodId: record.id }, orderBy: { onDay: 'asc' } },
         bases: { where: { periodId: record.id } },
+        // O adiantamento inteiro, com todas as parcelas: o saldo é derivado
+        // aqui e agora, e não existe coluna para ele em lugar nenhum.
+        advances: { include: { instalments: { include: { period: true } } } },
       },
     });
+
+    const startsOn = toColumnDate(record.sitePeriod.period.start);
 
     return workers.map((row) => {
       const base = row.bases[0];
@@ -144,7 +151,7 @@ export class Repository {
           Money.cents(base.allowanceCents),
           base.regime,
         ),
-        advance: Money.cents(base.advanceCents),
+        advance: chargeOf(row.advances, record.id, startsOn),
       };
     });
   }
@@ -231,4 +238,46 @@ export class Repository {
       ),
     };
   }
+}
+
+/**
+ * O adiantamento desta pessoa, visto deste fechamento.
+ *
+ * Uma pessoa pode ter mais de um adiantamento em aberto, e o que interessa ao
+ * cálculo é a soma: quanto foi adiantado ao todo, quanto os fechamentos
+ * anteriores já cobraram, e quanto este cobra. O "anterior" é decidido pela
+ * data de início do período, e não pela ordem em que as linhas foram escritas.
+ */
+function chargeOf(
+  advances: ReadonlyArray<{
+    totalCents: number;
+    instalments: ReadonlyArray<{
+      periodId: string;
+      amountCents: number;
+      period: { startsOn: Date };
+    }>;
+  }>,
+  periodId: string,
+  startsOn: Date,
+): AdvanceCharge {
+  let total = 0;
+  let before = 0;
+  let now = 0;
+
+  for (const advance of advances) {
+    total += advance.totalCents;
+    for (const instalment of advance.instalments) {
+      if (instalment.periodId === periodId) {
+        now += instalment.amountCents;
+      } else if (instalment.period.startsOn < startsOn) {
+        before += instalment.amountCents;
+      }
+    }
+  }
+
+  return Advances.advanceCharge(
+    Money.cents(total),
+    Money.cents(before),
+    Money.cents(now),
+  );
 }
