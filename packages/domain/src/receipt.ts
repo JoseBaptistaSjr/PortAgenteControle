@@ -106,7 +106,9 @@ function linesOf(
 ): readonly ReceiptLine[] {
   const lines: ReceiptLine[] = [];
 
-  if (breakdown.paidHalfDays > 0) {
+  // O recibo só existe depois do cálculo, e o cálculo recusa base sem diária:
+  // chegar aqui sem ela é impossível, e o tipo é que ainda não sabe disso.
+  if (breakdown.paidHalfDays > 0 && base.dailyWage !== undefined) {
     lines.push({
       label: `Diárias (${WorkedDays.format(breakdown.paidHalfDays)} × ${Money.format(base.dailyWage)})`,
       amount: breakdown.wages,

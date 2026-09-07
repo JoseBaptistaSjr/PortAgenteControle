@@ -21,6 +21,47 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O fechamento passou a ser criado pelo sistema
+
+**Data:** 2026-09-07
+
+Não havia como criar um fechamento: o seed escrevia os dois que existiam, e
+`NOT_OPENED` era um estado que nada alcançava — presente no enum, no domínio,
+nos testes e nos rótulos da tela, e inatingível.
+
+**Criar arrastou junto o motivo pelo qual não existia.** A especificação diz que
+a conferência copia *"os valores vigentes no cadastro"*, e não havia cadastro: o
+`Worker` tinha nome, obra e mais nada, e os valores só existiam já congelados.
+Um fechamento novo nasceria sem base nenhuma, e a apuração recusaria.
+
+**O que passou a existir:**
+
+- **Cadastro de remuneração no funcionário** — regime, diária e auxílio
+  vigentes. O cálculo nunca lê daqui: ele lê a cópia congelada, sempre.
+- **A conferência congela a base a partir dele**, que é o que a documentação
+  dela sempre disse e o que o seed fazia no lugar dela. Copia de quem ainda não
+  tem base, nunca reescreve o que já foi congelado.
+- **A diária pode estar ausente, e ausente não é zero.** Zero seria uma
+  resposta — esta pessoa ganha nada por dia. Ausente é uma pergunta: o cadastro
+  nunca teve o valor. O cálculo recusa e diz por quê, em vez de estimar. E é o
+  estado normal de quem está fora do cálculo.
+- **O ciclo inteiro:** criar → `NOT_OPENED` → abrir → `OPEN` → conferir por obra
+  → `CLOSED`. Lançar em fechamento não aberto é recusado, com a mensagem
+  dizendo o que fazer.
+
+**Dois fechamentos não podem cobrir o mesmo dia**, e isso não é organização: é
+dinheiro. O lançamento é único por pessoa e dia, então um dia coberto por dois
+teria lançamento em um só — e o outro leria o dia como vazio, isto é, presença.
+A pessoa seria paga duas vezes, e nada falharia.
+
+**As datas são escolhidas, não calculadas.** Dois campos, não um seletor de mês:
+uma quinzena pode começar em 31/08 e terminar em 11/09.
+
+Razão e alternativas descartadas no
+[ADR 0012](docs/adr/0012-o-ciclo-do-fechamento.md).
+
+---
+
 ## O adiantamento passou a ser cobrado em parcelas
 
 **Data:** 2026-09-07

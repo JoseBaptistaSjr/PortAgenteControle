@@ -63,6 +63,11 @@ Não é CRUD. As regras se contradizem de um jeito que só a operação real rev
   esperado, então quem trabalhou metade dele trabalhou a mais — e a regra que
   pune a metade não pode alcançá-lo
   ([ADR 0008](docs/adr/0008-meio-dia-como-status.md)).
+- **Diária ausente não é diária zero.** Zero é uma resposta — esta pessoa ganha
+  nada por dia. Ausente é uma pergunta: o cadastro nunca teve o valor. O cálculo
+  recusa e diz por quê em vez de estimar, porque uma quinzena precificada sobre
+  um palpite é um recibo que alguém assina
+  ([ADR 0012](docs/adr/0012-o-ciclo-do-fechamento.md)).
 - **O saldo do adiantamento não é guardado em lugar nenhum.** Ele é a
   subtração entre o que foi adiantado e o que já se cobrou, feita toda vez — e
   a cobrança nunca é automática: fechamento sem parcela decidida não desconta
@@ -117,7 +122,12 @@ Sobe web, API e banco **já semeado**. Não há passo manual, não é preciso cr
 usuário nem importar planilha: abre <http://localhost:5173> e o sistema está
 cheio, com uma quinzena fechada e outra em aberto.
 
-Na tela: clique numa quinzena para abrir a apuração. A quinzena em aberto
+Na tela: o fechamento é criado com as datas que você escolher — dois campos, e
+não um seletor de mês, porque uma quinzena pode começar em 31/08 e terminar em
+11/09. Ele nasce **não aberto**, é aberto num clique, e só então recebe
+lançamento.
+
+Clique numa quinzena para abrir a apuração. A quinzena em aberto
 começa **não conferida em duas das três obras**, e nenhum dia vazio significa
 nada nelas — é o estado que a demonstração existe para mostrar, e o painel traz
 as duas leituras lado a lado, no mesmo intervalo de datas.

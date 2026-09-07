@@ -61,12 +61,12 @@ describe('the same command builds the same database', () => {
   });
 
   it('says exactly what someone worked, and keeps saying it tomorrow', () => {
-    // Uma falta e uma meia diária escritas; os outros oito dias são presença
-    // porque ninguém teve nada a escrever sobre eles.
+    // Uma quinzena sem exceção nenhuma: dez dias úteis, dez presenças, e nem
+    // uma linha escrita. É o caso mais comum e o que menos gera dado.
     const tally = tallyFor('Charlie Fulano');
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('7,5');
-    expect(tally.absentDays).toBe(1);
-    expect(tally.partialDays).toBe(1);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('10');
+    expect(tally.absentDays).toBe(0);
+    expect(tally.partialDays).toBe(0);
     expect(tally.weekendDays).toBe(5);
   });
 });
@@ -145,12 +145,19 @@ describe('what the demo has to show', () => {
     // A grade tem dez dias úteis e é preenchida inteira, mas as linhas
     // gravadas são só as exceções. Afirmar a relação, e não um número, é o que
     // mantém este teste dizendo a mesma coisa quando o sorteio andar.
-    const worker = data.workers.find((each) => each.name === 'Charlie Fulano');
+    // Alguém com exceções: sem elas o teste passaria por vacuidade.
+    const worker = data.workers.find((each) =>
+      data.entries.some(
+        (entry) =>
+          entry.workerId === each.id && entry.periodId === closedPeriod?.id,
+      ),
+    );
+    expect(worker).toBeDefined();
     const written = data.entries.filter(
       (each) =>
         each.workerId === worker?.id && each.periodId === closedPeriod?.id,
     );
-    const tally = tallyFor('Charlie Fulano');
+    const tally = tallyFor(worker?.name ?? '');
 
     const decided =
       tally.absentDays +

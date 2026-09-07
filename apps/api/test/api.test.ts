@@ -51,6 +51,14 @@ withDatabase('the API over a seeded database', () => {
     await prisma.conference.deleteMany({
       where: { periodId: OPEN_PERIOD, siteId: SPARE_SITE },
     });
+    // Na ordem das chaves estrangeiras: sem apagar a conferência primeiro, o
+    // período não sai, e a execução seguinte encontra o que esta deixou.
+    const criados = { periodId: { startsWith: 'fechamento-' } };
+    await prisma.periodWageBase.deleteMany({ where: criados });
+    await prisma.conference.deleteMany({ where: criados });
+    await prisma.period.deleteMany({
+      where: { id: { startsWith: 'fechamento-' } },
+    });
     await app.close();
     await prisma.$disconnect();
   });
@@ -169,6 +177,99 @@ withDatabase('the API over a seeded database', () => {
       .find((each) => each.id === WORKER)
       ?.tally.days.find((each) => each.day === PENDING_DAY);
     expect(day?.status).toBe('PENDING');
+  });
+
+  it('cria um fechamento com as datas escolhidas, e ele nasce não aberto', async () => {
+    // NOT_OPENED deixou de ser estado que nada alcança: é o fechamento que
+    // existe e ainda não recebe lançamento.
+    const response = await app.inject({
+      method: 'POST',
+      url: '/periodos',
+      payload: { start: '2026-09-01', end: '2026-09-15' },
+    });
+
+    expect(response.statusCode).toBe(201);
+    const created = response.json() as { id: string; status: string };
+    expect(created.status).toBe('NOT_OPENED');
+
+    // E não aceita lançamento antes de ser aberto.
+    const lancamento = await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/obras/${SITE}/lancamentos`,
+      payload: { workerId: WORKER, day: '2026-09-01', kind: 'ABSENCE' },
+    });
+    expect(lancamento.statusCode).toBe(400);
+    expect((lancamento.json() as { erro: string }).erro).toMatch(
+      /ainda não foi aberto/,
+    );
+
+    const aberto = await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/abertura`,
+    });
+    expect(aberto.statusCode).toBe(200);
+    expect((aberto.json() as { status: string }).status).toBe('OPEN');
+  });
+
+  it('recusa um fechamento que se sobrepõe a outro', async () => {
+    // Dois fechamentos sobre o mesmo dia fariam o dia ser apurado — e pago —
+    // duas vezes: o lançamento é único por pessoa e dia, então o segundo
+    // período leria o dia como vazio, isto é, presença.
+    const response = await app.inject({
+      method: 'POST',
+      url: '/periodos',
+      payload: { start: '2026-08-10', end: '2026-08-20' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /um dia pertence a um fechamento só/,
+    );
+  });
+
+  it('a conferência congela a base a partir do cadastro', async () => {
+    // É o que a especificação §4 diz que ela faz, e o que o seed fazia no
+    // lugar dela. Depois disto o cadastro pode mudar: a quinzena não muda.
+    const criado = await app.inject({
+      method: 'POST',
+      url: '/periodos',
+      payload: { start: '2026-10-01', end: '2026-10-15' },
+    });
+    // Sem isto, um id ausente viraria `where: { periodId: undefined }`, que no
+    // Prisma não filtra nada — e a contagem seguinte mediria o banco inteiro.
+    expect(criado.statusCode).toBe(201);
+    const created = criado.json() as { id: string };
+    await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/abertura`,
+    });
+
+    const antes = await prisma.periodWageBase.count({
+      where: { periodId: created.id },
+    });
+    expect(antes).toBe(0);
+
+    await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/obras/${SITE}/conferencia`,
+    });
+
+    const bases = await prisma.periodWageBase.findMany({
+      where: { periodId: created.id },
+      include: { worker: true },
+    });
+    expect(bases.length).toBeGreaterThan(0);
+    for (const base of bases) {
+      expect(base.regime).toBe(base.worker.regime);
+      expect(base.dailyWageCents).toBe(base.worker.dailyWageCents);
+    }
+    // A diária ausente foi copiada como ausente, e não como zero.
+    expect(
+      bases.some(
+        (each) =>
+          each.regime === 'FORA_DO_CALCULO' && each.dailyWageCents === null,
+      ),
+    ).toBe(true);
   });
 
   it('checking a site turns its empty days into presence', async () => {
@@ -342,12 +443,12 @@ withDatabase('the API over a seeded database', () => {
       }>;
     };
     const worker = body.workers.find((each) => each.name === 'Alfa Fulano');
-    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.875,00');
-    expect(worker?.breakdown.toReceive.cents).toBe(175500);
+    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.711,50');
+    expect(worker?.breakdown.toReceive.cents).toBe(141150);
     // Uma parcela do adiantamento cobrada aqui, e o saldo derivado viajando
     // junto: o que ainda falta não é coluna em lugar nenhum.
-    expect(worker?.breakdown.advance.formatted).toBe('R$ 120,00');
-    expect(worker?.breakdown.advanceBalance.formatted).toBe('R$ 120,00');
+    expect(worker?.breakdown.advance.formatted).toBe('R$ 300,00');
+    expect(worker?.breakdown.advanceBalance.formatted).toBe('R$ 300,00');
   });
 
   it('hands over a receipt with the amount written out', async () => {
@@ -358,7 +459,9 @@ withDatabase('the API over a seeded database', () => {
     expect(response.statusCode).toBe(200);
 
     const body = response.json() as { totalInWords: string; text: string };
-    expect(body.totalInWords).toBe('mil setecentos e cinquenta e cinco reais');
+    expect(body.totalInWords).toBe(
+      'mil quatrocentos e onze reais e cinquenta centavos',
+    );
     expect(body.text).toContain('Assinatura:');
     expect(body.text).toContain('Não substitui folha de pagamento');
   });

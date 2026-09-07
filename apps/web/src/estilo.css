@@ -269,3 +269,20 @@ tbody th {
   font-style: italic;
   white-space: nowrap;
 }
+
+/* As datas são escolhidas, não calculadas: uma quinzena pode começar num mês
+   e terminar no outro, e por isso são dois campos e não um seletor de mês. */
+.novo-fechamento {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.novo-fechamento label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--pendente);
+}

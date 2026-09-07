@@ -165,6 +165,11 @@ o estado e a ordem.
       para todos, numa constante que ninguém preenche, e **mesmo assim
       congelada por período**: a constante é a origem no ato de congelar, e o
       cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
+- [x] **criar e abrir um fechamento pela tela** — e, junto, o **cadastro de
+      remuneração** de onde a conferência copia a base, que não existia. A
+      diária passou a poder estar ausente, e ausente não é zero: o cálculo
+      recusa em vez de estimar. `NOT_OPENED` deixou de ser estado morto
+      ([ADR 0012](adr/0012-o-ciclo-do-fechamento.md)).
 - [x] **adiantamento em parcelas** — divergência 11.3. Valor cheio, parcelas
       cobradas num fechamento escolhido, e o saldo **derivado** — sem coluna em
       lugar nenhum ([ADR 0011](adr/0011-adiantamento-em-parcelas.md)).
@@ -183,16 +188,10 @@ coisas que só o seed sabe fazer.
       cálculo nenhum: entra na elegibilidade à cesta básica, que está fora de
       escopo. Fica registrado para não parecer esquecimento.
 
-- [ ] **criar um fechamento pela tela** — nasceu do período virar da empresa. A
-      especificação diz que o operador escolhe as datas, e um fechamento pode
-      atravessar o mês (31/08 a 11/09). Hoje só o seed escreve período, e
-      `NOT_OPENED` continua sendo um estado que nada alcança.
-      **Pronto quando:** der para criar um fechamento com datas escolhidas, e
-      `NOT_OPENED` deixar de ser inalcançável.
-
-- [ ] **registrar adiantamento e cobrar parcela pela tela** — a mesma lacuna do
-      item acima, e pelo mesmo motivo: a regra existe e a operação não. Hoje só
-      o seed escreve adiantamento e parcela.
+- [ ] **editar o cadastro, registrar adiantamento e cobrar parcela pela tela** —
+      a lacuna de operação que sobrou, e a lista dela agora está completa. A
+      regra dos três existe; a tela, não. Hoje só o seed escreve cadastro,
+      adiantamento e parcela.
       **Pronto quando:** der para registrar um adiantamento e escolher em que
       fechamento cada parcela é cobrada — inclusive não cobrar em nenhum, que é
       um mês normal.

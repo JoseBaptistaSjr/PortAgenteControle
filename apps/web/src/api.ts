@@ -88,6 +88,19 @@ export const api = {
   receiptPdfUrl: (periodId: string, siteId: string, workerId: string) =>
     `/api/periodos/${periodId}/obras/${siteId}/funcionarios/${workerId}/recibo.pdf`,
 
+  /** Criar um fechamento com as datas escolhidas. Ele nasce não aberto. */
+  createPeriod: (start: string, end: string) =>
+    request<{ id: string; status: string }>('/periodos', {
+      method: 'POST',
+      body: JSON.stringify({ start, end }),
+    }),
+
+  /** Abrir o fechamento: daqui em diante ele recebe lançamento. */
+  openPeriod: (periodId: string) =>
+    request<{ id: string; status: string }>(`/periodos/${periodId}/abertura`, {
+      method: 'POST',
+    }),
+
   /** Conferir a obra: o ato que faz o dia vazio passar a significar presença.
    * É da obra, então leva a obra no endereço. */
   confer: (periodId: string, siteId: string) =>

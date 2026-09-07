@@ -359,6 +359,29 @@ describe('a gratificação, que é valor único do projeto', () => {
   });
 });
 
+describe('a diária ausente, que não é diária zero', () => {
+  it('recusa calcular, e diz por quê', () => {
+    // Zero seria uma resposta; ausente é uma pergunta. Estimar aqui produziria
+    // um recibo assinado sobre um palpite.
+    expect(() =>
+      Wages.calculate(fortnight(), wageBase(undefined), tallyOf([])),
+    ).toThrow(/o cálculo não estima/);
+  });
+
+  it('não recusa quem está fora do cálculo, onde ausente é o normal', () => {
+    // Ninguém ia calcular a remuneração dessa pessoa de qualquer jeito, e é
+    // por isso que ela não tem diária no cadastro.
+    const result = Wages.calculate(
+      fortnight(),
+      wageBase(undefined, Money.brl(0), Money.brl(0), 'FORA_DO_CALCULO'),
+      tallyOf([]),
+    );
+
+    expect(result.outOfCalculation).toBe(true);
+    expect(Money.isZero(result.toReceive)).toBe(true);
+  });
+});
+
 describe('o adiantamento em parcelas', () => {
   const base = wageBase(Money.brl(137, 55));
 
