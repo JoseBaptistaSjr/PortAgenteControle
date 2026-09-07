@@ -458,6 +458,65 @@ export function registerRoutes(
     },
   );
 
+  /** O cadastro de remuneração de quem trabalha numa obra. */
+  app.get<{ Params: { siteId: string } }>(
+    '/obras/:siteId/funcionarios',
+    async (request) => {
+      const people = await repository.registrationOfSite(request.params.siteId);
+      return people.map((person) => ({
+        id: person.id,
+        name: person.name,
+        regime: person.regime,
+        // Ausente atravessa como ausente. Zero aqui seria o sistema afirmando
+        // que a pessoa ganha nada por dia, que é outra coisa.
+        dailyWage:
+          person.dailyWageCents === null
+            ? null
+            : present.amount(Money.cents(person.dailyWageCents)),
+        allowance: present.amount(Money.cents(person.allowanceCents)),
+      }));
+    },
+  );
+
+  /**
+   * Mudar o cadastro de alguém.
+   *
+   * Vale dali para a frente: as quinzenas já conferidas guardam a cópia que
+   * congelaram. Mudar aqui não reescreve recibo assinado.
+   */
+  app.patch<{
+    Params: { workerId: string };
+    Body: {
+      regime?: string;
+      dailyWageCents?: number | null;
+      allowanceCents?: number;
+    };
+  }>('/funcionarios/:workerId', async (request) => {
+    const body = request.body;
+    const regime = regimeOf(body.regime);
+
+    const dailyWage =
+      body.dailyWageCents === null || body.dailyWageCents === undefined
+        ? null
+        : centsOf(body.dailyWageCents, 'A diária');
+
+    // Quem é calculado precisa de diária: sem ela o cálculo recusaria a
+    // quinzena inteira, e é melhor recusar aqui, onde dá para corrigir.
+    if (dailyWage === null && regime !== 'FORA_DO_CALCULO') {
+      throw new DomainError(
+        'Quem entra no cálculo precisa de valor de diária: sem ele a quinzena não fecha. Deixe sem diária só quem está fora do cálculo.',
+      );
+    }
+
+    await repository.updateRegistration(request.params.workerId, {
+      regime,
+      dailyWageCents: dailyWage,
+      allowanceCents: centsOf(body.allowanceCents ?? 0, 'O auxílio'),
+    });
+
+    return { ok: true };
+  });
+
   /** Registrar um adiantamento pelo valor cheio. As parcelas vêm depois. */
   app.post<{
     Params: { workerId: string };
@@ -605,6 +664,17 @@ function chargeOf(
     Money.cents(advance.totalCents),
     Money.cents(before),
     Money.cents(now),
+  );
+}
+
+function regimeOf(
+  value: string | undefined,
+): 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO' {
+  if (value === 'SEM_GRATIFICACAO') return 'SEM_GRATIFICACAO';
+  if (value === 'FORA_DO_CALCULO') return 'FORA_DO_CALCULO';
+  if (value === undefined || value === 'PROPRIO') return 'PROPRIO';
+  throw new DomainError(
+    `"${value}" não é um regime: são próprio, sem gratificação ou fora do cálculo.`,
   );
 }
 

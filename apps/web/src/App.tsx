@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { PeriodBoard } from './components/PeriodBoard.js';
+import { RegistrationScreen } from './components/RegistrationScreen.js';
 import { ReceiptScreen } from './components/ReceiptScreen.js';
 import { SitesPanel } from './components/SitesPanel.js';
 import { parseRoute, toHash } from './route.js';
@@ -69,6 +70,7 @@ export function App(): React.JSX.Element {
           onOpen={(periodId, siteId) =>
             go({ name: 'period', periodId, siteId })
           }
+          onRegistration={(siteId) => go({ name: 'registration', siteId })}
           onChanged={loadSites}
           onError={setError}
         />
@@ -89,6 +91,10 @@ export function App(): React.JSX.Element {
             })
           }
         />
+      )}
+
+      {route.name === 'registration' && (
+        <RegistrationScreen siteId={route.siteId} onError={setError} />
       )}
 
       {route.name === 'receipt' && (

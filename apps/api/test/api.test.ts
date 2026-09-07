@@ -5,6 +5,7 @@ import { fixedClock, WorkDates } from '@portagentecontrole/domain';
 import { createClient } from '../src/db/client.js';
 import { Repository } from '../src/repository.js';
 import { buildServer } from '../src/server.js';
+import { buildSeedData } from '../seed/data.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 
 /**
@@ -55,6 +56,20 @@ withDatabase('the API over a seeded database', () => {
     // período não sai, e a execução seguinte encontra o que esta deixou.
     // Prefixo próprio, e não o do seed: `adiantamento-` é o dele, e apagar por
     // esse prefixo levaria as parcelas da demonstração junto — levou, uma vez.
+    // O cadastro é do seed, e o teste acima o altera: sem devolver, a
+    // demonstração fica com uma diária de R$ 999,00 que ninguém pôs lá.
+    const original = buildSeedData().workers.find((each) => each.id === WORKER);
+    if (original !== undefined) {
+      await prisma.worker.update({
+        where: { id: WORKER },
+        data: {
+          regime: original.regime,
+          dailyWageCents: original.dailyWageCents ?? null,
+          allowanceCents: original.allowanceCents,
+        },
+      });
+    }
+
     const doTeste = { startsWith: 'teste-' };
     await prisma.advanceInstalment.deleteMany({
       where: { advanceId: doTeste },
@@ -523,6 +538,67 @@ withDatabase('the API over a seeded database', () => {
     expect(response.statusCode).toBe(400);
     expect((response.json() as { erro: string }).erro).toMatch(
       /fora do cálculo neste período/,
+    );
+  });
+
+  it('muda o cadastro sem mover a quinzena já conferida', async () => {
+    // É o motivo inteiro de a base ser congelada, afirmado ponta a ponta.
+    const congelado = async (): Promise<string> => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/calculo`,
+      });
+      const worker = (
+        response.json() as {
+          workers: ReadonlyArray<{
+            id: string;
+            breakdown: { toReceive: { formatted: string } };
+          }>;
+        }
+      ).workers.find((each) => each.id === WORKER);
+      return worker?.breakdown.toReceive.formatted ?? '';
+    };
+
+    const antes = await congelado();
+    expect(antes).not.toBe('');
+
+    const alterado = await app.inject({
+      method: 'PATCH',
+      url: `/funcionarios/${WORKER}`,
+      payload: {
+        regime: 'PROPRIO',
+        dailyWageCents: 99900,
+        allowanceCents: 0,
+      },
+    });
+    expect(alterado.statusCode).toBe(200);
+
+    // O cadastro mudou; a quinzena conferida não.
+    expect(await congelado()).toBe(antes);
+
+    const cadastro = (
+      await app.inject({ method: 'GET', url: `/obras/${SITE}/funcionarios` })
+    ).json() as ReadonlyArray<{
+      id: string;
+      dailyWage: { formatted: string } | null;
+    }>;
+    expect(
+      cadastro.find((each) => each.id === WORKER)?.dailyWage?.formatted,
+    ).toBe('R$ 999,00');
+  });
+
+  it('recusa deixar sem diária quem entra no cálculo', async () => {
+    // Sem diária a quinzena não fecha, e é melhor recusar aqui — onde dá para
+    // corrigir — do que no fechamento.
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/funcionarios/${WORKER}`,
+      payload: { regime: 'PROPRIO', dailyWageCents: null },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /precisa de valor de diária/,
     );
   });
 

@@ -72,11 +72,13 @@ function NewPeriod({
 export function SitesPanel({
   sites,
   onOpen,
+  onRegistration,
   onChanged,
   onError,
 }: {
   readonly sites: readonly SiteSummary[] | undefined;
   readonly onOpen: (periodId: string, siteId: string) => void;
+  readonly onRegistration: (siteId: string) => void;
   readonly onChanged: () => void;
   readonly onError: (message: string) => void;
 }): React.JSX.Element {
@@ -101,7 +103,16 @@ export function SitesPanel({
       <NewPeriod onCreated={onChanged} onError={onError} />
       {sites.map((site) => (
         <article key={site.id} className="obra">
-          <h2>{site.name}</h2>
+          <h2>
+            {site.name}
+            <button
+              type="button"
+              className="ver-cadastro"
+              onClick={() => onRegistration(site.id)}
+            >
+              cadastro
+            </button>
+          </h2>
           <ul>
             {site.periods.map((period) => (
               <li key={period.id}>

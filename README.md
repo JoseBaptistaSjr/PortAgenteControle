@@ -150,6 +150,10 @@ por pessoa.
 | ![Painel de obras: as três obras com o mesmo intervalo de datas, e a quinzena aberta conferida em uma só](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
 | O painel: **o mesmo intervalo nas três obras** — o fechamento é da empresa —, e a quinzena aberta conferida só numa delas | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
 
+O **cadastro** de cada obra fica no link ao lado do nome dela: regime, diária e
+auxílio vigentes. Mexer ali não move nenhuma quinzena já conferida — é o que a
+base congelada existe para garantir, e a tela diz isso antes de você editar.
+
 Cada tela tem endereço próprio, então dá para mandar o link direto para a que
 interessa — `#/periodo/quinzena-2/obra/obra-1` abre a apuração acima. O endereço
 leva as duas chaves porque nenhuma sozinha é uma tela: **o fechamento é da

@@ -165,6 +165,10 @@ o estado e a ordem.
       para todos, numa constante que ninguém preenche, e **mesmo assim
       congelada por período**: a constante é a origem no ato de congelar, e o
       cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
+- [x] **editar o cadastro pela tela** — regime, diária e auxílio vigentes, com
+      a tela dizendo em voz alta que mexer neles não move quinzena já
+      conferida. Com isto **tudo o que a especificação descreve é alcançável
+      pela tela**.
 - [x] **registrar adiantamento e cobrar parcela pela tela** — a regra do
       [ADR 0011](adr/0011-adiantamento-em-parcelas.md) passou a ser
       alcançável, inclusive o "não cobrar", que é o gesto que prova que dever e
@@ -183,24 +187,20 @@ o estado e a ordem.
       tela não mostra `R$ 0,00`, e não há recibo
       ([ADR 0010](adr/0010-regime-de-remuneracao.md)).
 
-**Em aberto, na ordem em que compensa atacar.** Nenhuma delas muda uma conta: a
-seção 11 não tem mais divergência de regra. O que falta é **operação** — três
-coisas que só o seed sabe fazer.
+**Em aberto, na ordem em que compensa atacar.** Nenhuma muda uma conta, e
+nenhuma é operação: a seção 11 não tem mais divergência de regra, e não há mais
+nada que só o seed saiba fazer.
+
+- [ ] **abonar a coluna inteira de uma vez** — gesto de tela em cima da marca
+      que já existe. Feriado vale para todo mundo no mesmo dia, e hoje o abono
+      é lançado pessoa por pessoa. O modelo não muda.
+      **Pronto quando:** der para abonar o dia de uma obra inteira num gesto, e
+      desfazer do mesmo jeito.
 
 - [ ] **o vínculo** — divergência 11.8. `com_carteira`, `sem_carteira` e
       `terceirizado`, o outro eixo da seção 2 da especificação. Não muda
       cálculo nenhum: entra na elegibilidade à cesta básica, que está fora de
       escopo. Fica registrado para não parecer esquecimento.
-
-- [ ] **editar o cadastro pela tela** — a lacuna de operação que sobrou. Regime,
-      diária e auxílio vigentes só são escritos pelo seed, e é deles que a
-      conferência copia a base.
-      **Pronto quando:** der para mudar o cadastro de alguém e a mudança valer
-      só dali para a frente — as quinzenas já conferidas continuam com o valor
-      que congelaram.
-      **Pronto quando:** der para registrar um adiantamento e escolher em que
-      fechamento cada parcela é cobrada — inclusive não cobrar em nenhum, que é
-      um mês normal.
 
 A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
 entra aqui se for feita, não como fase. Note que ela traz uma regra que o

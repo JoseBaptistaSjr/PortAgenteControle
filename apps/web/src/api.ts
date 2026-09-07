@@ -1,5 +1,6 @@
 import type {
   AdvanceView,
+  RegistrationView,
   CalculationView,
   PeriodTallyView,
   ReceiptView,
@@ -88,6 +89,23 @@ export const api = {
 
   receiptPdfUrl: (periodId: string, siteId: string, workerId: string) =>
     `/api/periodos/${periodId}/obras/${siteId}/funcionarios/${workerId}/recibo.pdf`,
+
+  registration: (siteId: string) =>
+    request<readonly RegistrationView[]>(`/obras/${siteId}/funcionarios`),
+
+  /** Mudar o cadastro. Vale dali para a frente — o congelado não se move. */
+  updateRegistration: (
+    workerId: string,
+    values: {
+      readonly regime: string;
+      readonly dailyWageCents: number | null;
+      readonly allowanceCents: number;
+    },
+  ) =>
+    request<{ ok: boolean }>(`/funcionarios/${workerId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(values),
+    }),
 
   advances: (periodId: string, siteId: string) =>
     request<readonly AdvanceView[]>(

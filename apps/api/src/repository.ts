@@ -237,6 +237,51 @@ export class Repository {
     ]);
   }
 
+  /** O cadastro de remuneração de quem trabalha numa obra. */
+  async registrationOfSite(site: string): Promise<
+    ReadonlyArray<{
+      readonly id: string;
+      readonly name: string;
+      readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
+      readonly dailyWageCents: number | null;
+      readonly allowanceCents: number;
+    }>
+  > {
+    const rows = await this.prisma.worker.findMany({
+      where: { siteId: site },
+      orderBy: { name: 'asc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      regime: row.regime,
+      dailyWageCents: row.dailyWageCents,
+      allowanceCents: row.allowanceCents,
+    }));
+  }
+
+  /**
+   * Mudar o cadastro de alguém.
+   *
+   * Vale **dali para a frente**: as quinzenas já conferidas guardam a cópia
+   * que congelaram, e nada aqui as alcança. É o motivo inteiro de a cópia
+   * existir.
+   */
+  async updateRegistration(
+    id: string,
+    values: {
+      readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
+      readonly dailyWageCents: number | null;
+      readonly allowanceCents: number;
+    },
+  ): Promise<void> {
+    const found = await this.prisma.worker.findUnique({ where: { id } });
+    if (found === null) {
+      throw new DomainError(`Funcionário ${id} não encontrado.`);
+    }
+    await this.prisma.worker.update({ where: { id }, data: values });
+  }
+
   /** Os adiantamentos de uma obra, com o que cada fechamento já cobrou. */
   async advancesOfSite(site: string): Promise<
     ReadonlyArray<{

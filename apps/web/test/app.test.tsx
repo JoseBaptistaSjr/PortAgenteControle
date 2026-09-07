@@ -156,6 +156,23 @@ const ADVANCES = [
   },
 ];
 
+const REGISTRATION = [
+  {
+    id: 'func-01',
+    name: 'Alfa Fulano',
+    regime: 'PROPRIO',
+    dailyWage: { cents: 16350, formatted: 'R$ 163,50' },
+    allowance: { cents: 0, formatted: 'R$ 0,00' },
+  },
+  {
+    id: 'func-02',
+    name: 'Delta Beltrano',
+    regime: 'FORA_DO_CALCULO',
+    dailyWage: null,
+    allowance: { cents: 5400, formatted: 'R$ 54,00' },
+  },
+];
+
 const posted: Array<{ url: string; method: string; body: unknown }> = [];
 
 function stubFetch(overrides: Record<string, unknown> = {}): void {
@@ -184,7 +201,9 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
               ? CALCULATION
               : url.endsWith('/adiantamentos')
                 ? ADVANCES
-                : {};
+                : url.endsWith('/funcionarios')
+                  ? REGISTRATION
+                  : {};
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -584,6 +603,66 @@ describe('quem está fora do cálculo', () => {
     expect(screen.queryByTitle('Ver recibo')).toBeNull();
     // Mas a pessoa continua na grade.
     expect(screen.getByText('Alfa Fulano')).toBeDefined();
+  });
+});
+
+describe('o cadastro de remuneração', () => {
+  const openRegistration = async (): Promise<void> => {
+    render(<App />);
+    (await screen.findAllByText('cadastro'))[0]?.click();
+    await screen.findByText('Cadastro de remuneração');
+  };
+
+  it('avisa que mexer aqui não move quinzena já conferida', async () => {
+    // É o motivo inteiro de a base ser congelada, e quem edita precisa saber
+    // disso antes de editar, não depois.
+    await openRegistration();
+    expect(
+      screen.getByText(/nenhuma quinzena já conferida se move/),
+    ).toBeDefined();
+  });
+
+  it('mostra diária ausente como ausente, e não como R$ 0,00', async () => {
+    await openRegistration();
+    const semDiaria = screen.getByLabelText(
+      'Diária de Delta Beltrano',
+    ) as HTMLInputElement;
+
+    expect(semDiaria.value).toBe('');
+    expect(semDiaria.placeholder).toBe('sem diária');
+  });
+
+  it('salva o que foi digitado, em centavos', async () => {
+    await openRegistration();
+    fireEvent.change(screen.getByLabelText('Diária de Alfa Fulano'), {
+      target: { value: '250,00' },
+    });
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.method).toBe('PATCH');
+    expect(posted[0]?.url).toBe('/api/funcionarios/func-01');
+    expect(posted[0]?.body).toMatchObject({
+      regime: 'PROPRIO',
+      dailyWageCents: 25000,
+    });
+  });
+
+  it('manda ausente como ausente ao limpar o campo', async () => {
+    // Campo vazio é `null`, e não zero: zero afirmaria que a pessoa ganha nada
+    // por dia, que é outra coisa.
+    await openRegistration();
+    fireEvent.change(screen.getByLabelText('Diária de Alfa Fulano'), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.body).toMatchObject({ dailyWageCents: null });
   });
 });
 

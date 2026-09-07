@@ -402,10 +402,10 @@ gratificação (ADR 0009), o regime (ADR 0010) e o adiantamento (ADR 0011).
 **Nenhuma das que sobraram muda uma conta**: a 11.6 é escopo cortado de
 propósito, e a 11.8, o vínculo, entra na cesta básica, que está fora.
 
-O que falta hoje não é regra — é operação, e resta uma. Criar e abrir um
-fechamento existe ([ADR 0012](adr/0012-o-ciclo-do-fechamento.md)), registrar
-adiantamento e cobrar parcela também; ainda não há tela para **editar o
-cadastro**, de onde a conferência copia a base.
+**Tudo o que esta especificação descreve é alcançável pela tela**: criar e abrir
+fechamento, lançar, abonar, conferir, fechar, registrar adiantamento, cobrar
+parcela e editar o cadastro de onde a base é copiada. Não sobrou operação que só
+o seed saiba fazer.
 
 Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
 são divergências e sim trabalho que elas destravaram: **criar um fechamento**
