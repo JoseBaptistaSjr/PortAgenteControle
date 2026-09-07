@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { AdvancesPanel } from './AdvancesPanel.js';
 import {
   canRecord,
   nextChoice,
@@ -7,7 +8,12 @@ import {
   statusMark,
   statusTitle,
 } from '../labels.js';
-import type { Breakdown, CalculationView, PeriodTallyView } from '../types.js';
+import type {
+  AdvanceView,
+  Breakdown,
+  CalculationView,
+  PeriodTallyView,
+} from '../types.js';
 
 /**
  * Recording and checking on one screen.
@@ -51,12 +57,14 @@ export function PeriodBoard({
 }): React.JSX.Element {
   const [view, setView] = useState<PeriodTallyView | undefined>();
   const [calculation, setCalculation] = useState<CalculationView | undefined>();
+  const [advances, setAdvances] = useState<readonly AdvanceView[]>([]);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const tally = await api.tally(periodId, siteId);
       setView(tally);
+      setAdvances(await api.advances(periodId, siteId));
       setCalculation(
         tally.period.status === 'CLOSED'
           ? await api.calculation(periodId, siteId)
@@ -247,6 +255,15 @@ export function PeriodBoard({
           </tbody>
         </table>
       </div>
+
+      <AdvancesPanel
+        periodId={periodId}
+        advances={advances}
+        workers={view.workers}
+        editable={open}
+        onChanged={() => void load()}
+        onError={onError}
+      />
 
       {open && !conferred && (
         <button

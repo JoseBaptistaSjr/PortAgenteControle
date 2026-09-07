@@ -116,3 +116,14 @@ export interface ReceiptView {
   readonly notice: string;
   readonly text: string;
 }
+
+/** Um adiantamento, visto de um fechamento. O saldo vem derivado. */
+export interface AdvanceView {
+  readonly id: string;
+  readonly workerId: string;
+  readonly worker: string;
+  readonly total: Amount;
+  readonly before: Amount;
+  readonly now: Amount;
+  readonly balance: Amount;
+}

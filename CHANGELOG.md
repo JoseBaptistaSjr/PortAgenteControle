@@ -21,6 +21,34 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O adiantamento passou a ser registrado e cobrado pela tela
+
+**Data:** 2026-09-07
+
+A regra do adiantamento existia e não havia como tocá-la: o seed escrevia os
+adiantamentos e as parcelas, e nenhum dos dois tinha tela. Agora tem.
+
+**O que a tela existe para deixar claro é que cobrar é uma decisão**, e não uma
+consequência de dever. Cada adiantamento mostra o total, o que já foi cobrado
+antes, o que este fechamento cobra — **que pode ser nada** — e o que ainda
+falta. O botão "não cobrar" existe justamente para isso: um fechamento em que o
+escritório decide não descontar é um mês normal, e precisa ser alcançável em um
+gesto.
+
+**Uma parcela por adiantamento e por fechamento**, e mexer nela é mexer na mesma
+linha. A decisão é do operador e ele pode mudá-la, então cobrar de novo troca o
+valor em vez de somar outra cobrança.
+
+**A recusa vem do domínio, e sobre o quadro inteiro.** Cobrar R$ 600,00 de um
+adiantamento de R$ 900,00 que já teve R$ 500,00 cobrados é recusado — e a
+parcela, sozinha, caberia. Quem sabe disso é o adiantamento inteiro, não a
+linha nova.
+
+O saldo continua sem existir como campo: a tela mostra o que a API derivou, e
+não há coluna para ela ler nem para escrever.
+
+---
+
 ## O fechamento passou a ser criado pelo sistema
 
 **Data:** 2026-09-07

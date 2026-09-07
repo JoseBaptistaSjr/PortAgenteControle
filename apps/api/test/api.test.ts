@@ -53,6 +53,14 @@ withDatabase('the API over a seeded database', () => {
     });
     // Na ordem das chaves estrangeiras: sem apagar a conferência primeiro, o
     // período não sai, e a execução seguinte encontra o que esta deixou.
+    // Prefixo próprio, e não o do seed: `adiantamento-` é o dele, e apagar por
+    // esse prefixo levaria as parcelas da demonstração junto — levou, uma vez.
+    const doTeste = { startsWith: 'teste-' };
+    await prisma.advanceInstalment.deleteMany({
+      where: { advanceId: doTeste },
+    });
+    await prisma.advance.deleteMany({ where: { id: doTeste } });
+
     const criados = { periodId: { startsWith: 'fechamento-' } };
     await prisma.periodWageBase.deleteMany({ where: criados });
     await prisma.conference.deleteMany({ where: criados });
@@ -515,6 +523,80 @@ withDatabase('the API over a seeded database', () => {
     expect(response.statusCode).toBe(400);
     expect((response.json() as { erro: string }).erro).toMatch(
       /fora do cálculo neste período/,
+    );
+  });
+
+  it('registra adiantamento, cobra parcela e descobra', async () => {
+    const registrado = await app.inject({
+      method: 'POST',
+      url: `/funcionarios/${WORKER}/adiantamentos`,
+      payload: { id: 'teste-adiantamento', totalCents: 90000 },
+    });
+    expect(registrado.statusCode).toBe(201);
+
+    const saldoDe = async (): Promise<{ now: string; balance: string }> => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/adiantamentos`,
+      });
+      const found = (
+        response.json() as ReadonlyArray<{
+          id: string;
+          now: { formatted: string };
+          balance: { formatted: string };
+        }>
+      ).find((each) => each.id === 'teste-adiantamento');
+      return {
+        now: found?.now.formatted ?? '',
+        balance: found?.balance.formatted ?? '',
+      };
+    };
+
+    // Registrado e não cobrado: dever não é ser descontado.
+    expect(await saldoDe()).toEqual({
+      now: 'R$ 0,00',
+      balance: 'R$ 900,00',
+    });
+
+    await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/adiantamentos/teste-adiantamento/parcela`,
+      payload: { amountCents: 30000 },
+    });
+    expect(await saldoDe()).toEqual({
+      now: 'R$ 300,00',
+      balance: 'R$ 600,00',
+    });
+
+    // Descobrar devolve o fechamento ao estado de não descontar nada.
+    await app.inject({
+      method: 'DELETE',
+      url: `/periodos/${OPEN_PERIOD}/adiantamentos/teste-adiantamento/parcela`,
+    });
+    expect(await saldoDe()).toEqual({
+      now: 'R$ 0,00',
+      balance: 'R$ 900,00',
+    });
+  });
+
+  it('recusa cobrar mais do que foi adiantado', async () => {
+    // A recusa vem do domínio, sobre o quadro inteiro do adiantamento — e não
+    // desta parcela isolada, que sozinha caberia.
+    await app.inject({
+      method: 'POST',
+      url: `/funcionarios/${WORKER}/adiantamentos`,
+      payload: { id: 'teste-limite', totalCents: 50000 },
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/adiantamentos/teste-limite/parcela`,
+      payload: { amountCents: 60000 },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /não se cobra mais do que foi adiantado/,
     );
   });
 

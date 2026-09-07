@@ -136,6 +136,11 @@ Lance as exceções — um clique num dia percorre falta → falta abonada →
 atestado → meia diária → meia abonada → volta a presente — e depois **Conferir
 obra**: a grade inteira vira presença, menos o que você lançou.
 
+Abaixo da grade ficam os **adiantamentos** da obra: cada um mostra o total, o
+que já foi cobrado e o que ainda falta, e você decide quanto cobrar nesta
+quinzena — inclusive nada, que é o botão "não cobrar" e um mês perfeitamente
+normal.
+
 A quinzena fechada mostra o valor a receber de cada pessoa, o clique nele abre o
 recibo, e o recibo sai em PDF pronto para assinar — um maço por obra, uma folha
 por pessoa.
