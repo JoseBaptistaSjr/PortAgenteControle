@@ -40,6 +40,11 @@ services:
       # cairia no passado e todo dia pendente viraria falta — escondendo
       # justamente a regra que a demonstração existe para mostrar.
       DEMO_TODAY: '2026-08-26'
+      # Aqui apagar é o que se quer: `docker compose restart api` devolve a
+      # demonstração ao estado inicial, e esta linha é a autorização por
+      # escrito de que este banco é descartável. Num sistema de verdade ela
+      # não existe, e aí o seed recusa.
+      SEED_APAGA_TUDO: 'sim, eu sei'
       PORT: '3000'
       HOST: '0.0.0.0'
     ports:
