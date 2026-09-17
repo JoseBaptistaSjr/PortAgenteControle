@@ -1,7 +1,7 @@
 # ADR 0010 — O regime de remuneração, e o que "fora do cálculo" obriga
 
 **Data:** 2026-09-06
-**Estado:** aceito
+**Estado:** aceito — revisto em 2026-09-17, ver o fim
 **Decide:** como uma pessoa é remunerada, e o que o sistema faz com quem não é
 calculado.
 
@@ -108,3 +108,11 @@ afirma a relação certa em vez de um número.
 `terceirizado`) continua não existindo. Ele não muda cálculo nenhum — entra na
 elegibilidade à cesta básica, que está fora de escopo — mas é o outro eixo da
 mesma seção da especificação, e agora é o único dela que falta.
+
+---
+
+## Revisto em 2026-09-17
+
+O regime continua congelado por período. O momento do congelamento mudou: é o
+**fechamento**, e não mais a conferência da obra —
+[ADR 0014](0014-fechar-e-a-revisao.md).

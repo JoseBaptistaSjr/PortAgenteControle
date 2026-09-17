@@ -65,8 +65,7 @@ const DAYS = [
   },
 ];
 
-/** O mesmo fechamento, o mesmo intervalo, duas obras em estados opostos — que
- * é o que o período ser da empresa e a conferência ser da obra produz. */
+/** O mesmo fechamento, o mesmo intervalo, nas duas obras: é da empresa. */
 const PERIOD = {
   id: 'quinzena-2',
   start: '2026-08-16',
@@ -79,12 +78,12 @@ const SITES = [
   {
     id: 'obra-1',
     name: 'Obra Rua Inventada',
-    periods: [{ ...PERIOD, conferred: true }],
+    periods: [PERIOD],
   },
   {
     id: 'obra-2',
     name: 'Obra Travessa Fictícia',
-    periods: [{ ...PERIOD, conferred: false }],
+    periods: [PERIOD],
   },
 ];
 
@@ -96,7 +95,6 @@ const TALLY = {
     start: '2026-08-16',
     end: '2026-08-31',
     status: 'OPEN',
-    conferred: true,
   },
   today: '2026-08-26',
   workers: [
@@ -120,7 +118,7 @@ const TALLY = {
 };
 
 const CALCULATION = {
-  period: { id: 'quinzena-2', site: 'Obra Rua Inventada' },
+  period: { id: 'quinzena-2', site: 'Obra Rua Inventada', provisional: true },
   workers: [
     {
       id: 'func-01',
@@ -231,16 +229,6 @@ describe('the panel of sites', () => {
     expect(screen.getAllByText('16/08/2026 a 31/08/2026')).toHaveLength(2);
   });
 
-  it('shows the two sites in opposite states inside the same fortnight', async () => {
-    // O fechamento é da empresa e a conferência é da obra, então duas obras
-    // do mesmo intervalo estão rotineiramente em estados diferentes.
-    render(<App />);
-    await screen.findByText('Obra Rua Inventada');
-
-    expect(screen.getByText('conferida')).toBeDefined();
-    expect(screen.getByText('a conferir')).toBeDefined();
-  });
-
   it('opens the address with both keys, because neither alone is a screen', async () => {
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
@@ -290,9 +278,7 @@ describe('criar e abrir um fechamento', () => {
               {
                 id: 'obra-1',
                 name: 'Obra Rua Inventada',
-                periods: [
-                  { ...PERIOD, status: 'NOT_OPENED', conferred: false },
-                ],
+                periods: [{ ...PERIOD, status: 'NOT_OPENED' }],
               },
             ]),
           );
@@ -311,7 +297,7 @@ describe('criar e abrir um fechamento', () => {
   });
 });
 
-describe('recording and checking, on the same screen', () => {
+describe('recording, on the screen where the fortnight is lived', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
@@ -333,12 +319,12 @@ describe('recording and checking, on the same screen', () => {
     ).toBeDefined();
   });
 
-  it('refuses to record a day nobody could have looked at', async () => {
+  it('refuses to record a day that has not come', async () => {
     // 27/08 is after today. The tally calls it pending, and the screen must
     // not offer to turn it into anything.
     await openBoard();
     const tomorrow = screen.getByLabelText(
-      'Alfa Fulano, 27/08/2026 — Ninguém conferiu ainda',
+      'Alfa Fulano, 27/08/2026 — Ainda não chegou',
     );
     expect(tomorrow.hasAttribute('disabled')).toBe(true);
   });
@@ -394,46 +380,84 @@ describe('recording and checking, on the same screen', () => {
   });
 });
 
-describe('the checking, which is what the empty day waits for', () => {
-  const openUnchecked = async (): Promise<void> => {
-    stubFetch({ period: { ...TALLY.period, conferred: false } });
+describe('fechar é a revisão, e reabrir é para corrigir', () => {
+  const openBoard = async (): Promise<void> => {
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
     await screen.findByText(/hoje é 2026-08-26/);
   };
 
-  it('says plainly that no empty day means anything yet', async () => {
-    await openUnchecked();
-    expect(screen.getByText(/Ninguém conferiu esta obra ainda/)).toBeDefined();
+  it('mostra os valores como prévia enquanto a quinzena está aberta', async () => {
+    // Nada de conferir obra antes: a conta aparece desde o começo, e diz que
+    // ainda pode mudar.
+    await openBoard();
+    expect(screen.getByText(/Os valores são prévia/)).toBeDefined();
+    expect(screen.getByText('(prévia)')).toBeDefined();
+    expect(screen.getByTitle('Ver recibo').textContent).toBe('R$ 343,88');
+    expect(screen.queryByText('Conferir obra')).toBeNull();
   });
 
-  it('offers checking, and not closing, while the site is unchecked', async () => {
-    // Closing before checking would settle a grid nobody read — and under the
-    // present-by-default rule that grid pays.
-    await openUnchecked();
-    expect(screen.getByText('Conferir obra')).toBeDefined();
-    expect(screen.queryByText('Fechar período')).toBeNull();
-  });
-
-  it('checks the site with one click', async () => {
-    await openUnchecked();
-    screen.getByText('Conferir obra').click();
+  it('fecha a quinzena com um clique', async () => {
+    await openBoard();
+    screen.getByText('Fechar quinzena').click();
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
     expect(posted[0]?.method).toBe('POST');
-    expect(posted[0]?.url).toContain('/conferencia');
+    expect(posted[0]?.url).toContain('/fechamento');
   });
 
-  it('offers closing once the site has been checked', async () => {
-    stubFetch();
-    render(<App />);
-    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
-    await screen.findByText(/hoje é 2026-08-26/);
+  it('só reabre depois de avisar, e não reabre se o aviso for recusado', async () => {
+    stubFetch({ period: { ...TALLY.period, status: 'CLOSED' } });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    await openBoard();
 
-    expect(screen.getByText('Fechar período')).toBeDefined();
-    expect(screen.queryByText('Conferir obra')).toBeNull();
+    screen.getByText('Reabrir quinzena').click();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(String(confirm.mock.calls[0])).toMatch(
+      /recibos já emitidos podem deixar de bater/,
+    );
+    expect(posted).toHaveLength(0);
+
+    confirm.mockReturnValue(true);
+    screen.getByText('Reabrir quinzena').click();
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.url).toContain('/reabertura');
+  });
+});
+
+describe('o recibo de uma quinzena aberta', () => {
+  it('diz que é prévia antes de qualquer outra coisa', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              worker: 'Alfa Fulano',
+              site: 'Obra Rua Inventada',
+              lines: [],
+              gross: { cents: 34388, formatted: 'R$ 343,88' },
+              total: { cents: 34388, formatted: 'R$ 343,88' },
+              totalInWords: 'trezentos e quarenta e três reais',
+              statement: 'Recebi de Obra Rua Inventada…',
+              notice: 'Documento de conferência.',
+              provisional:
+                'PRÉVIA — a quinzena ainda está aberta e os valores podem mudar até o fechamento.',
+              text: '',
+            }),
+          ),
+        ),
+      ),
+    );
+    window.location.hash = '#/periodo/quinzena-2/obra/obra-1/recibo/func-01';
+    render(<App />);
+
+    expect((await screen.findByRole('note')).textContent).toMatch(/^PRÉVIA/);
   });
 });
 
@@ -495,12 +519,12 @@ describe('o adiantamento, cobrado por decisão', () => {
 describe('a closed period', () => {
   it('records nothing and offers the receipt instead', async () => {
     stubFetch({
-      period: { ...TALLY.period, status: 'CLOSED', conferred: true },
+      period: { ...TALLY.period, status: 'CLOSED' },
     });
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
 
-    expect(await screen.findByText(/Período fechado/)).toBeDefined();
+    expect(await screen.findByText(/Quinzena fechada/)).toBeDefined();
     const cell = screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta');
     expect(cell.hasAttribute('disabled')).toBe(true);
 
@@ -521,7 +545,7 @@ describe('o saldo do adiantamento', () => {
           return new Response(
             JSON.stringify({
               ...TALLY,
-              period: { ...TALLY.period, status: 'CLOSED', conferred: true },
+              period: { ...TALLY.period, status: 'CLOSED' },
             }),
           );
         if (url.endsWith('/calculo'))
@@ -561,7 +585,7 @@ describe('quem está fora do cálculo', () => {
     // é outra coisa: que ninguém fez a conta dela. E sumir com ela seria o
     // sistema esquecendo uma pessoa.
     stubFetch({
-      period: { ...TALLY.period, status: 'CLOSED', conferred: true },
+      period: { ...TALLY.period, status: 'CLOSED' },
     });
     vi.stubGlobal(
       'fetch',
@@ -571,7 +595,7 @@ describe('quem está fora do cálculo', () => {
           return new Response(
             JSON.stringify({
               ...TALLY,
-              period: { ...TALLY.period, status: 'CLOSED', conferred: true },
+              period: { ...TALLY.period, status: 'CLOSED' },
             }),
           );
         if (url.endsWith('/calculo'))
@@ -613,12 +637,12 @@ describe('o cadastro de remuneração', () => {
     await screen.findByText('Cadastro de remuneração');
   };
 
-  it('avisa que mexer aqui não move quinzena já conferida', async () => {
+  it('avisa que mexer aqui não move quinzena já fechada', async () => {
     // É o motivo inteiro de a base ser congelada, e quem edita precisa saber
     // disso antes de editar, não depois.
     await openRegistration();
     expect(
-      screen.getByText(/nenhuma quinzena já conferida se move/),
+      screen.getByText(/nenhuma quinzena já fechada se\s+move/),
     ).toBeDefined();
   });
 

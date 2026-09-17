@@ -15,7 +15,7 @@ const LABELS: Record<
   HALF_DAY: { long: 'Meia diária', short: '◐' },
   SICK_NOTE: { long: 'Atestado', short: 'A' },
   ABSENT: { long: 'Falta', short: '—' },
-  PENDING: { long: 'Ninguém conferiu ainda', short: '' },
+  PENDING: { long: 'Ainda não chegou', short: '' },
   WEEKEND: { long: 'Fim de semana', short: '·' },
 };
 
@@ -39,9 +39,9 @@ export function statusMark(day: DayTally): string {
  * says which, because "nobody wrote anything" is the ordinary case and the
  * reader should know that is what they are looking at.
  */
-export function statusDetail(day: DayTally, conferred: boolean): string {
-  if (day.status === 'WORKED' && conferred && !day.weekend) {
-    return `${day.formatted} — Presente (nada foi lançado, e a obra está conferida)`;
+export function statusDetail(day: DayTally): string {
+  if (day.status === 'WORKED' && !day.weekend) {
+    return `${day.formatted} — Presente (nada foi lançado)`;
   }
   return statusTitle(day);
 }
@@ -61,7 +61,7 @@ export function statusTitle(day: DayTally): string {
  *
  * Recording is the most repeated action on this screen, so a day cycles rather
  * than opening a menu. The cycle starts from **presence**, because presence is
- * what a checked day already is: falta, atestado, meia diária, and back to
+ * what an empty workday already is: falta, atestado, meia diária, and back to
  * nothing recorded. Only the exception is ever written down, so going round
  * the last step deletes the entry instead of writing another one.
  *

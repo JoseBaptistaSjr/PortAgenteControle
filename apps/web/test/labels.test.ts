@@ -28,7 +28,7 @@ describe('what a day looks like', () => {
   });
 
   it('shows an absence and shows nothing at all for a pending day', () => {
-    // A day nobody looked at has to look empty. Drawing anything there would
+    // A day that has not come has to look empty. Drawing anything there would
     // be the screen inventing a fact the tally refused to invent.
     expect(statusMark(day({ status: 'ABSENT' }))).toBe('—');
     expect(statusMark(day({ status: 'WEEKEND' }))).toBe('·');
@@ -38,7 +38,7 @@ describe('what a day looks like', () => {
 
   it('says in words what the mark means', () => {
     expect(statusTitle(day({ status: 'PENDING' }))).toBe(
-      '20/08/2026 — Ninguém conferiu ainda',
+      '20/08/2026 — Ainda não chegou',
     );
     expect(statusTitle(day({ status: 'HALF_DAY', halfDays: 1 }))).toBe(
       '20/08/2026 — Meia diária',
@@ -52,7 +52,7 @@ describe('what a day looks like', () => {
 });
 
 describe('what a click means next', () => {
-  it('starts from presence, because presence is what a checked day is', () => {
+  it('starts from presence, because presence is what an empty workday is', () => {
     // Only the exception is written down, so the cycle records one and the
     // last step deletes it instead of writing another.
     expect(nextChoice(day({ status: 'WORKED', halfDays: 2 }))).toBe('ABSENCE');
@@ -69,7 +69,7 @@ describe('what a click means next', () => {
     ).toBe('NONE');
   });
 
-  it('marks an exception on a day nobody has checked yet', () => {
+  it('marks an exception on a pending day', () => {
     // The encarregado reports the faltas before the office checks the site.
     expect(nextChoice(day({ status: 'PENDING' }))).toBe('ABSENCE');
   });
@@ -106,16 +106,14 @@ describe('the abono, on the grid', () => {
 });
 
 describe('what the tooltip says about a day nobody wrote in', () => {
-  it('says the default is doing the talking, once the site is checked', () => {
-    expect(statusDetail(day({ status: 'WORKED', halfDays: 2 }), true)).toBe(
-      '20/08/2026 — Presente (nada foi lançado, e a obra está conferida)',
+  it('says the default is doing the talking', () => {
+    expect(statusDetail(day({ status: 'WORKED', halfDays: 2 }))).toBe(
+      '20/08/2026 — Presente (nada foi lançado)',
     );
   });
 
   it('says nothing extra about a day somebody did write in', () => {
-    expect(statusDetail(day({ status: 'ABSENT' }), true)).toBe(
-      '20/08/2026 — Falta',
-    );
+    expect(statusDetail(day({ status: 'ABSENT' }))).toBe('20/08/2026 — Falta');
   });
 });
 

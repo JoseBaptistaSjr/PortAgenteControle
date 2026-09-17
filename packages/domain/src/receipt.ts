@@ -31,6 +31,12 @@ export interface Receipt {
   readonly totalInWords: string;
   readonly statement: string;
   readonly notice: string;
+  /**
+   * Present while the period is still open: the figures are a preview and can
+   * change until closing. The receipt says so on its face, because a preview
+   * that looks final is the one that gets signed.
+   */
+  readonly provisional?: string;
 }
 
 export interface ReceiptInput {
@@ -45,6 +51,10 @@ export interface ReceiptInput {
 const NOTICE =
   'Documento de conferência: apuração de diárias, sem encargos, tributos ou retenções. Não substitui folha de pagamento nem documento legal.';
 
+/** What an open period's receipt says before anything else. */
+const PROVISIONAL =
+  'PRÉVIA — a quinzena ainda está aberta e os valores podem mudar até o fechamento.';
+
 /**
  * The wording of the receipt, assembled from the calculation.
  *
@@ -56,9 +66,11 @@ export function receipt(input: ReceiptInput): Receipt {
   const { worker, site, period: sitePeriod, base, breakdown } = input;
   const period = sitePeriod.period;
 
-  if (period.status !== 'CLOSED') {
+  // Aberto, sai como prévia e diz isso na cara. Não aberto, não há o que
+  // apurar: ninguém lançou nada ali ainda.
+  if (period.status === 'NOT_OPENED') {
     throw new DomainError(
-      'O recibo só sai de período fechado: enquanto a apuração está aberta o valor ainda pode mudar.',
+      'O fechamento ainda não foi aberto: não há apuração para virar recibo.',
     );
   }
   if (worker.siteId !== site.id) {
@@ -97,6 +109,7 @@ export function receipt(input: ReceiptInput): Receipt {
     totalInWords: Words.spellAmount(total),
     statement: statementOf(site, period, total),
     notice: NOTICE,
+    ...(period.status === 'OPEN' ? { provisional: PROVISIONAL } : {}),
   };
 }
 
@@ -139,6 +152,7 @@ function statementOf(site: Site, period: Period, total: Cents): string {
 /** The receipt as plain text. The PDF of phase 4 renders this same content. */
 export function render(subject: Receipt): string {
   const lines = [
+    ...(subject.provisional === undefined ? [] : [subject.provisional, '']),
     'RECIBO DE DIÁRIAS',
     '',
     `Obra: ${subject.siteName}`,

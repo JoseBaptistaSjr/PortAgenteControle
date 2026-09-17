@@ -13,9 +13,9 @@ import * as WorkedDays from './worked-days.js';
  * What one day amounts to once tallied.
  *
  * Three of these come from a day with **no entry at all**, and telling them
- * apart is the whole point of this module: nobody has looked yet (`PENDING`),
- * nothing was expected (`WEEKEND`), or the site was checked and the ordinary
- * happened (`WORKED`). None of them is an absence.
+ * apart is the whole point of this module: the day has not come yet
+ * (`PENDING`), nothing was expected (`WEEKEND`), or the ordinary happened
+ * (`WORKED`). None of them is an absence.
  *
  * `ABSENT` is never inferred. It arrives as a recorded entry, because an
  * absence costs the bonus of the entire period — and a cost that expensive
@@ -68,27 +68,25 @@ export interface PeriodTally {
 }
 
 /**
- * The rule the whole project turns on: a day with nothing recorded means two
- * opposite things, and one act decides which.
+ * The rule the whole project turns on: a workday with nothing recorded is
+ * presence.
  *
- * Before the site is checked, nobody has looked — the day is unknown, and
- * saying anything else would invent it. After it is checked, the person who
- * checked is saying that what is not written down did not happen: no absence,
- * no sick note, nothing out of the ordinary. That is presence, and it is why
- * only the exception is ever written down.
+ * What is not written down did not happen — no absence, no sick note, nothing
+ * out of the ordinary. It is why only the exception is ever written down.
+ * While the period is open that presence is a preview, and it stays one until
+ * closing, which is the review that makes it final (ADR 0014).
  *
- * Two cases come before both: a day that has an entry is what the entry says,
+ * Two cases come before it: a day that has an entry is what the entry says,
  * and a weekend is a weekend. Nothing is expected on a Saturday or a Sunday,
  * so an empty one says nothing at all — while work *recorded* on one still
  * counts, because a Saturday shift is a real thing on a building site.
  *
- * And no day beyond today is ever decided, checked or not: nobody looks at
- * tomorrow, which is why the tally needs a clock.
+ * And no day beyond today is ever decided: nobody looks at tomorrow, which is
+ * why the tally needs a clock.
  */
 export function tallyDay(
   day: WorkDate,
   entry: DailyEntry | undefined,
-  site: SitePeriod,
   clock: Clock,
 ): DayTally {
   const workday = !WorkDates.isWeekend(day);
@@ -142,16 +140,6 @@ export function tallyDay(
     };
   }
 
-  if (!site.conferred) {
-    return {
-      date: day,
-      status: 'PENDING',
-      waived: false,
-      forfeits: false,
-      halfDays: WorkedDays.NONE,
-    };
-  }
-
   if (WorkDates.isAfter(day, clock.today())) {
     return {
       date: day,
@@ -179,7 +167,7 @@ export function tallyPeriod(
 ): PeriodTally {
   const byDay = indexByDay(site.period, workerId, entries);
   const days = Periods.daysOf(site.period).map((day) =>
-    tallyDay(day, byDay.get(day), site, clock),
+    tallyDay(day, byDay.get(day), clock),
   );
 
   return {

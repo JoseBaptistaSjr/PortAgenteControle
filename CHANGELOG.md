@@ -21,6 +21,37 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Fechar a quinzena passou a ser a revisão, e a conferência por obra saiu
+
+**Data:** 2026-09-17
+
+A quinzena agora é vivida na tela como no escritório: a exceção se lança quando
+acontece, o cadastro muda quando muda, e a revisão é no fim —
+[ADR 0014](docs/adr/0014-fechar-e-a-revisao.md).
+
+**Dia útil sem lançamento é presença desde o primeiro dia.** Antes era
+"pendente" até alguém conferir a obra. Enquanto a quinzena está aberta, a grade
+e os valores são **prévia**, e a tela diz isso.
+
+**Mudar o cadastro alcança a quinzena aberta.** A diária, o regime e o auxílio
+só congelam no fechamento. Quinzena fechada continua sem se mover com aumento
+nenhum.
+
+**Não se fecha antes do último dia.** Dia que ainda não chegou não paga nada, e
+fechar antes deixaria esses dias sem pagar. A recusa diz quantos faltam.
+
+**Fechado reabre.** Para corrigir lançamento ou cobrança, com aviso de que os
+recibos já emitidos podem deixar de bater. A diária congelada no fechamento
+continua valendo na quinzena reaberta.
+
+**O recibo sai também com a quinzena aberta**, com a primeira linha dizendo que
+é prévia — na tela e no PDF.
+
+**Não existe mais conferir obra.** O botão, o selo "conferida / a conferir" no
+painel e a rota saíram, e a tabela foi removida por migração.
+
+---
+
 ## A apuração abre num fechamento que acabou de ser criado
 
 **Data:** 2026-09-17

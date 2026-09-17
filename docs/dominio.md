@@ -43,14 +43,18 @@ relatórios — inclusive o da cesta básica.
 ```
     criar (datas escolhidas)
       ↓
-    ABERTO ──────── lançamentos acontecem aqui
-      ↓
-    conferência por obra ──── congela a base de remuneração
-      ↓                       e muda o significado do dia vazio
+    ABERTO ──────── lançamentos, cadastro e cobranças mudam à vontade;
+      ↓             os valores são prévia
+    fechar ──────── a revisão da empresa inteira, a partir do último dia;
+      ↓             congela a base de remuneração
     FECHADO ─────── emissão de relatórios
+      ↓
+    reabrir ─────── para corrigir; a base congelada fica
 ```
 
-**A conferência é o ato central do sistema**, e a razão está na seção 3.
+**Fechar é a revisão**, e é feita no fim: mudanças acontecem no meio da
+quinzena e precisam poder ser feitas no sistema
+([ADR 0014](adr/0014-fechar-e-a-revisao.md)).
 
 ---
 
@@ -114,19 +118,21 @@ O dia de trabalho tem quatro status:
 **Só a exceção é gravada.** A grade do funcionário no período é **derivada**,
 nunca armazenada: dia útil sem lançamento vale `OK` por padrão.
 
-### Por que esse padrão precisa da conferência
+### Presença desde o primeiro dia, e a revisão no fim
 
-O dia sem lançamento significa duas coisas opostas:
+O dia útil sem lançamento vale `OK` **desde que a quinzena abre**, sem ato
+nenhum antes. Enquanto ela está aberta, essa presença é **prévia**: quem apura
+lança a exceção quando ela acontece, e a grade mostra o resto como presente.
 
-- **antes de a obra ser conferida:** *"ninguém apurou este dia"*;
-- **depois de conferida:** *"apurei e não houve nada"* → `OK`.
+Dia que ainda não chegou não vale nada — nem presença, nem falta.
 
-Sem esse ato explícito, tratar silêncio como presença inventaria dias
-trabalhados para obras que ninguém olhou. **A conferência é o que torna a
-ausência de dado legível**, e é ela que autoriza o padrão `OK`.
+**Fechar a quinzena é o que torna a prévia definitiva.** É a revisão da
+empresa inteira, feita a partir do último dia, e é também o que **congela a
+base de remuneração** (seção 4).
 
-Conferir uma obra num fechamento também **congela a base de remuneração**
-daquele período (seção 4).
+> Até 2026-09-17 havia uma **conferência por obra** antes disso: sem ela o dia
+> vazio não valia nada. Saiu porque travava o que acontece no meio da quinzena
+> — [ADR 0014](adr/0014-fechar-e-a-revisao.md).
 
 ### Abono
 
@@ -140,11 +146,14 @@ Ele **não** transforma o dia em `OK`, **não** acrescenta dia ao salário e
 
 ## 4. Base de remuneração congelada
 
-Quando a obra é conferida num fechamento, os valores vigentes no cadastro de
-cada funcionário são **copiados** para aquele período: valor da diária, regime
-e auxílio.
+Enquanto a quinzena está aberta, o cálculo lê o **cadastro como ele está**, e a
+conta é prévia: uma diária mudada no meio da quinzena alcança a quinzena.
 
-O cálculo lê a **cópia**, nunca o cadastro atual.
+Quando a quinzena é **fechada**, os valores vigentes no cadastro de cada
+funcionário são **copiados** para ela: valor da diária, regime, auxílio e a
+gratificação do projeto. Dali em diante o cálculo dela lê a **cópia**, nunca o
+cadastro atual — inclusive se ela for reaberta para correção: a cópia fica, e
+fechar de novo só copia de quem ainda não tinha.
 
 **Por quê:** quem recebe aumento não pode ver a quinzena passada mudar de
 valor. Sem o congelamento, todo relatório histórico seria recalculado com os
@@ -259,14 +268,16 @@ _______________________________
 NOME DO FUNCIONÁRIO
 ```
 
-**Duas recusas obrigatórias:**
+**Duas recusas obrigatórias, e uma marca:**
 
 - **quem não é calculável não vira recibo** — `fora_do_calculo` e "sem diária"
   saem numa lista de pendências com o motivo. Recibo de R$ 0,00 é pior que
   recibo nenhum;
-- **obra não conferida não emite** — sem conferência a base não está congelada
-  e o número ainda pode mudar. Recibo é documento que alguém assina; não sai de
-  uma prévia.
+- **quinzena não aberta não emite** — não há apuração para virar recibo.
+
+**Quinzena aberta emite como prévia.** A primeira linha do recibo, na tela e no
+PDF, diz que a quinzena ainda está aberta e que os valores podem mudar até o
+fechamento: uma prévia que parece definitiva é a que acaba assinada.
 
 Número de diárias aceita meio: `2,5`.
 
@@ -315,7 +326,8 @@ divergências serem **decididas**, não descobertas depois num recibo.
 > passar — porque foi escrita olhando as regras uma a uma, e esta não é uma
 > regra, é o padrão sobre o qual todas as outras incidem.
 > [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md) inverteu o padrão, tornou a
-> falta um lançamento e trouxe a conferência como ato próprio.
+> falta um lançamento e trouxe a conferência como ato próprio — que saiu depois,
+> no [ADR 0014](adr/0014-fechar-e-a-revisao.md).
 
 ### 11.1 O abono — resolvido
 
@@ -358,8 +370,8 @@ falta — ver 11.9.
 despercebida pela mesma razão que a do dia vazio: não é uma regra, é o limite
 sobre o qual as regras incidem.
 
-O dia útil vazio vale presença numa obra conferida
-([ADR 0005](adr/0005-o-dia-vazio-e-presenca.md)), e o código não sabe desde e
+O dia útil vazio vale presença
+([ADR 0014](adr/0014-fechar-e-a-revisao.md)), e o código não sabe desde e
 até quando a pessoa pertence à obra. Quem saiu continua recebendo diária; quem
 entrou no meio da quinzena recebe desde o primeiro dia. O seed não tem ninguém
 entrando nem saindo, e por isso nada disso aparecia.
@@ -391,13 +403,10 @@ de sábado não zera nada**, porque nada era esperado ali.
 ### 11.5 O período pertencia a uma obra — resolvido
 
 `Period.siteId` amarrava o período a uma obra: três obras produziam seis
-quinzenas. Hoje o fechamento é **da empresa**, com datas únicas, e a
-**conferência** tem tabela própria de (fechamento, obra) —
-[ADR 0006](adr/0006-periodo-da-empresa.md).
-
-O que a mudança passou a permitir dizer, e antes era impossível: duas obras do
-mesmo fechamento em estados opostos, uma já conferida e a outra não. É o caso
-comum, porque o escritório passa pelas obras uma de cada vez.
+quinzenas. Hoje o fechamento é **da empresa**, com datas únicas —
+[ADR 0006](adr/0006-periodo-da-empresa.md). A conferência por obra que nasceu
+junto saiu depois, e o fechamento passou a ser a revisão da empresa inteira
+([ADR 0014](adr/0014-fechar-e-a-revisao.md)).
 
 ### 11.6 Os documentos da seção 8 que o código não gera
 
@@ -429,7 +438,7 @@ a 11.6 são os documentos, a 11.8 é o vínculo, que decide a cesta básica. **A
 pertencia à obra.
 
 **O fechamento inteiro é alcançável pela tela**: criar e abrir fechamento,
-lançar, abonar, conferir, fechar, registrar adiantamento, cobrar parcela e
+lançar, abonar, fechar, reabrir, registrar adiantamento, cobrar parcela e
 editar o cadastro de onde a base é copiada. **O cadastro não é:** criar obra e
 funcionário continua sendo coisa que só o seed sabe fazer. Esta seção dizia o
 contrário até o uso real ([ADR 0013](adr/0013-uso-real.md)) obrigar a começar de

@@ -1,7 +1,7 @@
 # ADR 0012 — O ciclo do fechamento, e o cadastro de onde a base é copiada
 
 **Data:** 2026-09-07
-**Estado:** aceito
+**Estado:** aceito — revisto em 2026-09-17, ver o fim
 **Decide:** como um fechamento nasce, e de onde a conferência copia os valores
 que congela.
 
@@ -124,3 +124,14 @@ cópia bate com o cadastro no ato, inclusive quando o valor está ausente.
 **Fica em aberto:** não há tela para **editar o cadastro**. Ele é escrito pelo
 seed, como os adiantamentos. É a mesma lacuna de operação de sempre, e agora a
 lista dela está completa: cadastro, adiantamento e parcela.
+
+---
+
+## Revisto em 2026-09-17
+
+Criar e abrir continuam como estão. **A base passou a ser copiada no
+fechamento**, e não na conferência, que deixou de existir: enquanto a quinzena
+está aberta o cálculo lê o cadastro como prévia. A diária ausente continua
+atravessando como ausente, e o cálculo continua recusando em vez de estimar.
+Fechado agora reabre, mantendo a base congelada. Motivo no
+[ADR 0014](0014-fechar-e-a-revisao.md).

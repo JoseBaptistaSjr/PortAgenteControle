@@ -24,16 +24,10 @@ const WORKER = worker(WORKER_ID, 'Fulano de Tal', SITE_ID);
 const day = (text: string) => WorkDates.workDate(text);
 const clock = fixedClock(day('2026-08-20'));
 
-/** A closed period is conferred by definition; an open one is not, unless the
- * test asks for it. */
-const fortnight = (
-  status: PeriodStatus = 'CLOSED',
-  conferred = status === 'CLOSED',
-) =>
+const fortnight = (status: PeriodStatus = 'CLOSED') =>
   Periods.sitePeriod(
     Periods.period(day('2026-08-01'), day('2026-08-15'), status),
     SITE_ID,
-    conferred,
   );
 
 const build = (options: {
@@ -50,7 +44,7 @@ const build = (options: {
   const status = options.status ?? 'CLOSED';
   const period =
     options.from === undefined
-      ? fortnight(status, true)
+      ? fortnight(status)
       : Periods.sitePeriod(
           Periods.period(
             day(options.from),
@@ -58,7 +52,6 @@ const build = (options: {
             status,
           ),
           SITE_ID,
-          true,
         );
   const base = wageBase(
     Money.brl(137, 55),
@@ -72,7 +65,6 @@ const build = (options: {
     clock,
   );
   const breakdown = Wages.calculate(
-    period,
     base,
     tally,
     Advances.paidInFull(options.advance ?? Money.brl(0)),
@@ -157,10 +149,28 @@ describe('the optional clauses', () => {
   });
 });
 
+describe('a receipt from a period still open', () => {
+  it('comes out as a preview, and says so before anything else', () => {
+    // Um recibo de quinzena aberta pode ser útil para conferir, e é
+    // perigoso se parecer definitivo: é esse que acaba assinado.
+    const receipt = build({ status: 'OPEN' });
+
+    expect(receipt.provisional).toMatch(/^PRÉVIA/);
+    expect(Receipts.render(receipt).split('\n')[0]).toBe(receipt.provisional);
+  });
+
+  it('says nothing of the kind once the period is closed', () => {
+    const receipt = build({});
+
+    expect(receipt.provisional).toBeUndefined();
+    expect(Receipts.render(receipt).startsWith('RECIBO DE DIÁRIAS')).toBe(true);
+  });
+});
+
 describe('what the receipt refuses to be', () => {
-  it('refuses to come out of a period still open', () => {
-    expect(() => build({ status: 'OPEN' })).toThrow(
-      'O recibo só sai de período fechado: enquanto a apuração está aberta o valor ainda pode mudar.',
+  it('refuses to come out of a period nobody has opened', () => {
+    expect(() => build({ status: 'NOT_OPENED' })).toThrow(
+      'O fechamento ainda não foi aberto: não há apuração para virar recibo.',
     );
   });
 
@@ -181,7 +191,6 @@ describe('what the receipt refuses to be', () => {
       'FORA_DO_CALCULO',
     );
     const breakdown = Wages.calculate(
-      period,
       base,
       Attendance.tallyPeriod(period, WORKER_ID, [], clock),
     );
@@ -196,7 +205,6 @@ describe('what the receipt refuses to be', () => {
     const period = fortnight();
     const base = wageBase(Money.brl(137, 55));
     const breakdown = Wages.calculate(
-      period,
       base,
       Attendance.tallyPeriod(period, WORKER_ID, [], clock),
     );
@@ -215,7 +223,7 @@ describe('what the receipt refuses to be', () => {
 
 describe('the wording', () => {
   it('says what it is and what it is not', () => {
-    // The ordinary fortnight: checked, nothing written down, ten workdays paid.
+    // The ordinary fortnight: closed, nothing written down, ten workdays paid.
     const receipt = build({});
 
     expect(receipt.statement).toBe(

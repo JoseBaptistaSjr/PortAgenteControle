@@ -16,12 +16,16 @@ import type {
 } from '../types.js';
 
 /**
- * Recording and checking on one screen.
+ * Recording, the preview of what it adds up to, and closing, on one screen.
  *
- * They are not two screens on purpose: splitting them would force checking
- * before recording, which is the wrong order — whoever is tallying has nothing
- * to check yet. Every day of the period is a cell, and a click records it.
+ * The fortnight is lived here: exceptions are recorded as they happen, the
+ * values follow along as a preview, and closing at the end is the review that
+ * makes them final. Every day of the period is a cell, and a click records it.
  */
+/** O aviso de antes de reabrir: reabrir é para corrigir, e tem consequência. */
+const REOPEN_WARNING =
+  'Reabrir a quinzena permite corrigir lançamentos e cobranças. Os recibos já emitidos podem deixar de bater com o sistema. A diária congelada no fechamento continua valendo. Reabrir?';
+
 /**
  * O que o valor a receber tem a dizer além do número.
  *
@@ -65,11 +69,9 @@ export function PeriodBoard({
       const tally = await api.tally(periodId, siteId);
       setView(tally);
       setAdvances(await api.advances(periodId, siteId));
-      setCalculation(
-        tally.period.status === 'CLOSED'
-          ? await api.calculation(periodId, siteId)
-          : undefined,
-      );
+      // A conta aparece sempre: aberta, é prévia e diz isso; fechada, é a que
+      // vale.
+      setCalculation(await api.calculation(periodId, siteId));
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -85,7 +87,7 @@ export function PeriodBoard({
 
   const days = view.workers[0]?.tally.days ?? [];
   const open = view.period.status === 'OPEN';
-  const conferred = view.period.conferred;
+  const closed = view.period.status === 'CLOSED';
 
   const record = async (workerId: string, day: string): Promise<void> => {
     const worker = view.workers.find((each) => each.id === workerId);
@@ -103,10 +105,14 @@ export function PeriodBoard({
     }
   };
 
-  const confer = async (): Promise<void> => {
+  /** Fechar e reabrir mudam a quinzena da empresa inteira, então o painel
+   * de obras também precisa saber. */
+  const changeStatus = async (
+    action: (periodId: string) => Promise<unknown>,
+  ): Promise<void> => {
     setBusy(true);
     try {
-      await api.confer(periodId, siteId);
+      await action(periodId);
       await load();
       onClosed();
     } catch (cause) {
@@ -116,17 +122,9 @@ export function PeriodBoard({
     }
   };
 
-  const close = async (): Promise<void> => {
-    setBusy(true);
-    try {
-      await api.close(periodId);
-      await load();
-      onClosed();
-    } catch (cause) {
-      onError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
-    }
+  const reopen = (): void => {
+    if (!window.confirm(REOPEN_WARNING)) return;
+    void changeStatus(api.reopen);
   };
 
   return (
@@ -134,25 +132,18 @@ export function PeriodBoard({
       <h2>{view.period.site}</h2>
       <p className="periodo">
         {view.period.start} a {view.period.end} ·{' '}
-        {open ? 'em apuração' : 'fechada'} ·{' '}
-        {conferred ? 'conferida' : 'não conferida'} · hoje é {view.today}
+        {closed ? 'fechada' : open ? 'em apuração' : 'não aberta'} · hoje é{' '}
+        {view.today}
       </p>
 
-      {open && !conferred && (
+      {open && (
         <p className="ajuda">
-          <strong>Ninguém conferiu esta obra ainda</strong>, então nenhum dia
-          vazio significa coisa alguma: o que não foi lançado é apenas o que
-          ninguém olhou. Lance as exceções e depois confira a obra — é a
-          conferência que diz que o resto do período transcorreu normalmente.
-        </p>
-      )}
-
-      {open && conferred && (
-        <p className="ajuda">
-          Obra conferida: dia útil sem lançamento vale presença. Clique num dia
-          para registrar a exceção — falta → falta abonada → atestado → meia
-          diária → volta a presente. Dia que ainda não chegou não se lança. Uma
-          falta zera a gratificação da quinzena inteira; abonada, não.
+          Dia útil sem lançamento vale presença. Clique num dia para registrar a
+          exceção — falta → falta abonada → atestado → meia diária → volta a
+          presente. Dia que ainda não chegou não se lança. Uma falta zera a
+          gratificação da quinzena inteira; abonada, não.{' '}
+          <strong>Os valores são prévia</strong>: lançamentos, cadastro e
+          cobranças podem mudar até você fechar a quinzena.
         </p>
       )}
 
@@ -174,7 +165,14 @@ export function PeriodBoard({
                 Descontos
               </th>
               <th scope="col">Pendentes</th>
-              {calculation !== undefined && <th scope="col">A receber</th>}
+              {calculation !== undefined && (
+                <th scope="col">
+                  A receber
+                  {calculation.period.provisional && (
+                    <span className="previa"> (prévia)</span>
+                  )}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -205,7 +203,7 @@ export function PeriodBoard({
                         <button
                           type="button"
                           disabled={!editable || busy}
-                          title={statusDetail(day, conferred)}
+                          title={statusDetail(day)}
                           aria-label={`${worker.name}, ${statusTitle(day)}`}
                           onClick={() => void record(worker.id, day.day)}
                         >
@@ -265,39 +263,53 @@ export function PeriodBoard({
         onError={onError}
       />
 
-      {open && !conferred && (
-        <button
-          type="button"
-          className="fechar"
-          disabled={busy}
-          onClick={() => void confer()}
-        >
-          Conferir obra
-        </button>
-      )}
-      {open && conferred && (
-        <button
-          type="button"
-          className="fechar"
-          disabled={busy}
-          onClick={() => void close()}
-        >
-          Fechar período
-        </button>
-      )}
-      {!open && (
-        <p className="ajuda">
-          Período fechado: os valores estão congelados e o recibo pode ser
-          emitido. Clique no valor a receber, ou baixe{' '}
-          <a
-            href={api.receiptsPdfUrl(periodId, siteId)}
-            target="_blank"
-            rel="noreferrer"
+      {open && (
+        <>
+          <p className="ajuda">
+            Clique no valor a receber para ver o recibo, ou baixe{' '}
+            <a
+              href={api.receiptsPdfUrl(periodId, siteId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              o maço de recibos da obra em PDF
+            </a>{' '}
+            — os dois saem marcados como prévia enquanto a quinzena estiver
+            aberta.
+          </p>
+          <button
+            type="button"
+            className="fechar"
+            disabled={busy}
+            onClick={() => void changeStatus(api.close)}
           >
-            o maço de recibos da obra em PDF
-          </a>
-          .
-        </p>
+            Fechar quinzena
+          </button>
+        </>
+      )}
+      {closed && (
+        <>
+          <p className="ajuda">
+            Quinzena fechada: os valores estão congelados e o recibo pode ser
+            emitido. Clique no valor a receber, ou baixe{' '}
+            <a
+              href={api.receiptsPdfUrl(periodId, siteId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              o maço de recibos da obra em PDF
+            </a>
+            .
+          </p>
+          <button
+            type="button"
+            className="reabrir"
+            disabled={busy}
+            onClick={reopen}
+          >
+            Reabrir quinzena
+          </button>
+        </>
       )}
     </section>
   );

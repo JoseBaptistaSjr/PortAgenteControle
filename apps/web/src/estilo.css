@@ -193,6 +193,11 @@ tbody th {
   border-color: var(--tinta);
 }
 
+/* Reabrir existe para corrigir, e não pode ter o peso do fechar. */
+.reabrir {
+  margin-top: 1rem;
+}
+
 .pdf {
   margin-left: 0.8rem;
   font-size: 0.85rem;
@@ -232,14 +237,11 @@ tbody th {
   padding-top: 0.6rem;
 }
 
-/* O fechamento é da empresa; a conferência é desta obra. O selo existe para
-   as duas obras do mesmo intervalo não parecerem estar no mesmo estado. */
-.selo-conferida {
-  background: color-mix(in srgb, var(--ok, #2a6350) 18%, transparent);
-}
-
-.selo-a-conferir {
-  background: color-mix(in srgb, var(--pendente) 22%, transparent);
+/* A prévia precisa parecer prévia: um valor de quinzena aberta que parece
+   definitivo é o que acaba pago ou assinado. */
+.previa {
+  color: #9e2a1f;
+  font-weight: 600;
 }
 
 /* Abonado é modificador, não status: o símbolo continua dizendo o que o dia

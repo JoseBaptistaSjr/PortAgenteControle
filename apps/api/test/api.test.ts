@@ -22,13 +22,12 @@ const withDatabase = describe.skipIf(
 
 const OPEN_PERIOD = 'quinzena-2';
 const CLOSED_PERIOD = 'quinzena-1';
-/** The site every test reads. The seed leaves it unchecked in the open
- * fortnight, which is the state the demonstration is about. */
+/** The site every test reads. */
 const SITE = 'obra-1';
 const WORKER = 'func-01';
 const PENDING_DAY = '2026-08-28';
-/** Another site, so the checking test does not disturb the one every other
- * test reads. The seed leaves it unchecked too. */
+/** Another site, so a test that writes does not disturb the one every other
+ * test reads. */
 const SPARE_SITE = 'obra-2';
 
 withDatabase('the API over a seeded database', () => {
@@ -49,11 +48,6 @@ withDatabase('the API over a seeded database', () => {
     await prisma.dailyEntry.deleteMany({
       where: { workerId: WORKER, onDay: new Date('2026-08-28T00:00:00.000Z') },
     });
-    await prisma.conference.deleteMany({
-      where: { periodId: OPEN_PERIOD, siteId: SPARE_SITE },
-    });
-    // Na ordem das chaves estrangeiras: sem apagar a conferência primeiro, o
-    // período não sai, e a execução seguinte encontra o que esta deixou.
     // Prefixo próprio, e não o do seed: `adiantamento-` é o dele, e apagar por
     // esse prefixo levaria as parcelas da demonstração junto — levou, uma vez.
     // O cadastro é do seed, e o teste acima o altera: sem devolver, a
@@ -77,8 +71,9 @@ withDatabase('the API over a seeded database', () => {
     await prisma.advance.deleteMany({ where: { id: doTeste } });
 
     const criados = { periodId: { startsWith: 'fechamento-' } };
+    // Na ordem das chaves estrangeiras: sem apagar as bases primeiro, o
+    // período não sai, e a execução seguinte encontra o que esta deixou.
     await prisma.periodWageBase.deleteMany({ where: criados });
-    await prisma.conference.deleteMany({ where: criados });
     await prisma.period.deleteMany({
       where: { id: { startsWith: 'fechamento-' } },
     });
@@ -109,7 +104,7 @@ withDatabase('the API over a seeded database', () => {
     }
   });
 
-  it('tells a day nobody looked at from a day with nothing on it', async () => {
+  it('reads a past empty day as presence, and leaves the days ahead pending', async () => {
     // The rule the whole project turns on, arriving over HTTP.
     const response = await app.inject({
       method: 'GET',
@@ -129,12 +124,17 @@ withDatabase('the API over a seeded database', () => {
     const statusOn = (day: string) =>
       days.find((each) => each.day === day)?.status;
 
-    // Nobody has checked this site yet, so no empty day means anything —
-    // neither the ones already past nor the ones still ahead.
+    // Aberta, a quinzena já mostra presença em todo dia útil que passou — é a
+    // prévia. Ninguém precisa declarar a obra conferida antes.
+    const past = days.filter(
+      (each) => each.day <= body.today && each.status !== 'WEEKEND',
+    );
+    expect(past.length).toBeGreaterThan(0);
+    expect(past.some((each) => each.status === 'PENDING')).toBe(false);
+    expect(past.some((each) => each.status === 'WORKED')).toBe(true);
+    // Ninguém olha amanhã.
     expect(statusOn('2026-08-27')).toBe('PENDING');
     expect(statusOn(PENDING_DAY)).toBe('PENDING');
-    expect(statusOn('2026-08-17')).toBe('PENDING');
-    // The weekend is decided whatever anyone checks.
     expect(statusOn('2026-08-16')).toBe('WEEKEND');
   });
 
@@ -234,10 +234,10 @@ withDatabase('the API over a seeded database', () => {
     expect((aberto.json() as { status: string }).status).toBe('OPEN');
   });
 
-  it('abre a apuração de um fechamento criado pela tela antes de conferir', async () => {
-    // Lançar vem antes de conferir: a grade precisa abrir num fechamento que
-    // acabou de nascer, quando ninguém congelou base nenhuma. O seed congela a
-    // base de todo período que escreve, e por isso isto nunca apareceu nele.
+  it('abre a apuração e calcula a prévia de um fechamento recém-criado', async () => {
+    // Lançar vem durante a quinzena, e revisar vem no fim: a grade e a conta
+    // precisam abrir num fechamento que acabou de nascer, sem base congelada
+    // nenhuma — a prévia lê o cadastro.
     const criado = await app.inject({
       method: 'POST',
       url: '/periodos',
@@ -255,35 +255,20 @@ withDatabase('the API over a seeded database', () => {
       url: `/periodos/${created.id}/obras/${SITE}/apuracao`,
     });
     expect(apuracao.statusCode).toBe(200);
-    const body = apuracao.json() as {
-      period: { conferred: boolean };
-      workers: ReadonlyArray<{ id: string }>;
-    };
-    expect(body.period.conferred).toBe(false);
-    expect(body.workers.length).toBeGreaterThan(0);
+    expect(
+      (apuracao.json() as { workers: ReadonlyArray<{ id: string }> }).workers
+        .length,
+    ).toBeGreaterThan(0);
 
-    // O preço é que precisa da base, e a recusa dele continua sendo a da
-    // conferência — não a de uma base que ainda não tinha como existir.
     const calculo = await app.inject({
       method: 'GET',
       url: `/periodos/${created.id}/obras/${SITE}/calculo`,
     });
-    expect(calculo.statusCode).toBe(400);
-    expect((calculo.json() as { erro: string }).erro).toMatch(
-      /ainda não foi conferida/,
-    );
-
-    // E o caminho inteiro fecha: conferida, a mesma obra tem preço.
-    const conferencia = await app.inject({
-      method: 'POST',
-      url: `/periodos/${created.id}/obras/${SITE}/conferencia`,
-    });
-    expect(conferencia.statusCode).toBe(200);
-    const depois = await app.inject({
-      method: 'GET',
-      url: `/periodos/${created.id}/obras/${SITE}/calculo`,
-    });
-    expect(depois.statusCode).toBe(200);
+    expect(calculo.statusCode).toBe(200);
+    expect(
+      (calculo.json() as { period: { provisional: boolean } }).period
+        .provisional,
+    ).toBe(true);
   });
 
   it('recusa um fechamento que se sobrepõe a outro', async () => {
@@ -302,13 +287,13 @@ withDatabase('the API over a seeded database', () => {
     );
   });
 
-  it('a conferência congela a base a partir do cadastro', async () => {
-    // É o que a especificação §4 diz que ela faz, e o que o seed fazia no
-    // lugar dela. Depois disto o cadastro pode mudar: a quinzena não muda.
+  it('o fechamento congela a base, e reabrir mantém a diária da época', async () => {
+    // Uma quinzena já terminada, para poder fechar: o "hoje" dos testes é
+    // 26/08, e fechar antes do último dia é recusado.
     const criado = await app.inject({
       method: 'POST',
       url: '/periodos',
-      payload: { start: '2026-10-01', end: '2026-10-15' },
+      payload: { start: '2026-07-01', end: '2026-07-15' },
     });
     // Sem isto, um id ausente viraria `where: { periodId: undefined }`, que no
     // Prisma não filtra nada — e a contagem seguinte mediria o banco inteiro.
@@ -318,22 +303,21 @@ withDatabase('the API over a seeded database', () => {
       method: 'POST',
       url: `/periodos/${created.id}/abertura`,
     });
+    expect(
+      await prisma.periodWageBase.count({ where: { periodId: created.id } }),
+    ).toBe(0);
 
-    const antes = await prisma.periodWageBase.count({
-      where: { periodId: created.id },
-    });
-    expect(antes).toBe(0);
-
-    await app.inject({
+    const fechado = await app.inject({
       method: 'POST',
-      url: `/periodos/${created.id}/obras/${SITE}/conferencia`,
+      url: `/periodos/${created.id}/fechamento`,
     });
+    expect(fechado.statusCode).toBe(200);
 
     const bases = await prisma.periodWageBase.findMany({
       where: { periodId: created.id },
       include: { worker: true },
     });
-    expect(bases.length).toBeGreaterThan(0);
+    expect(bases.length).toBe(await prisma.worker.count());
     for (const base of bases) {
       expect(base.regime).toBe(base.worker.regime);
       expect(base.dailyWageCents).toBe(base.worker.dailyWageCents);
@@ -345,69 +329,71 @@ withDatabase('the API over a seeded database', () => {
           each.regime === 'FORA_DO_CALCULO' && each.dailyWageCents === null,
       ),
     ).toBe(true);
-  });
 
-  it('checking a site turns its empty days into presence', async () => {
-    // The act the whole tally turns on, over HTTP. Before it the grid says
-    // nobody looked; after it, the same grid says the ordinary happened.
-    const gridOf = async (): Promise<
-      ReadonlyArray<{ day: string; status: string }>
-    > => {
-      const response = await app.inject({
-        method: 'GET',
-        url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
-      });
-      const body = response.json() as {
-        workers: ReadonlyArray<{
-          tally: { days: ReadonlyArray<{ day: string; status: string }> };
-        }>;
-      };
-      return body.workers[0]?.tally.days ?? [];
-    };
+    const diariaDe = async (): Promise<string | undefined> =>
+      (
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${created.id}/obras/${SITE}/calculo`,
+          })
+        ).json() as {
+          workers: ReadonlyArray<{
+            id: string;
+            dailyWage: { formatted: string } | null;
+          }>;
+        }
+      ).workers.find((each) => each.id === WORKER)?.dailyWage?.formatted;
+    const daEpoca = await diariaDe();
+    expect(daEpoca).toBeDefined();
 
-    // Um dia sem lançamento, escolhido pela grade e não fixado à mão: o seed
-    // muda de valores quando muda de forma, e um dia cravado aqui amarraria
-    // este teste ao sorteio.
-    const before = await gridOf();
-    const empty = before.find((each) => each.status === 'PENDING')?.day;
-    expect(empty).toBeDefined();
-
-    const checked = await app.inject({
-      method: 'POST',
-      url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/conferencia`,
+    // Um aumento depois do fechamento, e a quinzena reaberta para corrigir:
+    // a diária dela continua a da época.
+    await app.inject({
+      method: 'PATCH',
+      url: `/funcionarios/${WORKER}`,
+      payload: { regime: 'PROPRIO', dailyWageCents: 99900, allowanceCents: 0 },
     });
-    expect(checked.statusCode).toBe(200);
+    const reaberto = await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/reabertura`,
+    });
+    expect(reaberto.statusCode).toBe(200);
+    expect(await diariaDe()).toBe(daEpoca);
 
-    const after = await gridOf();
-    expect(after.find((each) => each.day === empty)?.status).toBe('WORKED');
+    // Fechar de novo não recopia quem já tinha base.
+    await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/fechamento`,
+    });
+    expect(await diariaDe()).toBe(daEpoca);
+    expect(
+      await prisma.periodWageBase.count({ where: { periodId: created.id } }),
+    ).toBe(bases.length);
   });
 
-  it('refuses to check the same site twice', async () => {
-    // Checking again would move the instant and claim something happened
-    // that did not. The first one already ran, in the test above.
+  it('recusa fechar antes do último dia, e diz quantos faltam', async () => {
+    // Um dia que ainda não chegou fica pendente e não paga nada: fechar antes
+    // deixaria esses dias sem pagar para sempre.
     const response = await app.inject({
       method: 'POST',
-      url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/conferencia`,
+      url: `/periodos/${OPEN_PERIOD}/fechamento`,
     });
-
     expect(response.statusCode).toBe(400);
     expect((response.json() as { erro: string }).erro).toMatch(
-      /já foi conferida/,
+      /termina em 31\/08\/2026: faltam 5 dias/,
     );
   });
 
-  it('refuses to close while any site is still unchecked, and names them', () => {
-    // Closing before checking settles a grid nobody read — and that grid pays.
-    // The period is the company's, so every site has to have been read.
-    return app
-      .inject({ method: 'POST', url: `/periodos/${OPEN_PERIOD}/fechamento` })
-      .then((response) => {
-        expect(response.statusCode).toBe(400);
-        const message = (response.json() as { erro: string }).erro;
-        expect(message).toMatch(/Confira todas as obras antes de fechar/);
-        // Naming them is the difference between a refusal and a dead end.
-        expect(message).toContain('Obra Rua Inventada');
-      });
+  it('recusa reabrir o que não está fechado', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/periodos/${OPEN_PERIOD}/reabertura`,
+    });
+    expect(response.statusCode).toBe(400);
+    expect((response.json() as { erro: string }).erro).toMatch(
+      /Só se reabre período fechado/,
+    );
   });
 
   it('abona uma falta, e o abono não muda mais nada', async () => {
@@ -593,7 +579,7 @@ withDatabase('the API over a seeded database', () => {
     );
   });
 
-  it('muda o cadastro sem mover a quinzena já conferida', async () => {
+  it('muda o cadastro sem mover a quinzena já fechada, e a aberta segue', async () => {
     // É o motivo inteiro de a base ser congelada, afirmado ponta a ponta.
     const congelado = async (): Promise<string> => {
       const response = await app.inject({
@@ -625,8 +611,24 @@ withDatabase('the API over a seeded database', () => {
     });
     expect(alterado.statusCode).toBe(200);
 
-    // O cadastro mudou; a quinzena conferida não.
+    // O cadastro mudou; a quinzena fechada não.
     expect(await congelado()).toBe(antes);
+
+    // A aberta é prévia, e a prévia lê o cadastro como ele está.
+    const previa = (
+      await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/calculo`,
+      })
+    ).json() as {
+      workers: ReadonlyArray<{
+        id: string;
+        dailyWage: { formatted: string } | null;
+      }>;
+    };
+    expect(
+      previa.workers.find((each) => each.id === WORKER)?.dailyWage?.formatted,
+    ).toBe('R$ 999,00');
 
     const cadastro = (
       await app.inject({ method: 'GET', url: `/obras/${SITE}/funcionarios` })
@@ -775,17 +777,15 @@ withDatabase('the API over a seeded database', () => {
   });
 
   describe('what it refuses, in Portuguese and without a stack trace', () => {
-    it('refuses a receipt from a period still open', async () => {
+    it('hands over a receipt from an open period, marked as a preview', async () => {
       const response = await app.inject({
         method: 'GET',
         url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/funcionarios/${WORKER}/recibo`,
       });
-      expect(response.statusCode).toBe(400);
-      // A quinzena aberta do seed também não foi conferida, e é isso que
-      // falta primeiro: sem conferência a base não está congelada.
-      expect((response.json() as { erro: string }).erro).toMatch(
-        /ainda não foi conferida neste período/,
-      );
+      expect(response.statusCode).toBe(200);
+      const body = response.json() as { provisional?: string; text: string };
+      expect(body.provisional).toMatch(/^PRÉVIA/);
+      expect(body.text.startsWith('PRÉVIA')).toBe(true);
     });
 
     it('refuses a record on a closed period', async () => {
@@ -796,7 +796,7 @@ withDatabase('the API over a seeded database', () => {
       });
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
-        /quinzena já apurada/,
+        /reabra-o para corrigir/,
       );
     });
 
@@ -819,21 +819,16 @@ withDatabase('the API over a seeded database', () => {
       });
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
-        /quinzena já apurada/,
+        /reabra-o para corrigir/,
       );
     });
 
-    it('refuses a PDF from a period still open', async () => {
+    it('hands over the PDF of an open period too, as a preview', async () => {
       const response = await app.inject({
         method: 'GET',
         url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/recibos.pdf`,
       });
-      expect(response.statusCode).toBe(400);
-      // A quinzena aberta do seed também não foi conferida, e é isso que
-      // falta primeiro: sem conferência a base não está congelada.
-      expect((response.json() as { erro: string }).erro).toMatch(
-        /ainda não foi conferida neste período/,
-      );
+      expect(response.statusCode).toBe(200);
     });
 
     it('refuses to close what is not open', async () => {

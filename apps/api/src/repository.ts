@@ -36,10 +36,7 @@ export interface PeriodRecord {
   readonly period: Period;
 }
 
-/**
- * That period seen from one site, which is what everything else works with:
- * the dates alone do not say what an empty day means.
- */
+/** That period seen from one site: the grid and the receipts are a site's. */
 export interface SitePeriodRecord {
   readonly id: string;
   readonly siteName: string;
@@ -50,15 +47,14 @@ export interface WorkerTallyInput {
   readonly worker: Worker;
   readonly entries: readonly DailyEntry[];
   /**
-   * The wage base frozen for this period — **absent until the site is
-   * checked**, because the checking is what freezes it.
+   * What this person is priced by in this period.
    *
-   * Absent is the ordinary state of a period that has just been opened, and
-   * the tally does not need a base at all: people are recorded first and
-   * checked at the end. Only pricing needs it, and pricing refuses an
-   * unchecked site before it gets here.
+   * The copy frozen at closing, when there is one — a closed period, or one
+   * reopened to be corrected, keeps the wage of its time. Otherwise the
+   * registration as it is right now: while the period is open everything can
+   * still change, and the price is a preview that follows it (ADR 0014).
    */
-  readonly base: WageBase | undefined;
+  readonly base: WageBase;
   readonly advance: AdvanceCharge;
 }
 
@@ -71,7 +67,7 @@ export class Repository {
   }
 
   /** Every period of the company, oldest first. They are the same for all
-   * sites — what differs site by site is the checking. */
+   * sites, and so is their status. */
   async periods(): Promise<readonly PeriodRecord[]> {
     const rows = await this.prisma.period.findMany({
       orderBy: { startsOn: 'asc' },
@@ -87,42 +83,35 @@ export class Repository {
     return this.toPeriodRecord(row);
   }
 
-  /** Which sites have been checked in this period. */
-  async conferredSitesOf(periodId: string): Promise<ReadonlySet<string>> {
-    const rows = await this.prisma.conference.findMany({
-      where: { periodId },
-      select: { siteId: true },
-    });
-    return new Set(rows.map((row) => row.siteId));
-  }
-
   async sitePeriod(periodId: string, site: string): Promise<SitePeriodRecord> {
     const record = await this.period(periodId);
     const row = await this.prisma.site.findUnique({ where: { id: site } });
     if (row === null) {
       throw new DomainError(`Obra ${site} não encontrada.`);
     }
-    const conference = await this.prisma.conference.findUnique({
-      where: { periodId_siteId: { periodId, siteId: site } },
-    });
-
     return {
       id: record.id,
       siteName: row.name,
-      sitePeriod: Periods.sitePeriod(
-        record.period,
-        siteId(site),
-        conference !== null,
-      ),
+      sitePeriod: Periods.sitePeriod(record.period, siteId(site)),
     };
   }
 
-  /** Everyone on the site, with what was recorded for them in this period. */
+  /**
+   * Everyone on the site, with what was recorded for them in this period.
+   *
+   * A closed period holds the people it was closed with — the ones whose base
+   * it froze. Somebody registered afterwards was not there to be settled, and
+   * does not show up in a fortnight that was already reviewed.
+   */
   async tallyInputs(
     record: SitePeriodRecord,
   ): Promise<readonly WorkerTallyInput[]> {
+    const closed = record.sitePeriod.period.status === 'CLOSED';
     const workers = await this.prisma.worker.findMany({
-      where: { siteId: record.sitePeriod.siteId },
+      where: {
+        siteId: record.sitePeriod.siteId,
+        ...(closed ? { bases: { some: { periodId: record.id } } } : {}),
+      },
       orderBy: { name: 'asc' },
       include: {
         entries: { where: { periodId: record.id }, orderBy: { onDay: 'asc' } },
@@ -136,7 +125,13 @@ export class Repository {
     const startsOn = toColumnDate(record.sitePeriod.period.start);
 
     return workers.map((row) => {
-      const base = row.bases[0];
+      const frozen = row.bases[0];
+      const source = frozen ?? {
+        regime: row.regime,
+        dailyWageCents: row.dailyWageCents,
+        bonusPerDayCents: BONUS_PER_DAY,
+        allowanceCents: row.allowanceCents,
+      };
       return {
         worker: buildWorker(workerId(row.id), row.name, siteId(row.siteId)),
         entries: row.entries.map((entry) => {
@@ -150,17 +145,14 @@ export class Repository {
             return Entries.halfDay(worker, onDay, entry.waived);
           return Entries.worked(worker, onDay);
         }),
-        base:
-          base === undefined
+        base: wageBase(
+          source.dailyWageCents === null
             ? undefined
-            : wageBase(
-                base.dailyWageCents === null
-                  ? undefined
-                  : Money.cents(base.dailyWageCents),
-                Money.cents(base.bonusPerDayCents),
-                Money.cents(base.allowanceCents),
-                base.regime,
-              ),
+            : Money.cents(source.dailyWageCents),
+          Money.cents(source.bonusPerDayCents),
+          Money.cents(source.allowanceCents),
+          source.regime,
+        ),
         advance: chargeOf(row.advances, record.id, startsOn),
       };
     });
@@ -200,50 +192,6 @@ export class Repository {
     });
   }
 
-  /**
-   * Checking the site for this period.
-   *
-   * It is the act the whole tally turns on: from here a workday with nothing
-   * recorded stops meaning "nobody looked" and starts meaning "the ordinary
-   * happened". Recorded once — checking again would move the instant and say
-   * something happened that did not.
-   */
-  /**
-   * Conferir a obra, e **congelar a base de quem ainda não tem uma**.
-   *
-   * É aqui que os valores vigentes do cadastro viram cópia daquele período —
-   * inclusive a diária ausente, que é copiada como ausente e não como zero.
-   * Depois disto o cadastro pode mudar à vontade: a quinzena já não muda com
-   * ele.
-   *
-   * A cópia é de quem ainda não tem base, e não de todo mundo: conferir de
-   * novo não pode reescrever o que já foi congelado.
-   */
-  async conferSite(periodId: string, site: string, at: Date): Promise<void> {
-    const workers = await this.prisma.worker.findMany({
-      where: { siteId: site },
-      include: { bases: { where: { periodId } } },
-    });
-
-    await this.prisma.$transaction([
-      this.prisma.periodWageBase.createMany({
-        data: workers
-          .filter((worker) => worker.bases.length === 0)
-          .map((worker) => ({
-            periodId,
-            workerId: worker.id,
-            regime: worker.regime,
-            dailyWageCents: worker.dailyWageCents,
-            bonusPerDayCents: BONUS_PER_DAY,
-            allowanceCents: worker.allowanceCents,
-          })),
-      }),
-      this.prisma.conference.create({
-        data: { periodId, siteId: site, conferredOn: at },
-      }),
-    ]);
-  }
-
   /** O cadastro de remuneração de quem trabalha numa obra. */
   async registrationOfSite(site: string): Promise<
     ReadonlyArray<{
@@ -270,9 +218,9 @@ export class Repository {
   /**
    * Mudar o cadastro de alguém.
    *
-   * Vale **dali para a frente**: as quinzenas já conferidas guardam a cópia
-   * que congelaram, e nada aqui as alcança. É o motivo inteiro de a cópia
-   * existir.
+   * Vale para a quinzena aberta e **dali para a frente**: as quinzenas já
+   * fechadas guardam a cópia que congelaram, e nada aqui as alcança. É o
+   * motivo inteiro de a cópia existir.
    */
   async updateRegistration(
     id: string,
@@ -428,22 +376,49 @@ export class Repository {
     return rows.map((row) => this.toPeriodRecord(row));
   }
 
-  /** The sites that still have no checking in this period. Closing the period
-   * with any of them left would settle a grid nobody read. */
-  async sitesAwaitingChecking(periodId: string): Promise<readonly string[]> {
-    const [sites, conferred] = await Promise.all([
-      this.prisma.site.findMany({ orderBy: { name: 'asc' } }),
-      this.conferredSitesOf(periodId),
+  /**
+   * Fechar a quinzena: é a revisão da empresa inteira, e **é aqui que a base
+   * congela**.
+   *
+   * Os valores vigentes do cadastro viram cópia daquele período — inclusive a
+   * diária ausente, que é copiada como ausente e não como zero. Depois disto o
+   * cadastro pode mudar à vontade: a quinzena fechada já não muda com ele.
+   *
+   * A cópia é de quem ainda não tem base, e não de todo mundo: uma quinzena
+   * reaberta para correção e fechada de novo mantém a diária da época dela, e
+   * um aumento dado depois não entra numa quinzena antiga.
+   */
+  async closePeriod(id: string): Promise<void> {
+    const workers = await this.prisma.worker.findMany({
+      where: { bases: { none: { periodId: id } } },
+    });
+
+    await this.prisma.$transaction([
+      this.prisma.periodWageBase.createMany({
+        data: workers.map((worker) => ({
+          periodId: id,
+          workerId: worker.id,
+          regime: worker.regime,
+          dailyWageCents: worker.dailyWageCents,
+          bonusPerDayCents: BONUS_PER_DAY,
+          allowanceCents: worker.allowanceCents,
+        })),
+      }),
+      this.prisma.period.update({
+        where: { id },
+        data: { status: 'CLOSED' },
+      }),
     ]);
-    return sites
-      .filter((site) => !conferred.has(site.id))
-      .map((site) => site.name);
   }
 
-  async closePeriod(id: string): Promise<void> {
+  /**
+   * Reabrir para corrigir. A base congelada fica: reabrir é para mexer na
+   * grade e nas parcelas, não para trocar a diária de uma quinzena antiga.
+   */
+  async reopenPeriod(id: string): Promise<void> {
     await this.prisma.period.update({
       where: { id },
-      data: { status: 'CLOSED' },
+      data: { status: 'OPEN' },
     });
   }
 

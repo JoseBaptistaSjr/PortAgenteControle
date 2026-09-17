@@ -102,5 +102,8 @@ export function receipt(subject: Receipt): Record<string, unknown> {
     totalInWords: subject.totalInWords,
     statement: subject.statement,
     notice: subject.notice,
+    ...(subject.provisional === undefined
+      ? {}
+      : { provisional: subject.provisional }),
   };
 }

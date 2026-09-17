@@ -22,10 +22,10 @@ function toField(amount: { readonly formatted: string }): string {
 /**
  * O cadastro de remuneração de uma obra: os valores **vigentes**.
  *
- * Nada aqui alcança uma quinzena já conferida. A conferência copia estes
- * valores para o período, e o cálculo lê a cópia — mudar um número nesta tela
- * vale da próxima conferência em diante, e um recibo assinado continua somando
- * o que diz. É o motivo inteiro de a cópia existir, e a tela diz isso em voz
+ * Nada aqui alcança uma quinzena já fechada. O fechamento copia estes valores
+ * para a quinzena, e o cálculo dela lê a cópia — mudar um número nesta tela
+ * vale para a quinzena aberta e dali em diante, e um recibo assinado continua
+ * somando o que diz. É o motivo inteiro de a cópia existir, e a tela diz isso em voz
  * alta para ninguém descobrir sozinho.
  */
 export function RegistrationScreen({
@@ -89,9 +89,10 @@ export function RegistrationScreen({
     <section className="cadastro" aria-label="Cadastro">
       <h2>Cadastro de remuneração</h2>
       <p className="ajuda">
-        Estes são os valores <strong>vigentes</strong>. A conferência copia cada
-        um para o período, e o cálculo lê a cópia — mudar aqui vale da próxima
-        conferência em diante, e nenhuma quinzena já conferida se move.
+        Estes são os valores <strong>vigentes</strong>. Mudar aqui vale para a
+        quinzena aberta e dali em diante: o fechamento copia cada um para a
+        quinzena, o cálculo dela lê a cópia, e nenhuma quinzena já fechada se
+        move.
       </p>
       <p className="ajuda">
         <strong>próprio</strong> paga diária e gratificação;{' '}

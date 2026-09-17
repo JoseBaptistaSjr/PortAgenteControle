@@ -8,9 +8,14 @@ import * as WorkDates from './work-date.js';
  * settled.
  *
  * `NOT_OPENED` — nobody has started recording in this period yet.
- * `OPEN`       — entries are being recorded.
- * `CLOSED`     — settled; the wage bases are frozen and the history does not
- *                change when someone gets a raise.
+ * `OPEN`       — entries are being recorded, and everything can still change:
+ *                the grid, the registration it is priced by, the instalments.
+ *                What it adds up to is a preview.
+ * `CLOSED`     — settled. Closing is the review of the whole company, and it
+ *                is what freezes the wage bases, so the history does not
+ *                change when someone gets a raise. A closed period can be
+ *                reopened to correct it, and keeps its frozen bases when it is.
+ *                See ADR 0014.
  */
 export type PeriodStatus = 'NOT_OPENED' | 'OPEN' | 'CLOSED';
 
@@ -18,8 +23,8 @@ export type PeriodStatus = 'NOT_OPENED' | 'OPEN' | 'CLOSED';
  * A closing period — a stretch of dates the office works by.
  *
  * It belongs to **the company**, not to a site: the dates are chosen once and
- * every site is tallied inside them. What happens site by site is the
- * checking, and that is `SitePeriod` below.
+ * every site is tallied inside them, and closing settles all of them at once.
+ * The grid of one site inside it is `SitePeriod` below.
  *
  * There is no calendar built in. A fortnight can start on the 31st of August
  * and end on the 11th of September — the period is the operator's, not the
@@ -47,43 +52,17 @@ export function period(
 /**
  * The company's period as one site sees it.
  *
- * The dates come from the company; the checking is the site's own. Two sites
- * inside the same fortnight can be in opposite states — one already read and
- * paying its empty days as presence, the other still untouched — and that is
- * the ordinary case, not an edge one: the office goes through the sites one
- * at a time.
- *
- * Everything that reads a grid or prices it works with this, never with the
- * bare period: the dates alone do not say what an empty day means.
+ * The dates and the status are the company's: every site is tallied inside
+ * the same fortnight, and closing settles all of them at once. What is the
+ * site's own is the grid — and a receipt has to say which site it came from.
  */
 export interface SitePeriod {
   readonly period: Period;
   readonly siteId: SiteId;
-  /**
-   * Whether somebody has gone over this site in this period and declared it
-   * checked.
-   *
-   * Before it, a workday with nothing recorded means *"nobody has looked at
-   * this yet"*. After it, it means *"I looked, and the ordinary happened"* —
-   * presence. Reading silence as presence without this act would invent
-   * worked days for a site nobody ever opened, and pay them.
-   */
-  readonly conferred: boolean;
 }
 
-export function sitePeriod(
-  subject: Period,
-  siteId: SiteId,
-  conferred = false,
-): SitePeriod {
-  // Checking comes before settling, always: a site settled without being
-  // read would have been paid on a grid nobody looked at.
-  if (subject.status === 'CLOSED' && !conferred) {
-    throw new DomainError(
-      'Um período fechado foi necessariamente conferido: confira a obra antes de fechar.',
-    );
-  }
-  return { period: subject, siteId, conferred };
+export function sitePeriod(subject: Period, siteId: SiteId): SitePeriod {
+  return { period: subject, siteId };
 }
 
 /** Every day the period covers, first to last, both included. */
@@ -95,5 +74,25 @@ export function covers(subject: Period, day: WorkDate): boolean {
   return (
     !WorkDates.isBefore(day, subject.start) &&
     !WorkDates.isAfter(day, subject.end)
+  );
+}
+
+/**
+ * Refuses to close a period whose last day has not come yet.
+ *
+ * Closing freezes the fortnight, and a day still ahead is a day nobody can
+ * have looked at: it tallies as pending and pays nothing. Closing early would
+ * leave those days unpaid for good — so the period closes from its last day
+ * on, and the refusal says how many are left.
+ */
+export function refuseClosingBeforeTheEnd(
+  subject: Period,
+  today: WorkDate,
+): void {
+  if (!WorkDates.isBefore(today, subject.end)) return;
+
+  const left = WorkDates.range(WorkDates.nextDay(today), subject.end).length;
+  throw new DomainError(
+    `A quinzena termina em ${WorkDates.format(subject.end)}: ${left === 1 ? 'falta 1 dia' : `faltam ${left} dias`}. Feche a partir do último dia, para nenhum dia ficar sem pagar.`,
   );
 }

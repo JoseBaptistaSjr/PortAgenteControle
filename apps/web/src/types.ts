@@ -39,9 +39,6 @@ export interface PeriodSummary {
   readonly end: string;
   readonly formatted: string;
   readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
-  /** Whether the site was checked in this period. It is what decides what an
-   * empty day means, so the screen needs it before drawing a single cell. */
-  readonly conferred: boolean;
 }
 
 export interface SiteSummary {
@@ -64,7 +61,6 @@ export interface PeriodTallyView {
     readonly start: string;
     readonly end: string;
     readonly status: PeriodSummary['status'];
-    readonly conferred: boolean;
   };
   readonly today: string;
   readonly workers: readonly WorkerTally[];
@@ -91,7 +87,12 @@ export interface Breakdown {
 }
 
 export interface CalculationView {
-  readonly period: { readonly id: string; readonly site: string };
+  readonly period: {
+    readonly id: string;
+    readonly site: string;
+    /** Quinzena ainda aberta: a conta é prévia e pode mudar até o fechamento. */
+    readonly provisional: boolean;
+  };
   readonly workers: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
@@ -114,6 +115,8 @@ export interface ReceiptView {
   readonly totalInWords: string;
   readonly statement: string;
   readonly notice: string;
+  /** Presente enquanto a quinzena está aberta: o recibo é prévia e diz isso. */
+  readonly provisional?: string;
   readonly text: string;
 }
 

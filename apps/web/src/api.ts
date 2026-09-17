@@ -93,7 +93,8 @@ export const api = {
   registration: (siteId: string) =>
     request<readonly RegistrationView[]>(`/obras/${siteId}/funcionarios`),
 
-  /** Mudar o cadastro. Vale dali para a frente — o congelado não se move. */
+  /** Mudar o cadastro. Vale para a quinzena aberta e dali para a frente — a
+   * quinzena fechada não se move. */
   updateRegistration: (
     workerId: string,
     values: {
@@ -150,18 +151,18 @@ export const api = {
       method: 'POST',
     }),
 
-  /** Conferir a obra: o ato que faz o dia vazio passar a significar presença.
-   * É da obra, então leva a obra no endereço. */
-  confer: (periodId: string, siteId: string) =>
-    request<{ id: string; siteId: string; conferred: boolean }>(
-      `/periodos/${periodId}/obras/${siteId}/conferencia`,
-      { method: 'POST' },
-    ),
-
-  /** Fechar é da empresa, e por isso não leva obra. */
+  /** Fechar é a revisão da empresa inteira, e por isso não leva obra. É o
+   * ato que congela a base. */
   close: (periodId: string) =>
     request<{ id: string; status: string }>(
       `/periodos/${periodId}/fechamento`,
+      { method: 'POST' },
+    ),
+
+  /** Reabrir para corrigir. A diária congelada no fechamento continua valendo. */
+  reopen: (periodId: string) =>
+    request<{ id: string; status: string }>(
+      `/periodos/${periodId}/reabertura`,
       { method: 'POST' },
     ),
 };

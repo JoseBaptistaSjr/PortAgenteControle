@@ -52,6 +52,19 @@ describe('the receipt as a sheet', () => {
     ).resolves.toBeInstanceOf(Uint8Array);
   });
 
+  it('puts the preview warning on the sheet of a fortnight still open', async () => {
+    // O texto do aviso é o do domínio; aqui o que se afirma é que a folha sai
+    // com ele, sem estourar a fonte nem a página.
+    const bytes = await receiptsPdf([
+      {
+        ...receipt('Alfa Fulano'),
+        provisional:
+          'PRÉVIA — a quinzena ainda está aberta e os valores podem mudar até o fechamento.',
+      },
+    ]);
+    expect(await pageCount(bytes)).toBe(1);
+  });
+
   it('says there is nothing to sign instead of handing over an empty file', async () => {
     const bytes = await receiptsPdf([]);
     expect(await pageCount(bytes)).toBe(1);

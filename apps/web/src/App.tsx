@@ -27,7 +27,7 @@ export function App(): React.JSX.Element {
     void loadSites();
   }, [loadSites]);
 
-  // O botão de voltar do navegador tem de funcionar: numa tela de conferência,
+  // O botão de voltar do navegador tem de funcionar: numa tela de apuração,
   // voltar é o gesto mais repetido depois de clicar.
   useEffect(() => {
     const onHashChange = (): void => {

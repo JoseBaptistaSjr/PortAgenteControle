@@ -4,14 +4,6 @@ import { databaseUrl } from '../src/env.js';
 import { buildSeedData } from './data.js';
 
 /**
- * When a site was checked.
- *
- * Fixed, like the rest of the seed: stamping "now" would make the database
- * different on every run, and the whole point is that it is not.
- */
-const CONFERRED_AT = new Date(Date.UTC(2026, 7, 16, 12, 0, 0));
-
-/**
  * A palavra que autoriza apagar um banco que já tem alguma coisa.
  *
  * Longa e desconfortável de propósito: ela não deve caber num reflexo. Quem a
@@ -22,7 +14,7 @@ const CONSENT = 'sim, eu sei';
 /**
  * Recusa apagar dado que este seed não escreveu.
  *
- * O seed começa apagando oito tabelas, e num banco vazio isso não custa nada —
+ * O seed começa apagando sete tabelas, e num banco vazio isso não custa nada —
  * é o caso do `docker compose up` num clone novo e o do CI, e por isso ele
  * continua passando direto, sem passo manual (ADR 0001, item 4).
  *
@@ -72,7 +64,6 @@ async function main(): Promise<void> {
       prisma.advance.deleteMany(),
       prisma.dailyEntry.deleteMany(),
       prisma.periodWageBase.deleteMany(),
-      prisma.conference.deleteMany(),
       prisma.period.deleteMany(),
       prisma.worker.deleteMany(),
       prisma.site.deleteMany(),
@@ -98,15 +89,6 @@ async function main(): Promise<void> {
           status: period.status,
         })),
       }),
-      prisma.conference.createMany({
-        data: data.conferences.map((conference) => ({
-          periodId: conference.periodId,
-          siteId: conference.siteId,
-          // The instant is fixed like everything else here: a seed that
-          // stamped "now" would produce a different database every run.
-          conferredOn: CONFERRED_AT,
-        })),
-      }),
       prisma.periodWageBase.createMany({
         data: data.bases.map((base) => ({
           ...base,
@@ -129,7 +111,7 @@ async function main(): Promise<void> {
 
     console.log(
       `Banco semeado: ${data.sites.length} obras, ${data.workers.length} funcionários, ` +
-        `${data.periods.length} períodos, ${data.conferences.length} conferências, ` +
+        `${data.periods.length} períodos, ` +
         `${data.entries.length} lançamentos e ` +
         `${data.advances.length} adiantamentos em ${data.instalments.length} parcelas.`,
     );

@@ -1,7 +1,7 @@
 # ADR 0006 — O fechamento é da empresa, a conferência é da obra
 
 **Data:** 2026-09-06
-**Estado:** aceito
+**Estado:** aceito — revisto em 2026-09-17, ver o fim
 **Decide:** a quem pertence o período, e onde mora o ato de conferir.
 
 ---
@@ -118,3 +118,12 @@ gratificação da quinzena sem exceção possível.
 escreve os dois, e a especificação diz que o operador escolhe as datas — o que
 agora é uma tela plausível, porque um fechamento passou a ser uma coisa só em
 vez de uma por obra.
+
+---
+
+## Revisto em 2026-09-17
+
+O período continua sendo da empresa. **A conferência por obra saiu**: a
+tabela `Conference` foi removida por migração, e duas obras do mesmo
+fechamento deixaram de ter estado próprio — fechar é a revisão da empresa
+inteira, feita no fim. Motivo no [ADR 0014](0014-fechar-e-a-revisao.md).
