@@ -35,6 +35,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** O cadastro de uma pessoa, como a API o recebe. Diária `null` é ausente. */
+export interface RegistrationValues {
+  readonly name: string;
+  readonly role: string;
+  readonly bond: string;
+  readonly notes: string;
+  readonly regime: string;
+  readonly dailyWageCents: number | null;
+  readonly allowanceCents: number;
+}
+
 /** O que o ciclo da tela quer dizer, no vocabulário da API. */
 function kindOf(choice: EntryChoice): string {
   if (choice === 'SICK_NOTE') return 'SICK_NOTE';
@@ -117,16 +128,16 @@ export const api = {
   registration: (siteId: string) =>
     request<readonly RegistrationView[]>(`/obras/${siteId}/funcionarios`),
 
+  /** Cadastrar alguém numa obra. */
+  createWorker: (siteId: string, values: RegistrationValues) =>
+    request<RegistrationView>(`/obras/${siteId}/funcionarios`, {
+      method: 'POST',
+      body: JSON.stringify(values),
+    }),
+
   /** Mudar o cadastro. Vale para a quinzena aberta e dali para a frente — a
    * quinzena fechada não se move. */
-  updateRegistration: (
-    workerId: string,
-    values: {
-      readonly regime: string;
-      readonly dailyWageCents: number | null;
-      readonly allowanceCents: number;
-    },
-  ) =>
+  updateRegistration: (workerId: string, values: RegistrationValues) =>
     request<{ ok: boolean }>(`/funcionarios/${workerId}`, {
       method: 'PATCH',
       body: JSON.stringify(values),

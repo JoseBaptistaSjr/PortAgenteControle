@@ -167,6 +167,9 @@ const REGISTRATION = [
   {
     id: 'func-01',
     name: 'Alfa Fulano',
+    role: 'Pedreiro',
+    bond: 'COM_CARTEIRA',
+    notes: '',
     regime: 'PROPRIO',
     dailyWage: { cents: 16350, formatted: 'R$ 163,50' },
     allowance: { cents: 0, formatted: 'R$ 0,00' },
@@ -174,6 +177,9 @@ const REGISTRATION = [
   {
     id: 'func-02',
     name: 'Delta Beltrano',
+    role: 'Servente',
+    bond: 'TERCEIRIZADO',
+    notes: '',
     regime: 'FORA_DO_CALCULO',
     dailyWage: null,
     allowance: { cents: 5400, formatted: 'R$ 54,00' },
@@ -617,6 +623,26 @@ describe('o adiantamento, cobrado por decisão', () => {
     expect(posted[0]?.url).toBe('/api/funcionarios/func-01/adiantamentos');
     expect(posted[0]?.body).toEqual({ totalCents: 90000 });
   });
+
+  it('lê o separador de milhar como milhar, e não como vírgula', async () => {
+    // "1.200" virava Number("1.200"), que é 1,2: o adiantamento de mil e
+    // duzentos reais era gravado como R$ 1,20.
+    await openBoard();
+    await screen.findByText('Adiantamentos');
+
+    fireEvent.change(screen.getByLabelText('Adiantar a'), {
+      target: { value: 'func-01' },
+    });
+    fireEvent.change(screen.getByLabelText('R$'), {
+      target: { value: '1.200' },
+    });
+    fireEvent.click(screen.getByText('Registrar adiantamento'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.body).toEqual({ totalCents: 120000 });
+  });
 });
 
 describe('a closed period', () => {
@@ -733,11 +759,11 @@ describe('quem está fora do cálculo', () => {
   });
 });
 
-describe('o cadastro de remuneração', () => {
+describe('o cadastro de funcionários', () => {
   const openRegistration = async (): Promise<void> => {
     render(<App />);
     (await screen.findAllByText('cadastro'))[0]?.click();
-    await screen.findByText('Cadastro de remuneração');
+    await screen.findByText('Funcionários');
   };
 
   it('avisa que mexer aqui não move quinzena já fechada', async () => {
@@ -790,6 +816,80 @@ describe('o cadastro de remuneração', () => {
     expect(posted[0]?.body).toMatchObject({
       regime: 'PROPRIO',
       dailyWageCents: 25000,
+    });
+  });
+
+  it('recusa valor que não entende, em vez de mandar ausente ou zero', async () => {
+    // "1.200,00" virava NaN, e NaN virava auxílio zero sem ninguém ver.
+    await openRegistration();
+    fireEvent.change(screen.getByLabelText('Auxílio de Alfa Fulano'), {
+      target: { value: '1.200,00' },
+    });
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.body).toMatchObject({ allowanceCents: 120000 });
+
+    fireEvent.change(screen.getByLabelText('Auxílio de Alfa Fulano'), {
+      target: { value: 'mil' },
+    });
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'O auxílio: "mil" não é um valor em reais.',
+    );
+    expect(posted).toHaveLength(1);
+  });
+
+  it('edita quem a pessoa é junto com o que ela recebe', async () => {
+    await openRegistration();
+    fireEvent.change(screen.getByLabelText('Função de Alfa Fulano'), {
+      target: { value: 'Mestre de obras' },
+    });
+    fireEvent.change(screen.getByLabelText('Vínculo de Alfa Fulano'), {
+      target: { value: 'SEM_CARTEIRA' },
+    });
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.body).toEqual({
+      name: 'Alfa Fulano',
+      role: 'Mestre de obras',
+      bond: 'SEM_CARTEIRA',
+      notes: '',
+      regime: 'PROPRIO',
+      dailyWageCents: 16350,
+      allowanceCents: 0,
+    });
+  });
+
+  it('cadastra alguém novo na obra, pela última linha', async () => {
+    await openRegistration();
+    fireEvent.change(screen.getByLabelText('Nome do novo funcionário'), {
+      target: { value: 'Bravo Sicrano' },
+    });
+    fireEvent.change(screen.getByLabelText('Função do novo funcionário'), {
+      target: { value: 'Carpinteiro' },
+    });
+    fireEvent.change(screen.getByLabelText('Diária do novo funcionário'), {
+      target: { value: '180,00' },
+    });
+    fireEvent.click(screen.getByText('Cadastrar'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.method).toBe('POST');
+    expect(posted[0]?.url).toBe('/api/obras/obra-1/funcionarios');
+    expect(posted[0]?.body).toMatchObject({
+      name: 'Bravo Sicrano',
+      role: 'Carpinteiro',
+      bond: 'NAO_INFORMADO',
+      regime: 'PROPRIO',
+      dailyWageCents: 18000,
+      allowanceCents: 0,
     });
   });
 

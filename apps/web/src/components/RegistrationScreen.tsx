@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import type { RegistrationView, SiteView, WageRegime } from '../types.js';
+import type { RegistrationValues } from '../api.js';
+import { BONDS } from '../labels.js';
+import { toCents, toField } from '../money-field.js';
+import type { Bond, RegistrationView, SiteView, WageRegime } from '../types.js';
 import { SiteEditor } from './SiteForm.js';
 
 const REGIME_LABEL: Record<WageRegime, string> = {
@@ -9,25 +12,62 @@ const REGIME_LABEL: Record<WageRegime, string> = {
   FORA_DO_CALCULO: 'fora do cálculo',
 };
 
-/**
- * Dinheiro no campo de edição, como o resto do sistema o escreve.
- *
- * A API já manda o valor formatado em pt-BR; tirar o "R$ " dele é mais honesto
- * do que dividir centavos por cem aqui — `163.5` num sistema que escreve
- * `R$ 163,50` em todo lugar ensina quem lê a duvidar de qual é o número.
- */
-function toField(amount: { readonly formatted: string }): string {
-  return amount.formatted.replace('R$', '').trim();
+/** Uma linha do cadastro enquanto é editada: tudo texto, como foi digitado. */
+interface Draft {
+  readonly name: string;
+  readonly role: string;
+  readonly bond: Bond;
+  readonly notes: string;
+  readonly regime: WageRegime;
+  readonly dailyWage: string;
+  readonly allowance: string;
+}
+
+const EMPTY_DRAFT: Draft = {
+  name: '',
+  role: '',
+  bond: 'NAO_INFORMADO',
+  notes: '',
+  regime: 'PROPRIO',
+  dailyWage: '',
+  allowance: '',
+};
+
+function draftOf(person: RegistrationView): Draft {
+  return {
+    name: person.name,
+    role: person.role,
+    bond: person.bond,
+    notes: person.notes,
+    regime: person.regime,
+    dailyWage: person.dailyWage === null ? '' : toField(person.dailyWage),
+    allowance: toField(person.allowance),
+  };
+}
+
+/** O rascunho no vocabulário da API. Valor que não se entende é recusado
+ * aqui, com a frase que diz qual campo — nunca vira ausente ou zero. */
+function valuesOf(draft: Draft): RegistrationValues {
+  return {
+    name: draft.name,
+    role: draft.role,
+    bond: draft.bond,
+    notes: draft.notes,
+    regime: draft.regime,
+    dailyWageCents: toCents(draft.dailyWage, 'A diária'),
+    allowanceCents: toCents(draft.allowance, 'O auxílio') ?? 0,
+  };
 }
 
 /**
- * O cadastro de remuneração de uma obra: os valores **vigentes**.
+ * O cadastro de uma obra: os dados dela, e quem trabalha nela com os valores
+ * **vigentes**.
  *
  * Nada aqui alcança uma quinzena já fechada. O fechamento copia estes valores
  * para a quinzena, e o cálculo dela lê a cópia — mudar um número nesta tela
  * vale para a quinzena aberta e dali em diante, e um recibo assinado continua
- * somando o que diz. É o motivo inteiro de a cópia existir, e a tela diz isso em voz
- * alta para ninguém descobrir sozinho.
+ * somando o que diz. É o motivo inteiro de a cópia existir, e a tela diz isso
+ * em voz alta para ninguém descobrir sozinho.
  */
 export function RegistrationScreen({
   siteId,
@@ -62,32 +102,20 @@ export function RegistrationScreen({
     return <p>Carregando cadastro…</p>;
   }
 
-  const save = async (
-    person: RegistrationView,
-    values: {
-      readonly regime: WageRegime;
-      readonly dailyWage: string;
-      readonly allowance: string;
-    },
-  ): Promise<void> => {
-    const toCents = (text: string): number | null => {
-      const trimmed = text.trim();
-      if (trimmed === '') return null;
-      const reais = Number(trimmed.replace(',', '.'));
-      if (!Number.isFinite(reais) || reais < 0) return null;
-      return Math.round(reais * 100);
-    };
-
-    setBusy(person.id);
+  /** Salvar e cadastrar são a mesma coisa vista de dois lados: devolve se deu
+   * certo, para o formulário novo saber se pode se limpar. */
+  const run = async (
+    key: string,
+    action: () => Promise<unknown>,
+  ): Promise<boolean> => {
+    setBusy(key);
     try {
-      await api.updateRegistration(person.id, {
-        regime: values.regime,
-        dailyWageCents: toCents(values.dailyWage),
-        allowanceCents: toCents(values.allowance) ?? 0,
-      });
+      await action();
       await load();
+      return true;
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
+      return false;
     } finally {
       setBusy('');
     }
@@ -106,7 +134,7 @@ export function RegistrationScreen({
         }}
         onError={onError}
       />
-      <h2>Cadastro de remuneração</h2>
+      <h2>Funcionários</h2>
       <p className="ajuda">
         Estes são os valores <strong>vigentes</strong>. Mudar aqui vale para a
         quinzena aberta e dali em diante: o fechamento copia cada um para a
@@ -118,14 +146,18 @@ export function RegistrationScreen({
         <strong>sem gratificação</strong> paga só a diária;{' '}
         <strong>fora do cálculo</strong> registra a presença e não calcula
         remuneração — quem está assim aparece na apuração marcado, e não sai
-        recibo.
+        recibo. O <strong>vínculo</strong> é outra coisa: a relação com a
+        empresa, e não como a pessoa é paga.
       </p>
 
       <div className="rolagem">
         <table>
           <thead>
             <tr>
-              <th scope="col">Funcionário</th>
+              <th scope="col">Nome</th>
+              <th scope="col">Função</th>
+              <th scope="col">Vínculo</th>
+              <th scope="col">Observações</th>
               <th scope="col">Regime</th>
               <th scope="col">Diária</th>
               <th scope="col">Auxílio</th>
@@ -135,46 +167,119 @@ export function RegistrationScreen({
           <tbody>
             {people.map((person) => (
               <Row
-                key={person.id}
-                person={person}
+                key={JSON.stringify(person)}
+                initial={draftOf(person)}
+                labelOf={(field) => `${field} de ${person.name}`}
+                action="Salvar"
                 busy={busy === person.id}
-                onSave={(values) => void save(person, values)}
+                onSubmit={(draft) =>
+                  run(person.id, () =>
+                    api.updateRegistration(person.id, valuesOf(draft)),
+                  )
+                }
               />
             ))}
+            {site.active && (
+              <Row
+                initial={EMPTY_DRAFT}
+                labelOf={(field) => `${field} do novo funcionário`}
+                action="Cadastrar"
+                busy={busy === 'novo'}
+                clearOnSuccess
+                onSubmit={(draft) =>
+                  run('novo', () => api.createWorker(site.id, valuesOf(draft)))
+                }
+              />
+            )}
           </tbody>
         </table>
       </div>
+      {!site.active && (
+        <p className="ajuda">
+          Obra inativa: reative-a para cadastrar alguém nela.
+        </p>
+      )}
     </section>
   );
 }
 
 function Row({
-  person,
+  initial,
+  labelOf,
+  action,
   busy,
-  onSave,
+  clearOnSuccess = false,
+  onSubmit,
 }: {
-  readonly person: RegistrationView;
+  readonly initial: Draft;
+  readonly labelOf: (field: string) => string;
+  readonly action: string;
   readonly busy: boolean;
-  readonly onSave: (values: {
-    readonly regime: WageRegime;
-    readonly dailyWage: string;
-    readonly allowance: string;
-  }) => void;
+  readonly clearOnSuccess?: boolean;
+  readonly onSubmit: (draft: Draft) => Promise<boolean>;
 }): React.JSX.Element {
-  const [regime, setRegime] = useState<WageRegime>(person.regime);
-  const [dailyWage, setDailyWage] = useState(
-    person.dailyWage === null ? '' : toField(person.dailyWage),
-  );
-  const [allowance, setAllowance] = useState(toField(person.allowance));
+  const [draft, setDraft] = useState<Draft>(initial);
+  const set = (change: Partial<Draft>): void => {
+    setDraft({ ...draft, ...change });
+  };
+
+  const submit = async (): Promise<void> => {
+    let ok: boolean;
+    try {
+      ok = await onSubmit(draft);
+    } catch {
+      ok = false;
+    }
+    if (ok && clearOnSuccess) setDraft(initial);
+  };
 
   return (
     <tr>
-      <th scope="row">{person.name}</th>
+      <td>
+        <input
+          type="text"
+          className="texto"
+          aria-label={labelOf('Nome')}
+          value={draft.name}
+          onChange={(e) => set({ name: e.target.value })}
+        />
+      </td>
+      <td>
+        <input
+          type="text"
+          className="texto"
+          aria-label={labelOf('Função')}
+          value={draft.role}
+          onChange={(e) => set({ role: e.target.value })}
+        />
+      </td>
       <td>
         <select
-          aria-label={`Regime de ${person.name}`}
-          value={regime}
-          onChange={(e) => setRegime(e.target.value as WageRegime)}
+          aria-label={labelOf('Vínculo')}
+          value={draft.bond}
+          onChange={(e) => set({ bond: e.target.value as Bond })}
+        >
+          {BONDS.map((each) => (
+            <option key={each.value} value={each.value}>
+              {each.label}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td>
+        <input
+          type="text"
+          className="texto"
+          aria-label={labelOf('Observações')}
+          value={draft.notes}
+          onChange={(e) => set({ notes: e.target.value })}
+        />
+      </td>
+      <td>
+        <select
+          aria-label={labelOf('Regime')}
+          value={draft.regime}
+          onChange={(e) => set({ regime: e.target.value as WageRegime })}
         >
           {(Object.keys(REGIME_LABEL) as WageRegime[]).map((each) => (
             <option key={each} value={each}>
@@ -187,28 +292,25 @@ function Row({
         <input
           type="text"
           inputMode="decimal"
-          aria-label={`Diária de ${person.name}`}
-          value={dailyWage}
+          aria-label={labelOf('Diária')}
+          value={draft.dailyWage}
           placeholder="sem diária"
-          onChange={(e) => setDailyWage(e.target.value)}
+          onChange={(e) => set({ dailyWage: e.target.value })}
         />
       </td>
       <td>
         <input
           type="text"
           inputMode="decimal"
-          aria-label={`Auxílio de ${person.name}`}
-          value={allowance}
-          onChange={(e) => setAllowance(e.target.value)}
+          aria-label={labelOf('Auxílio')}
+          value={draft.allowance}
+          placeholder="0,00"
+          onChange={(e) => set({ allowance: e.target.value })}
         />
       </td>
       <td>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onSave({ regime, dailyWage, allowance })}
-        >
-          Salvar
+        <button type="button" disabled={busy} onClick={() => void submit()}>
+          {action}
         </button>
       </td>
     </tr>

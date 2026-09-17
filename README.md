@@ -164,10 +164,11 @@ na aberta, a primeira linha avisa que é prévia.
 
 A obra se cadastra no próprio painel — nome, local, tipo de folha e como a
 frequência chega —, e o **cadastro** de cada uma fica no link ao lado do nome
-dela: os dados da obra, desativar e reativar, e o regime, a diária e o auxílio
-vigentes de quem trabalha nela.
+dela: os dados da obra, desativar e reativar, e quem trabalha nela — nome,
+função, vínculo e observações, com o regime, a diária e o auxílio vigentes. A
+última linha da tabela cadastra alguém novo.
 
-![O cadastro de uma obra: os dados dela em cima, e embaixo a remuneração de quem trabalha nela, com os três regimes e duas pessoas sem valor de diária](docs/imagens/cadastro.png)
+![O cadastro de uma obra: os dados dela em cima, e embaixo quem trabalha nela — nome, função, vínculo, observações e remuneração, com os três regimes, duas pessoas sem valor de diária e a linha de cadastrar alguém novo](docs/imagens/cadastro.png)
 
 > Mexer aqui **alcança a quinzena aberta e não move nenhuma quinzena já
 > fechada** — é o que a base congelada no fechamento existe para garantir, e a

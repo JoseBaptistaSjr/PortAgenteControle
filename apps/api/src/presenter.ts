@@ -7,6 +7,7 @@ import type {
   WageBreakdown,
 } from '@portagentecontrole/domain';
 import { Money, WorkDates, WorkedDays } from '@portagentecontrole/domain';
+import type { RegistrationRecord } from './repository.js';
 
 /**
  * Turns domain values into the shapes the wire carries.
@@ -105,5 +106,35 @@ export function receipt(subject: Receipt): Record<string, unknown> {
     ...(subject.provisional === undefined
       ? {}
       : { provisional: subject.provisional }),
+  };
+}
+
+/**
+ * O cadastro de uma pessoa, para a tela. Ausente atravessa como ausente: zero
+ * aqui seria o sistema afirmando que a pessoa ganha nada por dia, que é outra
+ * coisa.
+ */
+export function registration(subject: RegistrationRecord): {
+  readonly id: string;
+  readonly siteId: string;
+  readonly name: string;
+  readonly role: string;
+  readonly bond: RegistrationRecord['bond'];
+  readonly notes: string;
+  readonly regime: RegistrationRecord['regime'];
+  readonly dailyWage: ReturnType<typeof amount> | null;
+  readonly allowance: ReturnType<typeof amount>;
+} {
+  return {
+    id: subject.id,
+    siteId: subject.siteId,
+    name: subject.name,
+    role: subject.role,
+    bond: subject.bond,
+    notes: subject.notes,
+    regime: subject.regime,
+    dailyWage:
+      subject.dailyWage === undefined ? null : amount(subject.dailyWage),
+    allowance: amount(subject.allowance),
   };
 }

@@ -47,6 +47,14 @@ export interface SeedWorker {
   readonly id: string;
   readonly name: string;
   readonly siteId: string;
+  readonly role: string;
+  readonly bond:
+    | 'COM_CARTEIRA'
+    | 'SEM_CARTEIRA'
+    | 'TERCEIRIZADO'
+    | 'DIARISTA'
+    | 'NAO_INFORMADO';
+  readonly notes: string;
   /** Como a pessoa é remunerada. Eixo próprio, não derivado do vínculo. */
   readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
   /** A diária vigente — ausente para quem está fora do cálculo, que é o
@@ -147,6 +155,25 @@ export function buildSeedData(): SeedData {
     'SEM_GRATIFICACAO',
   ] as const;
 
+  /**
+   * Vínculo e função, sem sorteio.
+   *
+   * O vínculo anda num ciclo de **sete**, e não de cinco como o regime: com o
+   * mesmo comprimento, cada regime cairia sempre no mesmo vínculo, e a
+   * demonstração ensinaria que os dois eixos são um só — que é exatamente o
+   * erro que a separação existe para evitar.
+   */
+  const BONDS = [
+    'COM_CARTEIRA',
+    'COM_CARTEIRA',
+    'SEM_CARTEIRA',
+    'TERCEIRIZADO',
+    'COM_CARTEIRA',
+    'DIARISTA',
+    'NAO_INFORMADO',
+  ] as const;
+  const ROLES = ['Pedreiro', 'Servente', 'Carpinteiro', 'Armador'] as const;
+
   const registered = workerNames().map((name, index) => {
     const regime = REGIMES[index % REGIMES.length] ?? 'PROPRIO';
     // Cêntimo ímpar de propósito: é o que faz meia diária cair em meio centavo
@@ -157,6 +184,9 @@ export function buildSeedData(): SeedData {
       id: `func-${String(index + 1).padStart(2, '0')}`,
       name,
       siteId: sites[index % sites.length]?.id ?? '',
+      role: ROLES[index % ROLES.length] ?? 'Servente',
+      bond: BONDS[index % BONDS.length] ?? 'NAO_INFORMADO',
+      notes: index === 6 ? 'Prefere receber na obra, não no escritório.' : '',
       regime,
       // Quem está fora do cálculo não tem diária, e isso não é lacuna de
       // cadastro: é o estado normal dessa marcação.

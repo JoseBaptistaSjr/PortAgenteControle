@@ -361,6 +361,12 @@ tbody th {
   width: 6rem;
 }
 
+/* Nome, função e observação são texto de verdade, e não cabem na largura de um
+   valor em reais. */
+.cadastro input.texto {
+  width: 11rem;
+}
+
 .cadastro select {
   max-width: 12rem;
 }

@@ -21,6 +21,36 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O funcionário passou a ser cadastrado pela tela, e o dinheiro digitado deixou de sumir
+
+**Data:** 2026-09-18
+
+**Cadastrar alguém numa obra** é a última linha da tabela de funcionários, na
+tela de cadastro da obra: nome, função, vínculo, observações, regime, diária e
+auxílio. As mesmas colunas editam quem já existe. Com isto, **um banco vazio
+chega a uma quinzena fechada sem SQL**: obra, gente, fechamento, lançamento,
+fechamento e recibo, tudo pela tela.
+
+**O vínculo existe** — com carteira, sem carteira, terceirizado, diarista ou
+não informado. Não muda conta nenhuma: é a relação com a empresa, e não como a
+pessoa é paga, que continua sendo o regime.
+
+**Nome e função são obrigatórios, e o nome não se repete na obra.** Obra
+inativa não recebe gente nova. A regra de que quem entra no cálculo precisa de
+diária vale para cadastrar e para editar.
+
+**Editar manda só o que mudou.** Um campo que não vem fica como estava — antes,
+deixar de mandar a diária a apagava.
+
+**O dinheiro digitado deixou de sumir.** Na tela de cadastro, `1.200,00` não era
+entendido e virava diária ausente, ou auxílio R$ 0,00, sem aviso. No painel de
+adiantamentos era pior: `1.200` era lido como 1,2, e o adiantamento de mil e
+duzentos reais ia para o banco como **R$ 1,20**. Agora os dois campos entendem o
+valor como o sistema o escreve, e o que não for valor em reais é recusado com a
+frase que diz qual campo — [`retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## A obra passou a ser cadastrada pela tela
 
 **Data:** 2026-09-17

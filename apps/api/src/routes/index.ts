@@ -4,8 +4,10 @@ import type { Receipt } from '@portagentecontrole/domain';
 import type { Cents } from '@portagentecontrole/domain';
 import type {
   AttendanceControl,
+  Bond,
   SheetType,
   SiteDetails,
+  WorkerRegistration,
 } from '@portagentecontrole/domain';
 import {
   Advances,
@@ -17,6 +19,7 @@ import {
   Sites,
   Wages,
   WorkDates,
+  Workers,
   site as buildSite,
   siteId,
 } from '@portagentecontrole/domain';
@@ -508,64 +511,74 @@ export function registerRoutes(
     },
   );
 
-  /** O cadastro de remuneração de quem trabalha numa obra. */
+  /** O cadastro de quem trabalha numa obra. */
   app.get<{ Params: { siteId: string } }>(
     '/obras/:siteId/funcionarios',
     async (request) => {
       const people = await repository.registrationOfSite(request.params.siteId);
-      return people.map((person) => ({
-        id: person.id,
-        name: person.name,
-        regime: person.regime,
-        // Ausente atravessa como ausente. Zero aqui seria o sistema afirmando
-        // que a pessoa ganha nada por dia, que é outra coisa.
-        dailyWage:
-          person.dailyWageCents === null
-            ? null
-            : present.amount(Money.cents(person.dailyWageCents)),
-        allowance: present.amount(Money.cents(person.allowanceCents)),
-      }));
+      return people.map((person) => present.registration(person));
+    },
+  );
+
+  /**
+   * Cadastrar alguém numa obra.
+   *
+   * Obra inativa não recebe gente: a presença de quem entrasse ali correria
+   * numa obra que está fora do painel.
+   */
+  app.post<{ Params: { siteId: string }; Body: RegistrationBody }>(
+    '/obras/:siteId/funcionarios',
+    async (request, reply) => {
+      const site = await repository.site(request.params.siteId);
+      if (!site.active) {
+        throw new DomainError(
+          `A obra ${site.name} está inativa: reative-a antes de cadastrar alguém nela.`,
+        );
+      }
+
+      const values = Workers.registration(
+        registrationOf(request.body, EMPTY_REGISTRATION),
+      );
+      Workers.refuseDuplicateName(
+        values.name,
+        site.name,
+        await repository.registrationOfSite(site.id),
+      );
+
+      const id = uniqueSlug(values.name, await repository.workerIds());
+      await repository.createWorker(id, site.id, values);
+
+      reply.code(201);
+      return present.registration({ id, siteId: site.id, ...values });
     },
   );
 
   /**
    * Mudar o cadastro de alguém.
    *
-   * Vale para a quinzena aberta e dali para a frente: as quinzenas já fechadas
-   * guardam a cópia que congelaram. Mudar aqui não reescreve recibo assinado.
+   * O que não vem no corpo fica como está. Vale para a quinzena aberta e dali
+   * para a frente: as quinzenas já fechadas guardam a cópia que congelaram, e
+   * mudar aqui não reescreve recibo assinado.
    */
-  app.patch<{
-    Params: { workerId: string };
-    Body: {
-      regime?: string;
-      dailyWageCents?: number | null;
-      allowanceCents?: number;
-    };
-  }>('/funcionarios/:workerId', async (request) => {
-    const body = request.body;
-    const regime = regimeOf(body.regime);
-
-    const dailyWage =
-      body.dailyWageCents === null || body.dailyWageCents === undefined
-        ? null
-        : centsOf(body.dailyWageCents, 'A diária');
-
-    // Quem é calculado precisa de diária: sem ela o cálculo recusaria a
-    // quinzena inteira, e é melhor recusar aqui, onde dá para corrigir.
-    if (dailyWage === null && regime !== 'FORA_DO_CALCULO') {
-      throw new DomainError(
-        'Quem entra no cálculo precisa de valor de diária: sem ele a quinzena não fecha. Deixe sem diária só quem está fora do cálculo.',
+  app.patch<{ Params: { workerId: string }; Body: RegistrationBody }>(
+    '/funcionarios/:workerId',
+    async (request) => {
+      const current = await repository.registrationOf(request.params.workerId);
+      const values = Workers.registration(
+        registrationOf(request.body, current),
       );
-    }
+      const site = await repository.site(current.siteId);
+      Workers.refuseDuplicateName(
+        values.name,
+        site.name,
+        await repository.registrationOfSite(site.id),
+        current.id,
+      );
 
-    await repository.updateRegistration(request.params.workerId, {
-      regime,
-      dailyWageCents: dailyWage,
-      allowanceCents: centsOf(body.allowanceCents ?? 0, 'O auxílio'),
-    });
-
-    return { ok: true };
-  });
+      await repository.updateRegistration(current.id, values);
+      return present.registration({ ...current, ...values });
+    },
+  );
 
   /** Registrar um adiantamento pelo valor cheio. As parcelas vêm depois. */
   app.post<{
@@ -766,6 +779,68 @@ function attendanceControlOf(value: string | undefined): AttendanceControl {
     value === undefined
       ? 'Informe como a frequência da obra chega: apurada no dia ou informada pelo encarregado.'
       : `"${value}" não é um controle de frequência: são apurada no dia ou informada pelo encarregado.`,
+  );
+}
+
+/** O que chega do formulário do funcionário. Todo campo é opcional: o que
+ * não vem fica como estava. */
+interface RegistrationBody {
+  readonly name?: string;
+  readonly role?: string;
+  readonly bond?: string;
+  readonly notes?: string;
+  readonly regime?: string;
+  /** `null` é ausente, e não zero; não vir é manter. */
+  readonly dailyWageCents?: number | null;
+  readonly allowanceCents?: number;
+}
+
+/** O ponto de partida de quem ainda não existe: nada preenchido. */
+const EMPTY_REGISTRATION: WorkerRegistration = {
+  name: '',
+  role: '',
+  bond: 'NAO_INFORMADO',
+  notes: '',
+  regime: 'PROPRIO',
+  dailyWage: undefined,
+  allowance: Money.ZERO,
+};
+
+function registrationOf(
+  body: RegistrationBody,
+  current: WorkerRegistration,
+): WorkerRegistration {
+  return {
+    name: body.name ?? current.name,
+    role: body.role ?? current.role,
+    bond: body.bond === undefined ? current.bond : bondOf(body.bond),
+    notes: body.notes ?? current.notes,
+    regime: body.regime === undefined ? current.regime : regimeOf(body.regime),
+    dailyWage:
+      body.dailyWageCents === undefined
+        ? current.dailyWage
+        : body.dailyWageCents === null
+          ? undefined
+          : centsOf(body.dailyWageCents, 'A diária'),
+    allowance:
+      body.allowanceCents === undefined
+        ? current.allowance
+        : centsOf(body.allowanceCents, 'O auxílio'),
+  };
+}
+
+function bondOf(value: string): Bond {
+  if (
+    value === 'COM_CARTEIRA' ||
+    value === 'SEM_CARTEIRA' ||
+    value === 'TERCEIRIZADO' ||
+    value === 'DIARISTA' ||
+    value === 'NAO_INFORMADO'
+  ) {
+    return value;
+  }
+  throw new DomainError(
+    `"${value}" não é um vínculo: são com carteira, sem carteira, terceirizado, diarista ou não informado.`,
   );
 }
 

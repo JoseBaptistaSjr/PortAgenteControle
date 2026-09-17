@@ -90,11 +90,17 @@ continuaria correndo numa obra que ninguém mais vê.
 | obra | a que pertence |
 | nome | texto |
 | função | texto |
-| tipo de vínculo | `com_carteira` · `sem_carteira` · `terceirizado` |
+| tipo de vínculo | `com_carteira` · `sem_carteira` · `terceirizado` · `diarista` · `nao_informado` |
+| observações | texto livre |
 | data de admissão | data |
 | valor da diária | monetário |
 | regime de remuneração | ver abaixo |
 | ativo | sim / não |
+
+**Nome e função são obrigatórios**, e **duas pessoas da mesma obra não têm o
+mesmo nome** — comparado sem maiúsculas e sem espaços sobrando. Obra inativa não
+recebe gente nova. O vínculo começa `nao_informado`: melhor dizer que não se
+sabe do que afirmar um vínculo que ninguém conferiu.
 
 **Regime de remuneração** — e ele é **eixo independente do tipo de vínculo**.
 O vínculo diz *que relação a pessoa tem com a empresa*; o regime diz *como ela
@@ -366,12 +372,13 @@ eixo independente do vínculo ([ADR 0010](adr/0010-regime-de-remuneracao.md)).
 apuração **marcada**, a tela mostra "fora do cálculo" em vez de `R$ 0,00`, e não
 há recibo — o maço da obra pula quem não tem o que assinar.
 
-### 11.8 Não existe vínculo
+### 11.8 Não existia vínculo — resolvido
 
-`com_carteira`, `sem_carteira` e `terceirizado`, da seção 2. Não muda cálculo
-nenhum, mas decide a elegibilidade à cesta básica (seção 7), que entrou no
-escopo com o [ADR 0013](adr/0013-uso-real.md). Não é o único campo dela que
-falta — ver 11.9.
+O vínculo existe, cadastrado pela tela, com os cinco valores da seção 2 — os
+três da especificação, mais `diarista` e `nao_informado`, que o sistema
+original já usava. Não muda cálculo nenhum; decide a elegibilidade à cesta
+básica (seção 7), que ainda não existe. Não era o único campo da seção que
+faltava — ver 11.9.
 
 ### 11.9 Não existem admissão nem desligamento
 
@@ -442,16 +449,17 @@ Sete divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005
 período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008), a
 gratificação (ADR 0009), o regime (ADR 0010) e o adiantamento (ADR 0011).
 As que sobraram entraram no escopo com o [ADR 0013](adr/0013-uso-real.md):
-a 11.6 são os documentos, a 11.8 é o vínculo, que decide a cesta básica. **A
+a 11.6 são os documentos, e a 11.8, o vínculo, já foi resolvida. **A
 11.9 muda conta**: sem admissão nem desligamento, o dia vazio paga quem não
 pertencia à obra.
 
 **O fechamento inteiro é alcançável pela tela**: criar e abrir fechamento,
 lançar, abonar, fechar, reabrir, registrar adiantamento, cobrar parcela e
-editar o cadastro de onde a base é copiada. **O cadastro não é:** criar obra e
-funcionário continua sendo coisa que só o seed sabe fazer. Esta seção dizia o
-contrário até o uso real ([ADR 0013](adr/0013-uso-real.md)) obrigar a começar de
-um banco vazio.
+editar o cadastro de onde a base é copiada. **E o cadastro também é**, desde
+2026-09-18: obra e funcionário se criam e se editam pela tela, e um banco vazio
+chega a uma quinzena fechada sem SQL. Esta seção dizia que tudo era alcançável
+antes de ser verdade, até o uso real ([ADR 0013](adr/0013-uso-real.md)) obrigar
+a começar de um banco vazio.
 
 Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
 são divergências e sim trabalho que elas destravaram: **criar um fechamento**

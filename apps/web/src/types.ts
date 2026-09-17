@@ -147,10 +147,21 @@ export interface AdvanceView {
   readonly balance: Amount;
 }
 
-/** O cadastro de remuneração de uma pessoa — os valores vigentes. */
+export type Bond =
+  | 'COM_CARTEIRA'
+  | 'SEM_CARTEIRA'
+  | 'TERCEIRIZADO'
+  | 'DIARISTA'
+  | 'NAO_INFORMADO';
+
+/** O cadastro de uma pessoa: quem ela é, e os valores vigentes. */
 export interface RegistrationView {
   readonly id: string;
   readonly name: string;
+  readonly role: string;
+  /** A relação com a empresa. Não é como a pessoa é paga: isso é o regime. */
+  readonly bond: Bond;
+  readonly notes: string;
   readonly regime: WageRegime;
   /** Ausente atravessa como ausente: `null` não é R$ 0,00. */
   readonly dailyWage: Amount | null;
