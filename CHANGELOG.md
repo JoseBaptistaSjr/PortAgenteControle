@@ -21,6 +21,24 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O cadastro de uma obra inteira se salva de uma vez
+
+**Data:** 2026-09-19
+
+Preencher diária e admissão de uma obra recém-cadastrada era abrir, editar e
+salvar pessoa por pessoa — onde o erro de digitação entra. Agora a tabela do
+cadastro tem um botão que **salva as linhas alteradas de uma vez**, e ele diz
+quantas são antes de você clicar: enquanto nada mudou, ele mostra "Nada
+alterado" e não faz nada.
+
+**Só as linhas alteradas vão para o servidor.** Quem não foi tocado não é
+reenviado.
+
+**Se uma linha for recusada, a fila para nela** e a mensagem diz de quem é a
+linha — as anteriores ficam gravadas, porque recomeçar do zero seria pior.
+
+---
+
 ## A instância real ganhou backup e restauração, testados de verdade
 
 **Data:** 2026-09-19

@@ -98,13 +98,29 @@ export function RegistrationScreen({
   const [people, setPeople] = useState<
     readonly RegistrationView[] | undefined
   >();
+  /**
+   * O que está digitado em cada linha, por pessoa — e em `novo`, a linha de
+   * cadastrar.
+   *
+   * Mora aqui, e não dentro de cada linha, porque quem preenche uma obra
+   * inteira salva no fim: para mandar **só o que mudou**, a tela precisa ver a
+   * tabela toda de uma vez.
+   */
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busy, setBusy] = useState('');
 
   const load = useCallback(async () => {
     try {
       setSite(await api.site(siteId));
       setSites(await api.sites());
-      setPeople(await api.registration(siteId));
+      const registered = await api.registration(siteId);
+      setPeople(registered);
+      setDrafts({
+        ...Object.fromEntries(
+          registered.map((person) => [person.id, draftOf(person)]),
+        ),
+        novo: EMPTY_DRAFT,
+      });
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -118,8 +134,20 @@ export function RegistrationScreen({
     return <p>Carregando cadastro…</p>;
   }
 
+  const draftFor = (key: string): Draft => drafts[key] ?? EMPTY_DRAFT;
+
+  const change = (key: string, draft: Draft): void => {
+    setDrafts((current) => ({ ...current, [key]: draft }));
+  };
+
+  /** Quem está com algo digitado diferente do que a API devolveu. */
+  const changed = people.filter(
+    (person) =>
+      JSON.stringify(draftFor(person.id)) !== JSON.stringify(draftOf(person)),
+  );
+
   /** Salvar e cadastrar são a mesma coisa vista de dois lados: devolve se deu
-   * certo, para o formulário novo saber se pode se limpar. */
+   * certo, para quem chamou saber se segue. */
   const run = async (
     key: string,
     action: () => Promise<unknown>,
@@ -133,6 +161,56 @@ export function RegistrationScreen({
       onError(cause instanceof Error ? cause.message : String(cause));
       return false;
     } finally {
+      setBusy('');
+    }
+  };
+
+  /**
+   * Gravar uma linha: primeiro as datas do vínculo, depois o cadastro.
+   *
+   * Tudo é convertido antes de qualquer escrita — valor que não se entende é
+   * recusado sem gravar metade —, e o vínculo só é tocado se alguma das duas
+   * datas mudou.
+   */
+  const saveOne = async (
+    person: RegistrationView,
+    draft: Draft,
+  ): Promise<void> => {
+    const values = valuesOf(draft);
+    const last = person.employments[person.employments.length - 1];
+    const leftOn = draft.leftOn === '' ? null : draft.leftOn;
+    if (
+      last !== undefined &&
+      (draft.admittedOn !== last.start || leftOn !== last.end)
+    ) {
+      await api.correctEmployment(person.id, draft.admittedOn, leftOn);
+    }
+    await api.updateRegistration(person.id, values);
+  };
+
+  /**
+   * Salvar a obra inteira de uma vez, mandando **só as linhas alteradas**.
+   *
+   * É o gesto de quem preenche diária e admissão de uma obra recém-cadastrada:
+   * abrir, editar e salvar pessoa por pessoa é onde o erro de digitação entra.
+   * Se uma linha for recusada, as anteriores ficam gravadas e a mensagem diz
+   * de quem é a linha que parou — recomeçar do zero seria pior.
+   */
+  const saveChanged = async (): Promise<void> => {
+    setBusy('lote');
+    try {
+      for (const person of changed) {
+        try {
+          await saveOne(person, draftFor(person.id));
+        } catch (cause) {
+          const message =
+            cause instanceof Error ? cause.message : String(cause);
+          onError(`${person.name}: ${message}`);
+          return;
+        }
+      }
+    } finally {
+      await load();
       setBusy('');
     }
   };
@@ -185,49 +263,34 @@ export function RegistrationScreen({
           <tbody>
             {people.map((person) => (
               <Row
-                key={JSON.stringify(person)}
-                initial={draftOf(person)}
+                key={person.id}
+                draft={draftFor(person.id)}
+                onChange={(draft) => change(person.id, draft)}
                 labelOf={(field) => `${field} de ${person.name}`}
                 action="Salvar"
-                busy={busy === person.id}
+                busy={busy === person.id || busy === 'lote'}
                 onSubmit={(draft) =>
-                  run(person.id, async () => {
-                    // Tudo convertido antes de qualquer escrita: valor que não
-                    // se entende é recusado sem gravar metade.
-                    const values = valuesOf(draft);
-                    const last =
-                      person.employments[person.employments.length - 1];
-                    const leftOn = draft.leftOn === '' ? null : draft.leftOn;
-                    if (
-                      last !== undefined &&
-                      (draft.admittedOn !== last.start || leftOn !== last.end)
-                    ) {
-                      await api.correctEmployment(
-                        person.id,
-                        draft.admittedOn,
-                        leftOn,
-                      );
-                    }
-                    await api.updateRegistration(person.id, values);
-                  })
+                  void run(person.id, () => saveOne(person, draft))
                 }
                 onReadmit={
                   person.employments[person.employments.length - 1]?.end ===
                   null
                     ? undefined
-                    : (day) => run(person.id, () => api.readmit(person.id, day))
+                    : (day) =>
+                        void run(person.id, () => api.readmit(person.id, day))
                 }
               />
             ))}
             {site.active && (
               <Row
-                initial={EMPTY_DRAFT}
+                draft={draftFor('novo')}
+                onChange={(draft) => change('novo', draft)}
                 labelOf={(field) => `${field} do novo funcionário`}
                 action="Cadastrar"
-                busy={busy === 'novo'}
-                clearOnSuccess
+                busy={busy === 'novo' || busy === 'lote'}
+                isNew
                 onSubmit={(draft) =>
-                  run('novo', () =>
+                  void run('novo', () =>
                     api.createWorker(
                       site.id,
                       valuesOf(draft),
@@ -240,6 +303,16 @@ export function RegistrationScreen({
           </tbody>
         </table>
       </div>
+      <button
+        type="button"
+        className="salvar-lote"
+        disabled={busy !== '' || changed.length === 0}
+        onClick={() => void saveChanged()}
+      >
+        {changed.length === 0
+          ? 'Nada alterado'
+          : `Salvar ${changed.length} linha${changed.length > 1 ? 's' : ''} alterada${changed.length > 1 ? 's' : ''}`}
+      </button>
       {!site.active && (
         <p className="ajuda">
           Obra inativa: reative-a para cadastrar alguém nela.
@@ -263,37 +336,29 @@ export function RegistrationScreen({
 }
 
 function Row({
-  initial,
+  draft,
+  onChange,
   labelOf,
   action,
   busy,
-  clearOnSuccess = false,
+  isNew = false,
   onSubmit,
   onReadmit,
 }: {
-  readonly initial: Draft;
+  readonly draft: Draft;
+  readonly onChange: (draft: Draft) => void;
   readonly labelOf: (field: string) => string;
   readonly action: string;
   readonly busy: boolean;
-  readonly clearOnSuccess?: boolean;
-  readonly onSubmit: (draft: Draft) => Promise<boolean>;
+  /** A linha de cadastrar: não tem saída nem readmissão. */
+  readonly isNew?: boolean;
+  readonly onSubmit: (draft: Draft) => void;
   /** Só para quem já saiu: abre um vínculo novo. */
-  readonly onReadmit?: ((day: string) => Promise<boolean>) | undefined;
+  readonly onReadmit?: ((day: string) => void) | undefined;
 }): React.JSX.Element {
-  const [draft, setDraft] = useState<Draft>(initial);
   const [readmitOn, setReadmitOn] = useState('');
   const set = (change: Partial<Draft>): void => {
-    setDraft({ ...draft, ...change });
-  };
-
-  const submit = async (): Promise<void> => {
-    let ok: boolean;
-    try {
-      ok = await onSubmit(draft);
-    } catch {
-      ok = false;
-    }
-    if (ok && clearOnSuccess) setDraft(initial);
+    onChange({ ...draft, ...change });
   };
 
   return (
@@ -316,7 +381,7 @@ function Row({
         />
       </td>
       <td>
-        {!clearOnSuccess && (
+        {!isNew && (
           <input
             type="date"
             aria-label={labelOf('Saída')}
@@ -335,7 +400,7 @@ function Row({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void onReadmit(readmitOn)}
+              onClick={() => onReadmit(readmitOn)}
             >
               Readmitir
             </button>
@@ -407,7 +472,7 @@ function Row({
         />
       </td>
       <td>
-        <button type="button" disabled={busy} onClick={() => void submit()}>
+        <button type="button" disabled={busy} onClick={() => onSubmit(draft)}>
           {action}
         </button>
       </td>

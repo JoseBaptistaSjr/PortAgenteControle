@@ -276,10 +276,10 @@ segunda pessoa passar a usar (ADR 0013, item 5).
 O que o original produz toda semana ou toda quinzena. Sem isto a troca é
 possível, mas obriga a manter o original aberto ao lado.
 
-- [ ] **preenchimento em lote de diária e admissão** — o recadastro é pela
-      tela, e editar uma pessoa por vez é onde o erro de digitação entra.
-      **Pronto quando:** a diária e a admissão de uma obra inteira se
-      preenchem numa tela só, e só a linha alterada é gravada.
+- [x] **preenchimento em lote de diária e admissão** — a obra inteira se
+      preenche na tabela do cadastro e se salva num botão, que diz quantas
+      linhas vai gravar e manda **só as alteradas**. Linha recusada para a
+      fila e a mensagem diz de quem ela é; as anteriores ficam gravadas.
 
 - [ ] **folhas de ponto** — `dominio.md` §8: semanal para obra de tipo
       semanal, diária para obra de tipo diária; de uma obra, de todas as

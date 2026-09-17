@@ -383,6 +383,12 @@ tbody th {
   width: 8.5rem;
 }
 
+/* Quem preenche uma obra inteira salva no fim, e o botão diz quantas linhas
+   vai gravar — nunca "salvar tudo", que não conta o que vai acontecer. */
+.salvar-lote {
+  margin-top: 0.5rem;
+}
+
 .transferencia {
   margin-top: 1rem;
 }
