@@ -215,14 +215,16 @@ sobre o período do fechamento mensal.
 | vínculo | só `com_carteira` é elegível; terceirizado e sem carteira, não |
 | falta | qualquer falta no período |
 | atestado | qualquer atestado no período |
+| meio dia | qualquer meio dia no período |
 | admissão recente | admitido **depois do dia 10** do mês do período |
 
 **Não desclassifica:** ausência de informação no período. Quem não tem registro
 nenhum é elegível — a regra pune ocorrência registrada, não silêncio.
 
-> **Ponto em aberto para a reconstrução:** `MEIO_DIA` hoje não desclassifica.
-> Como ele zera a gratificação por ser ausência não abonada, é provável que
-> devesse desclassificar também. Decidir explicitamente e registrar em ADR.
+> **Meio dia desclassifica — decidido em 2026-09-16 pelo dono do produto.** No
+> sistema original ele não desclassificava. Como zera a gratificação por ser
+> ausência não abonada, passa a pesar na cesta como a falta. O ADR da cesta
+> básica registra a decisão junto com o código.
 
 ---
 
@@ -346,8 +348,25 @@ há recibo — o maço da obra pula quem não tem o que assinar.
 ### 11.8 Não existe vínculo
 
 `com_carteira`, `sem_carteira` e `terceirizado`, da seção 2. Não muda cálculo
-nenhum — entra na elegibilidade à cesta básica, que está fora do escopo atual —
-mas é o outro eixo da mesma seção, e agora o único dela que falta.
+nenhum, mas decide a elegibilidade à cesta básica (seção 7), que entrou no
+escopo com o [ADR 0013](adr/0013-uso-real.md). Não é o único campo dela que
+falta — ver 11.9.
+
+### 11.9 Não existem admissão nem desligamento
+
+*Data de admissão* e *ativo*, da seção 2. **Esta muda conta**, e passou
+despercebida pela mesma razão que a do dia vazio: não é uma regra, é o limite
+sobre o qual as regras incidem.
+
+O dia útil vazio vale presença numa obra conferida
+([ADR 0005](adr/0005-o-dia-vazio-e-presenca.md)), e o código não sabe desde e
+até quando a pessoa pertence à obra. Quem saiu continua recebendo diária; quem
+entrou no meio da quinzena recebe desde o primeiro dia. O seed não tem ninguém
+entrando nem saindo, e por isso nada disso aparecia.
+
+Notada em 2026-09-16, quando o uso real
+([ADR 0013](adr/0013-uso-real.md)) obrigou a pensar num banco que começa vazio
+e em gente que muda. É pré-requisito do uso real.
 
 ### 11.3 O adiantamento era um valor — resolvido
 
@@ -380,10 +399,15 @@ O que a mudança passou a permitir dizer, e antes era impossível: duas obras do
 mesmo fechamento em estados opostos, uma já conferida e a outra não. É o caso
 comum, porque o escritório passa pelas obras uma de cada vez.
 
-### 11.6 Fora do escopo atual, e é deliberado
+### 11.6 Os documentos da seção 8 que o código não gera
 
-Cesta básica (seção 7), relatório mensal, folhas de ponto semanal e diária,
-distinção entre primeira e segunda quinzena, empréstimo e salário-família.
+Cesta básica (seção 7), relatório de fechamento, relatório mensal, relatório de
+remuneração impresso e folhas de ponto semanal e diária. Estavam fora do escopo
+por decisão; com o [ADR 0013](adr/0013-uso-real.md) entraram, e o estado de
+cada um está no roadmap.
+
+Continuam fora: distinção entre primeira e segunda quinzena, empréstimo e
+salário-família.
 
 Os dois últimos também não existem no negócio como campo: são **texto livre**
 na observação do período.
@@ -399,13 +423,17 @@ faz. **Onde o projeto está não se lê aqui** — mora nos checkboxes do
 Sete divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005), o
 período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008), a
 gratificação (ADR 0009), o regime (ADR 0010) e o adiantamento (ADR 0011).
-**Nenhuma das que sobraram muda uma conta**: a 11.6 é escopo cortado de
-propósito, e a 11.8, o vínculo, entra na cesta básica, que está fora.
+As que sobraram entraram no escopo com o [ADR 0013](adr/0013-uso-real.md):
+a 11.6 são os documentos, a 11.8 é o vínculo, que decide a cesta básica. **A
+11.9 muda conta**: sem admissão nem desligamento, o dia vazio paga quem não
+pertencia à obra.
 
-**Tudo o que esta especificação descreve é alcançável pela tela**: criar e abrir
-fechamento, lançar, abonar, conferir, fechar, registrar adiantamento, cobrar
-parcela e editar o cadastro de onde a base é copiada. Não sobrou operação que só
-o seed saiba fazer.
+**O fechamento inteiro é alcançável pela tela**: criar e abrir fechamento,
+lançar, abonar, conferir, fechar, registrar adiantamento, cobrar parcela e
+editar o cadastro de onde a base é copiada. **O cadastro não é:** criar obra e
+funcionário continua sendo coisa que só o seed sabe fazer. Esta seção dizia o
+contrário até o uso real ([ADR 0013](adr/0013-uso-real.md)) obrigar a começar de
+um banco vazio.
 
 Duas coisas nasceram dessas resoluções e não estavam nesta seção, porque não
 são divergências e sim trabalho que elas destravaram: **criar um fechamento**

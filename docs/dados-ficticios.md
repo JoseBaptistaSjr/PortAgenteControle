@@ -16,6 +16,18 @@ teste, nem em documentação, nem em mensagem de commit, nem em captura de tela.
 A regra não tem exceção temporária. "Só para testar" é exatamente como o dado
 entra e fica.
 
+### O repositório, e a instância real
+
+O sistema é usado de verdade, com dado real
+([ADR 0013](adr/0013-uso-real.md)). Isso **não abre exceção nenhuma** a esta
+regra, porque ela nunca foi sobre o sistema: é sobre o **repositório**.
+
+O dado real mora no banco da instância real e nos backups dela, e só ali. Não
+atravessa para cá por nenhum caminho — nem como caso de teste, nem como print
+de um erro, nem como nome num relato de bug. Um problema visto no uso real se
+reproduz com o seed, com nome inventado; se não se reproduz com o seed, o que
+falta é o seed saber gerar o caso, não um dado real que o mostre.
+
 ## A barreira, que não depende de lembrar
 
 Regra escrita protege quem já leu. O que protege de verdade é não haver lugar

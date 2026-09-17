@@ -3,8 +3,10 @@
 Cinco fases, e o que vier depois delas. Cada fase termina em algo que
 **funciona e é demonstrável** — não em camada pronta esperando a próxima.
 
-Não há prazo. Este projeto não tem cliente esperando, e a pressa é justamente o
-que faria ele terminar pela metade.
+Não há prazo. A pressa é justamente o que faria ele terminar pela metade — e,
+desde que ele passou a ser usado de verdade
+([ADR 0013](adr/0013-uso-real.md)), o que faria dado real entrar antes da
+barreira.
 
 ---
 
@@ -136,10 +138,11 @@ vira item com checkbox aqui embaixo.
 
 O que falta da fase 5 continua marcado na fase 5, e não se repete aqui.
 
-**A lista sai de [`dominio.md`](dominio.md).** A especificação do domínio tem
-uma seção 11 que compara, regra a regra, o que o negócio faz com o que o código
-faz. Os itens abaixo saem dela, e o **porquê** de cada um mora lá — aqui fica só
-o estado e a ordem.
+**A lista sai de [`dominio.md`](dominio.md)** e, desde o
+[ADR 0013](adr/0013-uso-real.md), do que o sistema original faz. A
+especificação tem uma seção 11 que compara, regra a regra, o que o negócio faz
+com o que o código faz; o **porquê** de cada item mora lá ou no ADR — aqui fica
+só o estado e a ordem.
 
 **Já resolvido:**
 
@@ -167,8 +170,10 @@ o estado e a ordem.
       cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
 - [x] **editar o cadastro pela tela** — regime, diária e auxílio vigentes, com
       a tela dizendo em voz alta que mexer neles não move quinzena já
-      conferida. Com isto **tudo o que a especificação descreve é alcançável
-      pela tela**.
+      conferida. Com isto, tudo o que a especificação descreve **sobre o
+      fechamento** é alcançável pela tela. Criar obra e funcionário, e admitir
+      e desligar, não são — e só apareceram quando o uso real obrigou a
+      começar de um banco vazio ([ADR 0013](adr/0013-uso-real.md)).
 - [x] **registrar adiantamento e cobrar parcela pela tela** — a regra do
       [ADR 0011](adr/0011-adiantamento-em-parcelas.md) passou a ser
       alcançável, inclusive o "não cobrar", que é o gesto que prova que dever e
@@ -187,45 +192,141 @@ o estado e a ordem.
       tela não mostra `R$ 0,00`, e não há recibo
       ([ADR 0010](adr/0010-regime-de-remuneracao.md)).
 
-**Em aberto, na ordem em que compensa atacar.** Nenhuma muda uma conta, e
-nenhuma é operação: a seção 11 não tem mais divergência de regra, e não há mais
-nada que só o seed saiba fazer.
+**Este sistema substitui o original.** O escopo passou a ser o do sistema de
+onde a especificação saiu, sem importar os dados dele —
+[ADR 0013](adr/0013-uso-real.md), que diz o que entra, o que continua fora e
+por quê. A fila abaixo é a casa do estado; o motivo de cada item mora no ADR ou
+no [`dominio.md`](dominio.md).
+
+Uma funcionalidade por vez, e cada uma entra **terminada**: domínio, API, tela
+e teste.
+
+### Antes da troca
+
+**Nenhum dado real entra antes destes quatro**, e a ordem é a do ADR 0013,
+item 6.
+
+- [ ] **configuração da instância real** — separada da demonstração: aplica
+      migração e nunca semeia, não fixa o "hoje", senha num `.env` fora do
+      repositório, Postgres sem porta publicada e a aplicação escutando só em
+      `127.0.0.1`.
+      **Pronto quando:** subir e descer a instância real não apaga nada, e um
+      teste afirma que a configuração dela não autoriza o seed a apagar.
+
+- [ ] **cadastro completo de obra e funcionário** — hoje só o seed cria. Obra:
+      nome, local, rodapé, tipo de folha, controle de frequência, ativa.
+      Funcionário: nome, função, vínculo (divergência 11.8), observações,
+      ativo. Desativar, reativar e mover entre obras.
+      **Pronto quando:** um banco vazio, depois da migração, chega a um
+      fechamento conferido sem tocar em SQL.
+
+- [ ] **admissão e desligamento** — divergência 11.9. O dia vazio vale
+      presença, então quem saiu continua recebendo e quem entrou no meio da
+      quinzena recebe desde o primeiro dia. Junto, o **início e a saída no
+      fechamento**, que o relatório mostra.
+      **Pronto quando:** um teste do domínio afirma que dia antes da admissão e
+      depois do desligamento não é presença nem falta — é dia em que a pessoa
+      não pertencia à obra.
+
+- [ ] **backup e restauração**.
+      **Pronto quando:** existe um comando que gera o backup fora do
+      repositório, e a restauração dele num banco vazio foi feita e conferida,
+      não suposta.
+
+**Autenticação não está nesta lista, e tem gatilho escrito:** vira
+pré-requisito no dia em que a instância for aberta para outro aparelho ou uma
+segunda pessoa passar a usar (ADR 0013, item 5).
+
+**A troca acontece no início de um fechamento**, nunca no meio.
+
+### A rotina do escritório
+
+O que o original produz toda semana ou toda quinzena. Sem isto a troca é
+possível, mas obriga a manter o original aberto ao lado.
+
+- [ ] **preenchimento em lote de diária e admissão** — o recadastro é pela
+      tela, e editar uma pessoa por vez é onde o erro de digitação entra.
+      **Pronto quando:** a diária e a admissão de uma obra inteira se
+      preenchem numa tela só, e só a linha alterada é gravada.
+
+- [ ] **folhas de ponto** — `dominio.md` §8: semanal para obra de tipo
+      semanal, diária para obra de tipo diária; de uma obra, de todas as
+      ativas, e a semana diária inteira.
+      **Pronto quando:** a folha sai em PDF pronta para imprimir, com a lista
+      de ativos da obra no dia em que é gerada.
+
+- [ ] **dados da empresa no recibo** — nome, cidade e logo, configurados na
+      instância e **fora do Git**, como tudo que é real.
+      **Pronto quando:** o recibo da instância real sai com a empresa, e o da
+      demonstração com uma empresa inventada.
+
+- [ ] **observação de período** — texto livre por funcionário e fechamento
+      (`dominio.md` §9).
+      **Pronto quando:** a observação aparece na apuração e no relatório de
+      fechamento.
+
+- [ ] **relatório de fechamento** — faltas, atestados e observações por obra,
+      com resumo e quadro de atenção.
+      **Pronto quando:** sai impresso de um fechamento, e os números batem com
+      a apuração da mesma quinzena.
+
+- [ ] **relatório de remuneração impresso** — a fórmula do §5, por
+      funcionário.
+      **Pronto quando:** os valores impressos são os da tela, ao centavo.
+
+- [ ] **cesta básica** — `dominio.md` §7, divergência 11.6. Traz a regra da
+      admissão depois do dia 10, e o meio dia passa a desclassificar — o que
+      no original não acontecia.
+      **Pronto quando:** a lista de elegíveis e não elegíveis sai com o motivo
+      de cada um.
+
+- [ ] **fechamento mensal** — `dominio.md` §8, agrega as quinzenas do mês.
+      **Pronto quando:** o relatório do mês bate com a soma dos fechamentos
+      dele.
+
+- [ ] **arquivar fechamento** — o estado que o original tem depois de
+      fechado.
+      **Pronto quando:** um fechamento arquivado sai da lista do dia a dia e
+      continua consultável.
+
+### Apoio
 
 - [ ] **abonar a coluna inteira de uma vez** — gesto de tela em cima da marca
-      que já existe. Feriado vale para todo mundo no mesmo dia, e hoje o abono
-      é lançado pessoa por pessoa. O modelo não muda.
+      que já existe. Feriado vale para todo mundo no mesmo dia. O modelo não
+      muda.
       **Pronto quando:** der para abonar o dia de uma obra inteira num gesto, e
       desfazer do mesmo jeito.
 
-- [ ] **o vínculo** — divergência 11.8. `com_carteira`, `sem_carteira` e
-      `terceirizado`, o outro eixo da seção 2 da especificação. Não muda
-      cálculo nenhum: entra na elegibilidade à cesta básica, que está fora de
-      escopo. Fica registrado para não parecer esquecimento.
+- [ ] **histórico de alterações** — quem mudou o quê e quando, consultável
+      pela tela.
+      **Pronto quando:** toda escrita da instância deixa registro, e um teste
+      afirma que nenhuma rota de escrita escapa dele.
 
-A candidata que a tabela abaixo deixa em pé — **elegibilidade à cesta básica** —
-entra aqui se for feita, não como fase. Note que ela traz uma regra que o
-`dominio.md` registra e o código nunca teve: admissão depois do dia 10 do mês
-desclassifica.
+- [ ] **lembretes e calendário** na tela inicial — só o que foi anotado à mão;
+      o calendário não repete dado que o sistema já mostra em outra tela.
+      **Pronto quando:** dá para anotar, ver no mês e apagar um lembrete.
+
+- [ ] **apelidos de obra e funcionário** — achar pelo nome como ele é falado.
+      **Pronto quando:** a busca encontra obra e pessoa pelo apelido, e dois
+      cadastros não podem ter o mesmo.
+
+- [ ] **alocações, movimentações temporárias e checkpoints de encarregado**.
+      **Pronto quando:** o histórico de onde a pessoa esteve se consulta pela
+      tela, sem mudar a obra do cadastro.
 
 ---
 
 ## Fora de escopo
 
-Cortado por decisão, não por esquecimento. Cada item é plausível no produto e
-foi deixado de fora porque custa caro e não mostra nada que a fatia vertical já
-não mostre.
+Cortado por decisão, não por esquecimento. O escopo é o do sistema original
+([ADR 0013](adr/0013-uso-real.md)); o que está aqui ficou de fora com motivo
+escrito.
 
 | Fora | Por quê |
 |---|---|
 | Encargos, tributos, folha oficial, rescisão | Fronteira do produto: o número é insumo bruto, não documento legal |
 | Salário-família | Idem — cabe guardar a marcação, nunca o valor |
-| Importação e conferência de planilha | Muito código, domínio pouco interessante |
-| Cadastro canônico e resolução de apelidos | Serve para conciliar dado sujo acumulado; aqui o dado nasce limpo |
-| Alocações, movimentações, checkpoints | Superfície acumulada, sem regra nova |
-| Fechamento mensal e cesta básica | Relatórios adicionais; a fatia vertical já mostra as camadas |
-| Backup e restauração | Faz sentido em produção, não em vitrine |
+| Análise e conferência de planilha | Exigiria dependência para ler `.xlsx`, e serve a um fluxo que este sistema substitui |
+| Ferramentas de transição do original | `conferir-fontes`, scripts de migração e ligar/desligar o regime de conferência: aqui o modelo nasceu no formato final |
+| Importação dos dados do original | Decisão do dono do produto — o cadastro recomeça pela tela |
 | App mobile, notificações, integração contábil | Nunca estiveram no escopo |
-
-Se sobrar fôlego depois da fase 5, **elegibilidade à cesta básica** é a
-candidata mais interessante da lista: é regra de negócio de verdade, curta, e
-depende da apuração — encaixa sem esticar o escopo.

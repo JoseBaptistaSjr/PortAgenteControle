@@ -226,16 +226,16 @@ banco. A regra e o porquê estão em
 
 ## Escopo
 
-**Dentro:** cadastro de obras e funcionários, regime de remuneração, apuração
-diária, conferência da obra, abono de falta, fechamento de período,
-adiantamento em parcelas, cálculo de remuneração bruta e recibo em PDF.
+**Dentro:** o que o sistema que este substitui faz no dia a dia —
+[ADR 0013](docs/adr/0013-uso-real.md). O que já existe e o que ainda falta
+estão no [roadmap](docs/roadmap.md).
 
 **Fora, por decisão:** encargos, tributos, folha de pagamento oficial, rescisão
 e salário-família. O número que sai daqui é **insumo bruto para conferência
 humana**, não documento com valor legal — e o próprio recibo diz isso.
 
-Também fora: integração com contabilidade, app mobile, notificações e
-importação de planilha. A lista completa, com o motivo de cada corte, está no
+Também fora: integração com contabilidade, app mobile, notificações, análise
+de planilha e importação dos dados do sistema anterior. A lista completa, com o motivo de cada corte, está no
 [roadmap](docs/roadmap.md).
 
 ## Documentação

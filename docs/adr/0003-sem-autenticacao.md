@@ -1,7 +1,7 @@
 # ADR 0003 — Sem autenticação
 
 **Data:** 2026-09-05
-**Estado:** aceito
+**Estado:** aceito — revisto em 2026-09-16, ver o fim
 **Decide:** se a fatia vertical ganha login, que o
 [ADR 0001](0001-stack-e-fronteiras.md) deixou em aberto para a fase 5.
 
@@ -79,3 +79,23 @@ revisto antes de qualquer outra coisa — ver
 Quem fecha o período e quem confere o recibo viraria fato do domínio — autoria,
 não cabeçalho HTTP — e o modelo mudaria junto. É mais um motivo para não fazer
 por reflexo: seria decisão de domínio disfarçada de tela de login.
+
+---
+
+## Revisto em 2026-09-16
+
+A condição do parágrafo acima aconteceu: o sistema passa a ser usado de
+verdade, com dado real — [ADR 0013](0013-uso-real.md).
+
+**A decisão de não ter login se mantém, e o motivo dela não.** O motivo era não
+haver o que proteger, e agora há. O que sustenta a decisão é outra coisa: uma
+pessoa usa, e a instância real escuta só na máquina dela. A barreira passa a
+ser a rede, não a ausência de dado.
+
+**Continua sem exceção** que esta configuração — sem login e aberta — não recebe
+dado real. O que muda é que existe outra configuração, a da instância real, e é
+nela que o dado entra.
+
+**Autenticação vira pré-requisito** no dia em que a instância for aberta para
+outro aparelho ou uma segunda pessoa passar a usar. Os dois gatilhos estão no
+ADR 0013, item 5.
