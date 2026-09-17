@@ -45,6 +45,46 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### O fechamento criado pela tela não abria a apuração antes da conferência
+
+**Quando** · 2026-09-17, dez dias depois de criar e abrir fechamento pela tela
+(#36). Na `main`, mergeado, com o CI verde, e com a documentação afirmando que
+o ciclo inteiro era alcançável pela tela.
+
+**A causa** · a leitura da grade exigia a **base congelada** de cada pessoa, e
+recusava quem não tinha. Mas quem congela a base é a conferência, que vem no
+fim: num fechamento recém-aberto, ninguém tem base, e isso é o estado normal. A
+apuração respondia `400` — *"não tem base de remuneração congelada neste
+período"* — e a tela não abria a grade onde se lança e se confere. O fluxo
+**criar, abrir, lançar, conferir** parava no terceiro passo.
+
+**Como apareceu** · não foi teste nem uso. Apareceu **lendo o código** ao
+planejar o cadastro completo, que é justamente o caminho de um banco vazio até
+um fechamento conferido. Confirmado com uma requisição contra o banco da
+demonstração: criar respondeu `201`, a apuração respondeu `400`.
+
+Ficou escondido pelo seed: ele congela a base de todo período que escreve,
+inclusive nas obras que ainda não foram conferidas. A demonstração mostrava um
+estado que o sistema, pelo próprio caminho, não consegue produzir — e os testes
+de integração rodam sobre essa demonstração.
+
+**A correção** · a base passou a ser opcional na leitura e exigida só onde há
+preço: cálculo e recibo. Ali, a recusa de obra não conferida vem primeiro
+(`Wages.requireConferred`), porque antes da conferência faltar base não é
+defeito; depois dela, é, e a recusa diz de quem.
+
+**O que impede de voltar** ·
+
+1. `apps/api/test/api.test.ts`, *"abre a apuração de um fechamento criado pela
+   tela antes de conferir"*: cria, abre, lê a grade, confere e calcula, sem nada
+   do seed no caminho. Falha contra o código anterior;
+2. o tipo: `WorkerTallyInput.base` é `WageBase | undefined`, então todo lugar
+   que precisa do preço é obrigado pelo compilador a passar pela recusa;
+3. o que continua frágil, e fica dito: **o seed ainda escreve base para obra
+   não conferida**. Enquanto for assim, um teste que lê a demonstração pode
+   concordar com um estado inalcançável. Teste de fluxo novo parte de um
+   fechamento criado pela API, não do seed.
+
 ### A regra certa foi aplicada ao fato errado, e zerou toda gratificação
 
 **Quando** · 2026-09-06, logo depois de a gratificação passar a zerar o período

@@ -94,13 +94,7 @@ export function calculate(
   tally: PeriodTally,
   advance: AdvanceCharge = Advances.NO_ADVANCE,
 ): WageBreakdown {
-  // Checking is what freezes the base and what gives the empty days their
-  // meaning. Calculating before it would price a grid nobody has read.
-  if (!site.conferred) {
-    throw new DomainError(
-      'A obra ainda não foi conferida neste período: sem a conferência a base de remuneração não está congelada, e os dias vazios ainda não significam nada.',
-    );
-  }
+  requireConferred(site);
   if (Money.isNegative(advance.now)) {
     throw new DomainError(
       `O adiantamento não pode ser negativo; recebido ${Money.format(advance.now)}.`,
@@ -170,4 +164,22 @@ export function calculate(
     advanceBalance: Advances.balance(advance),
     toReceive: Money.subtract(gross, advance.now),
   };
+}
+
+/**
+ * Refuses to price a site nobody has checked.
+ *
+ * Checking is what freezes the base and what gives the empty days their
+ * meaning. Calculating before it would price a grid nobody has read.
+ *
+ * Exported for whoever holds a site's people before asking for their frozen
+ * bases: until the checking, a missing base is the ordinary state and not a
+ * fault, and the refusal the person needs to read is this one.
+ */
+export function requireConferred(site: SitePeriod): void {
+  if (!site.conferred) {
+    throw new DomainError(
+      'A obra ainda não foi conferida neste período: sem a conferência a base de remuneração não está congelada, e os dias vazios ainda não significam nada.',
+    );
+  }
 }

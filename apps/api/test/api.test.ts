@@ -234,6 +234,58 @@ withDatabase('the API over a seeded database', () => {
     expect((aberto.json() as { status: string }).status).toBe('OPEN');
   });
 
+  it('abre a apuração de um fechamento criado pela tela antes de conferir', async () => {
+    // Lançar vem antes de conferir: a grade precisa abrir num fechamento que
+    // acabou de nascer, quando ninguém congelou base nenhuma. O seed congela a
+    // base de todo período que escreve, e por isso isto nunca apareceu nele.
+    const criado = await app.inject({
+      method: 'POST',
+      url: '/periodos',
+      payload: { start: '2026-11-02', end: '2026-11-13' },
+    });
+    expect(criado.statusCode).toBe(201);
+    const created = criado.json() as { id: string };
+    await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/abertura`,
+    });
+
+    const apuracao = await app.inject({
+      method: 'GET',
+      url: `/periodos/${created.id}/obras/${SITE}/apuracao`,
+    });
+    expect(apuracao.statusCode).toBe(200);
+    const body = apuracao.json() as {
+      period: { conferred: boolean };
+      workers: ReadonlyArray<{ id: string }>;
+    };
+    expect(body.period.conferred).toBe(false);
+    expect(body.workers.length).toBeGreaterThan(0);
+
+    // O preço é que precisa da base, e a recusa dele continua sendo a da
+    // conferência — não a de uma base que ainda não tinha como existir.
+    const calculo = await app.inject({
+      method: 'GET',
+      url: `/periodos/${created.id}/obras/${SITE}/calculo`,
+    });
+    expect(calculo.statusCode).toBe(400);
+    expect((calculo.json() as { erro: string }).erro).toMatch(
+      /ainda não foi conferida/,
+    );
+
+    // E o caminho inteiro fecha: conferida, a mesma obra tem preço.
+    const conferencia = await app.inject({
+      method: 'POST',
+      url: `/periodos/${created.id}/obras/${SITE}/conferencia`,
+    });
+    expect(conferencia.statusCode).toBe(200);
+    const depois = await app.inject({
+      method: 'GET',
+      url: `/periodos/${created.id}/obras/${SITE}/calculo`,
+    });
+    expect(depois.statusCode).toBe(200);
+  });
+
   it('recusa um fechamento que se sobrepõe a outro', async () => {
     // Dois fechamentos sobre o mesmo dia fariam o dia ser apurado — e pago —
     // duas vezes: o lançamento é único por pessoa e dia, então o segundo

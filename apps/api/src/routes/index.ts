@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
-import type { Receipt } from '@portagentecontrole/domain';
+import type { Receipt, WageBase } from '@portagentecontrole/domain';
 import type { Cents } from '@portagentecontrole/domain';
 import {
   Advances,
@@ -12,7 +12,11 @@ import {
   Wages,
   WorkDates,
 } from '@portagentecontrole/domain';
-import type { Repository, SitePeriodRecord } from '../repository.js';
+import type {
+  Repository,
+  SitePeriodRecord,
+  WorkerTallyInput,
+} from '../repository.js';
 import * as present from '../presenter.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 
@@ -185,28 +189,31 @@ export function registerRoutes(
 
       return {
         period: { id: record.id, site: record.siteName },
-        workers: inputs.map((input) => ({
-          id: input.worker.id,
-          name: input.worker.name,
-          regime: input.base.regime,
-          dailyWage:
-            input.base.dailyWage === undefined
-              ? null
-              : present.amount(input.base.dailyWage),
-          breakdown: present.breakdown(
-            Wages.calculate(
-              record.sitePeriod,
-              input.base,
-              Attendance.tallyPeriod(
+        workers: inputs.map((input) => {
+          const base = frozenBase(record, input);
+          return {
+            id: input.worker.id,
+            name: input.worker.name,
+            regime: base.regime,
+            dailyWage:
+              base.dailyWage === undefined
+                ? null
+                : present.amount(base.dailyWage),
+            breakdown: present.breakdown(
+              Wages.calculate(
                 record.sitePeriod,
-                input.worker.id,
-                input.entries,
-                clock,
+                base,
+                Attendance.tallyPeriod(
+                  record.sitePeriod,
+                  input.worker.id,
+                  input.entries,
+                  clock,
+                ),
+                input.advance,
               ),
-              input.advance,
             ),
-          ),
-        })),
+          };
+        }),
       };
     },
   );
@@ -223,7 +230,9 @@ export function registerRoutes(
         ? // O maço é o que vai para a impressora: quem está fora do cálculo
           // não tem recibo a assinar, então não entra nele. Ele continua
           // aparecendo na apuração, que é onde o sistema não esquece ninguém.
-          inputs.filter((each) => each.base.regime !== 'FORA_DO_CALCULO')
+          inputs.filter(
+            (each) => frozenBase(record, each).regime !== 'FORA_DO_CALCULO',
+          )
         : inputs.filter((each) => each.worker.id === workerId);
 
     if (chosen.length === 0) {
@@ -246,10 +255,10 @@ export function registerRoutes(
         worker: input.worker,
         site,
         period: record.sitePeriod,
-        base: input.base,
+        base: frozenBase(record, input),
         breakdown: Wages.calculate(
           record.sitePeriod,
-          input.base,
+          frozenBase(record, input),
           Attendance.tallyPeriod(
             record.sitePeriod,
             input.worker.id,
@@ -621,6 +630,27 @@ export function registerRoutes(
       return { id: record.id, status: 'CLOSED' };
     },
   );
+}
+
+/**
+ * A base congelada de uma pessoa, que só o preço precisa.
+ *
+ * Antes da conferência ela não existe, e isso é o estado normal de um
+ * fechamento recém-aberto — por isso a recusa que vale ali é a da conferência,
+ * e ela vem primeiro. Depois da conferência, faltar base é defeito, e a recusa
+ * diz de quem.
+ */
+function frozenBase(
+  record: SitePeriodRecord,
+  input: WorkerTallyInput,
+): WageBase {
+  Wages.requireConferred(record.sitePeriod);
+  if (input.base === undefined) {
+    throw new DomainError(
+      `${input.worker.name} não tem base de remuneração congelada neste período.`,
+    );
+  }
+  return input.base;
 }
 
 /**

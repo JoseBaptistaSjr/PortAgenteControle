@@ -21,6 +21,24 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A apuração abre num fechamento que acabou de ser criado
+
+**Data:** 2026-09-17
+
+Um fechamento criado pela tela não mostrava a grade antes de a obra ser
+conferida: a apuração exigia a base de remuneração de cada pessoa, e quem
+congela a base é justamente a conferência, que vem no fim. Criar e abrir
+funcionavam; lançar e conferir, não.
+
+Agora a grade abre sem base nenhuma, que é o estado normal de uma quinzena
+recém-aberta. **Quem precisa da base é o preço**: o cálculo e o recibo
+continuam recusando obra não conferida, com a mesma mensagem de antes.
+
+O que deu errado, e por que o seed escondia, está em
+[`retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## O sistema ganhou uma instância real, que não apaga o banco
 
 **Data:** 2026-09-16

@@ -49,7 +49,16 @@ export interface SitePeriodRecord {
 export interface WorkerTallyInput {
   readonly worker: Worker;
   readonly entries: readonly DailyEntry[];
-  readonly base: WageBase;
+  /**
+   * The wage base frozen for this period — **absent until the site is
+   * checked**, because the checking is what freezes it.
+   *
+   * Absent is the ordinary state of a period that has just been opened, and
+   * the tally does not need a base at all: people are recorded first and
+   * checked at the end. Only pricing needs it, and pricing refuses an
+   * unchecked site before it gets here.
+   */
+  readonly base: WageBase | undefined;
   readonly advance: AdvanceCharge;
 }
 
@@ -128,11 +137,6 @@ export class Repository {
 
     return workers.map((row) => {
       const base = row.bases[0];
-      if (base === undefined) {
-        throw new DomainError(
-          `${row.name} não tem base de remuneração congelada neste período.`,
-        );
-      }
       return {
         worker: buildWorker(workerId(row.id), row.name, siteId(row.siteId)),
         entries: row.entries.map((entry) => {
@@ -146,14 +150,17 @@ export class Repository {
             return Entries.halfDay(worker, onDay, entry.waived);
           return Entries.worked(worker, onDay);
         }),
-        base: wageBase(
-          base.dailyWageCents === null
+        base:
+          base === undefined
             ? undefined
-            : Money.cents(base.dailyWageCents),
-          Money.cents(base.bonusPerDayCents),
-          Money.cents(base.allowanceCents),
-          base.regime,
-        ),
+            : wageBase(
+                base.dailyWageCents === null
+                  ? undefined
+                  : Money.cents(base.dailyWageCents),
+                Money.cents(base.bonusPerDayCents),
+                Money.cents(base.allowanceCents),
+                base.regime,
+              ),
         advance: chargeOf(row.advances, record.id, startsOn),
       };
     });
