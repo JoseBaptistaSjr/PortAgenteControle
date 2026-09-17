@@ -11,17 +11,21 @@ as decisões em [`docs/adr/`](docs/adr/). Não duplicar esses conteúdos aqui.
 Controle de presença e apuração de diárias para obras: apuração diária,
 cálculo de remuneração bruta e emissão de recibo.
 
-**Projeto de portfólio, repositório público, sem dado real** — ver
-[`docs/dados-ficticios.md`](docs/dados-ficticios.md).
+**Repositório público, sem dado real** — ver
+[`docs/dados-ficticios.md`](docs/dados-ficticios.md). O sistema também é usado
+de verdade, numa instância à parte cujo dado nunca entra aqui — ver o
+[ADR 0013](docs/adr/0013-uso-real.md).
 
 ## 2. Princípio central
 
-**Escopo curto, terminado.** Uma fatia vertical completa vale mais que um
-sistema inteiro pela metade, e mostra as mesmas camadas.
+**Uma funcionalidade por vez, terminada.** O escopo é o do sistema que este
+substitui ([ADR 0013](docs/adr/0013-uso-real.md)) e não é curto — por isso cada
+funcionalidade entra inteira, domínio, API, tela e teste, antes de a próxima
+começar. Dez funcionalidades pela metade são um sistema que não substitui nada.
 
-Toda vez que aparecer a vontade de acrescentar mais uma tela, mais um relatório,
-mais um cadastro: conferir a tabela "Fora de escopo" do roadmap. Ela existe para
-ser obedecida, não consultada.
+A fila é a do roadmap, na ordem dele. Toda vez que aparecer a vontade de
+acrescentar algo que não está na fila: conferir a tabela "Fora de escopo". Ela
+existe para ser obedecida, não consultada.
 
 ## 3. Stack
 
