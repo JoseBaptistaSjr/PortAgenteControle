@@ -128,11 +128,30 @@ export const api = {
   registration: (siteId: string) =>
     request<readonly RegistrationView[]>(`/obras/${siteId}/funcionarios`),
 
-  /** Cadastrar alguém numa obra. */
-  createWorker: (siteId: string, values: RegistrationValues) =>
+  /** Cadastrar alguém numa obra. A admissão é obrigatória. */
+  createWorker: (
+    siteId: string,
+    values: RegistrationValues,
+    admittedOn: string,
+  ) =>
     request<RegistrationView>(`/obras/${siteId}/funcionarios`, {
       method: 'POST',
-      body: JSON.stringify(values),
+      body: JSON.stringify({ ...values, admittedOn }),
+    }),
+
+  /** Corrigir as datas do último vínculo. Saída `null` é vínculo aberto — e
+   * preencher a saída é registrar que a pessoa saiu. */
+  correctEmployment: (workerId: string, start: string, end: string | null) =>
+    request<RegistrationView>(`/funcionarios/${workerId}/vinculo`, {
+      method: 'PUT',
+      body: JSON.stringify({ start, end }),
+    }),
+
+  /** Readmitir: abre um vínculo novo, e os antigos ficam como estavam. */
+  readmit: (workerId: string, day: string) =>
+    request<RegistrationView>(`/funcionarios/${workerId}/readmissao`, {
+      method: 'POST',
+      body: JSON.stringify({ day }),
     }),
 
   /** Mudar o cadastro. Vale para a quinzena aberta e dali para a frente — a

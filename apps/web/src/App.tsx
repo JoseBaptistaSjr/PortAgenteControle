@@ -45,7 +45,10 @@ export function App(): React.JSX.Element {
   }, []);
 
   return (
-    <main>
+    // O cadastro é uma tabela larga — quem a pessoa é, o vínculo e o que ela
+    // recebe, com o botão de salvar no fim da linha —, e ganha a largura que
+    // precisa para o botão não ficar escondido atrás de uma rolagem.
+    <main className={route.name === 'registration' ? 'larga' : undefined}>
       <header>
         <h1>Controle de diárias</h1>
         {route.name !== 'sites' && (

@@ -5,6 +5,8 @@ import type { Cents } from '@portagentecontrole/domain';
 import type {
   AttendanceControl,
   Bond,
+  EmploymentHistory,
+  WorkDate,
   SheetType,
   SiteDetails,
   WorkerRegistration,
@@ -13,6 +15,7 @@ import {
   Advances,
   Attendance,
   DomainError,
+  Employments,
   Money,
   Periods,
   Receipts,
@@ -240,6 +243,7 @@ export function registerRoutes(
               input.worker.id,
               input.entries,
               clock,
+              input.history,
             ),
           ),
         })),
@@ -282,6 +286,7 @@ export function registerRoutes(
                   input.worker.id,
                   input.entries,
                   clock,
+                  input.history,
                 ),
                 input.advance,
               ),
@@ -335,6 +340,7 @@ export function registerRoutes(
             input.worker.id,
             input.entries,
             clock,
+            input.history,
           ),
           input.advance,
         ),
@@ -424,6 +430,15 @@ export function registerRoutes(
       if (!Periods.covers(record.sitePeriod.period, day)) {
         throw new DomainError(
           `O dia ${WorkDates.format(day)} está fora do período.`,
+        );
+      }
+
+      // Dia fora do vínculo não recebe lançamento: um atestado ali pagaria um
+      // dia que não era da pessoa.
+      const person = await repository.registrationOf(body.workerId);
+      if (Employments.standingOn(person.history, day) !== 'EMPLOYED') {
+        throw new DomainError(
+          `${person.name} não tinha vínculo em ${WorkDates.format(day)}: não se lança fora do vínculo.`,
         );
       }
 
@@ -526,32 +541,51 @@ export function registerRoutes(
    * Obra inativa não recebe gente: a presença de quem entrasse ali correria
    * numa obra que está fora do painel.
    */
-  app.post<{ Params: { siteId: string }; Body: RegistrationBody }>(
-    '/obras/:siteId/funcionarios',
-    async (request, reply) => {
-      const site = await repository.site(request.params.siteId);
-      if (!site.active) {
-        throw new DomainError(
-          `A obra ${site.name} está inativa: reative-a antes de cadastrar alguém nela.`,
-        );
-      }
-
-      const values = Workers.registration(
-        registrationOf(request.body, EMPTY_REGISTRATION),
+  app.post<{
+    Params: { siteId: string };
+    Body: RegistrationBody & { readonly admittedOn?: string };
+  }>('/obras/:siteId/funcionarios', async (request, reply) => {
+    const site = await repository.site(request.params.siteId);
+    if (!site.active) {
+      throw new DomainError(
+        `A obra ${site.name} está inativa: reative-a antes de cadastrar alguém nela.`,
       );
-      Workers.refuseDuplicateName(
-        values.name,
-        site.name,
-        await repository.registrationOfSite(site.id),
+    }
+
+    const values = Workers.registration(
+      registrationOf(request.body, EMPTY_REGISTRATION),
+    );
+    Workers.refuseDuplicateName(
+      values.name,
+      site.name,
+      await repository.registrationOfSite(site.id),
+    );
+
+    // Sem admissão, quem entra no meio da quinzena seria pago desde o
+    // primeiro dia dela: a data é obrigatória, e não um detalhe do cadastro.
+    if (
+      request.body.admittedOn === undefined ||
+      request.body.admittedOn === ''
+    ) {
+      throw new DomainError(
+        'Informe a data de admissão: sem ela, quem entra no meio da quinzena seria pago desde o primeiro dia.',
       );
+    }
+    const history = Employments.hire(
+      WorkDates.workDate(request.body.admittedOn),
+    );
 
-      const id = uniqueSlug(values.name, await repository.workerIds());
-      await repository.createWorker(id, site.id, values);
+    const id = uniqueSlug(values.name, await repository.workerIds());
+    await repository.createWorker(id, site.id, values, history);
 
-      reply.code(201);
-      return present.registration({ id, siteId: site.id, ...values });
-    },
-  );
+    reply.code(201);
+    return present.registration({
+      id,
+      siteId: site.id,
+      history,
+      ...values,
+    });
+  });
 
   /**
    * Mudar o cadastro de alguém.
@@ -578,6 +612,67 @@ export function registerRoutes(
       await repository.updateRegistration(current.id, values);
       return present.registration({ ...current, ...values });
     },
+  );
+
+  /**
+   * Mudar o vínculo de alguém: saída, readmissão ou correção das datas do
+   * último vínculo.
+   *
+   * As três passam pelas mesmas duas recusas, porque as três mudam quem
+   * pertencia em que dia: nenhuma pode mover um dia de quinzena fechada, e
+   * nenhuma pode deixar um lançamento fora do vínculo.
+   */
+  const changeHistory = async (
+    workerId: string,
+    change: (history: EmploymentHistory) => EmploymentHistory,
+  ): Promise<ReturnType<typeof present.registration>> => {
+    const current = await repository.registrationOf(workerId);
+    const history = change(current.history);
+    Employments.refuseMovingClosedDays(
+      current.history,
+      history,
+      await repository.closedPeriodsOf(current.id),
+    );
+    Employments.refuseOrphanEntries(
+      history,
+      await repository.recordedDaysOf(current.id),
+    );
+    await repository.replaceHistory(current.id, history);
+    return present.registration({ ...current, history });
+  };
+
+  /** A saída: o dia informado é o último em que a pessoa pertencia. */
+  app.post<{ Params: { workerId: string }; Body: { day?: string } }>(
+    '/funcionarios/:workerId/saida',
+    async (request) =>
+      changeHistory(request.params.workerId, (history) =>
+        Employments.dismiss(history, dayOf(request.body.day, 'da saída')),
+      ),
+  );
+
+  /** A readmissão abre um vínculo novo, e os antigos ficam como estavam. */
+  app.post<{ Params: { workerId: string }; Body: { day?: string } }>(
+    '/funcionarios/:workerId/readmissao',
+    async (request) =>
+      changeHistory(request.params.workerId, (history) =>
+        Employments.readmit(history, dayOf(request.body.day, 'da readmissão')),
+      ),
+  );
+
+  /** Corrigir as datas do último vínculo. Saída `null` desfaz a saída. */
+  app.put<{
+    Params: { workerId: string };
+    Body: { start?: string; end?: string | null };
+  }>('/funcionarios/:workerId/vinculo', async (request) =>
+    changeHistory(request.params.workerId, (history) =>
+      Employments.correctLast(history, {
+        start: dayOf(request.body.start, 'da admissão'),
+        end:
+          request.body.end === null || request.body.end === undefined
+            ? undefined
+            : dayOf(request.body.end, 'da saída'),
+      }),
+    ),
   );
 
   /** Registrar um adiantamento pelo valor cheio. As parcelas vêm depois. */
@@ -842,6 +937,13 @@ function bondOf(value: string): Bond {
   throw new DomainError(
     `"${value}" não é um vínculo: são com carteira, sem carteira, terceirizado, diarista ou não informado.`,
   );
+}
+
+function dayOf(value: string | undefined, subject: string): WorkDate {
+  if (value === undefined || value === '') {
+    throw new DomainError(`Informe a data ${subject}.`);
+  }
+  return WorkDates.workDate(value);
 }
 
 function regimeOf(

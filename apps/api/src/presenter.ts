@@ -63,6 +63,7 @@ export function tally(subject: PeriodTally): Record<string, unknown> {
     forfeitingDays: subject.forfeitingDays,
     pendingDays: subject.pendingDays,
     weekendDays: subject.weekendDays,
+    outsideDays: subject.outsideDays,
   };
 }
 
@@ -124,6 +125,10 @@ export function registration(subject: RegistrationRecord): {
   readonly regime: RegistrationRecord['regime'];
   readonly dailyWage: ReturnType<typeof amount> | null;
   readonly allowance: ReturnType<typeof amount>;
+  readonly employments: ReadonlyArray<{
+    readonly start: string;
+    readonly end: string | null;
+  }>;
 } {
   return {
     id: subject.id,
@@ -136,5 +141,9 @@ export function registration(subject: RegistrationRecord): {
     dailyWage:
       subject.dailyWage === undefined ? null : amount(subject.dailyWage),
     allowance: amount(subject.allowance),
+    employments: subject.history.map((stretch) => ({
+      start: stretch.start,
+      end: stretch.end ?? null,
+    })),
   };
 }

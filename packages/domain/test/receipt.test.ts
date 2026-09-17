@@ -14,6 +14,10 @@ import * as WorkDates from '../src/work-date.js';
 import { wageBase } from '../src/wage-base.js';
 import * as Wages from '../src/wage.js';
 import { worker } from '../src/worker.js';
+import * as Employments from '../src/employment.js';
+
+/** Vinculado desde muito antes de qualquer período daqui. */
+const ALWAYS = Employments.hire(WorkDates.workDate('2000-01-01'));
 
 const SITE_ID = siteId('obra-1');
 const WORKER_ID = workerId('func-1');
@@ -71,6 +75,7 @@ const build = (options: {
     WORKER_ID,
     options.entries ?? [],
     clock,
+    ALWAYS,
   );
   const breakdown = Wages.calculate(
     base,
@@ -200,7 +205,7 @@ describe('what the receipt refuses to be', () => {
     );
     const breakdown = Wages.calculate(
       base,
-      Attendance.tallyPeriod(period, WORKER_ID, [], clock),
+      Attendance.tallyPeriod(period, WORKER_ID, [], clock, ALWAYS),
     );
 
     expect(() =>
@@ -214,7 +219,7 @@ describe('what the receipt refuses to be', () => {
     const base = wageBase(Money.brl(137, 55));
     const breakdown = Wages.calculate(
       base,
-      Attendance.tallyPeriod(period, WORKER_ID, [], clock),
+      Attendance.tallyPeriod(period, WORKER_ID, [], clock, ALWAYS),
     );
 
     expect(() =>

@@ -14,7 +14,7 @@ const CONSENT = 'sim, eu sei';
 /**
  * Recusa apagar dado que este seed não escreveu.
  *
- * O seed começa apagando sete tabelas, e num banco vazio isso não custa nada —
+ * O seed começa apagando oito tabelas, e num banco vazio isso não custa nada —
  * é o caso do `docker compose up` num clone novo e o do CI, e por isso ele
  * continua passando direto, sem passo manual (ADR 0001, item 4).
  *
@@ -65,6 +65,7 @@ async function main(): Promise<void> {
       prisma.dailyEntry.deleteMany(),
       prisma.periodWageBase.deleteMany(),
       prisma.period.deleteMany(),
+      prisma.employment.deleteMany(),
       prisma.worker.deleteMany(),
       prisma.site.deleteMany(),
 
@@ -80,6 +81,14 @@ async function main(): Promise<void> {
           regime: worker.regime,
           dailyWageCents: worker.dailyWageCents ?? null,
           allowanceCents: worker.allowanceCents,
+        })),
+      }),
+      prisma.employment.createMany({
+        data: data.employments.map((stretch, index) => ({
+          id: `${stretch.workerId}-vinculo-${index + 1}`,
+          workerId: stretch.workerId,
+          startsOn: toColumnDate(stretch.start),
+          endsOn: stretch.end === undefined ? null : toColumnDate(stretch.end),
         })),
       }),
       prisma.period.createMany({

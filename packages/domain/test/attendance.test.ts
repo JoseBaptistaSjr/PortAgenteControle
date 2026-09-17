@@ -8,6 +8,10 @@ import * as Periods from '../src/period.js';
 import type { PeriodStatus } from '../src/period.js';
 import * as WorkDates from '../src/work-date.js';
 import * as WorkedDays from '../src/worked-days.js';
+import * as Employments from '../src/employment.js';
+
+/** Vinculado desde muito antes de qualquer período daqui. */
+const ALWAYS = Employments.hire(WorkDates.workDate('2000-01-01'));
 
 const SITE = siteId('obra-1');
 const WORKER = workerId('func-1');
@@ -39,6 +43,7 @@ describe('the day with nothing recorded', () => {
       WORKER,
       [],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('10');
@@ -53,6 +58,7 @@ describe('the day with nothing recorded', () => {
       WORKER,
       [],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     // Ten workdays, all present. Nobody wrote anything down because there was
@@ -68,6 +74,7 @@ describe('the day with nothing recorded', () => {
       day('2026-08-10'),
       undefined,
       clockOn('2026-08-20'),
+      'EMPLOYED',
     );
 
     expect(worked.status).toBe('WORKED');
@@ -81,6 +88,7 @@ describe('the day with nothing recorded', () => {
       WORKER,
       [],
       clockOn('2026-08-10'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-07')).toBe('WORKED');
@@ -99,6 +107,7 @@ describe('the day with nothing recorded', () => {
       WORKER,
       [],
       clockOn('2026-08-03'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-03')).toBe('WORKED');
@@ -113,6 +122,7 @@ describe('the day with nothing recorded', () => {
       WORKER,
       [],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-01')).toBe('WEEKEND');
@@ -128,6 +138,7 @@ describe('the day with nothing recorded', () => {
       WORKER,
       [Entries.worked(WORKER, day('2026-08-08'))],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-08')).toBe('WORKED');
@@ -144,6 +155,7 @@ describe('the absence, which is recorded and never inferred', () => {
       WORKER,
       [Entries.absence(WORKER, day('2026-08-05'))],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-05')).toBe('ABSENT');
@@ -160,6 +172,7 @@ describe('the absence, which is recorded and never inferred', () => {
       WORKER,
       [],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(tally.absentDays).toBe(0);
@@ -171,6 +184,7 @@ describe('the absence, which is recorded and never inferred', () => {
       WORKER,
       [],
       clockOn('2026-08-05'),
+      ALWAYS,
     );
 
     expect(tally.absentDays).toBe(0);
@@ -187,6 +201,7 @@ describe('the abono, on the grid', () => {
       WORKER,
       [Entries.absence(WORKER, day('2026-08-05'), true)],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-05')).toBe('ABSENT');
@@ -205,6 +220,7 @@ describe('the abono, on the grid', () => {
         Entries.absence(WORKER, day('2026-08-06'), false),
       ],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(tally.absentDays).toBe(2);
@@ -217,6 +233,7 @@ describe('the abono, on the grid', () => {
       WORKER,
       [Entries.sickNote(WORKER, day('2026-08-03'))],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(tally.waivedDays).toBe(0);
@@ -231,6 +248,7 @@ describe('what was recorded', () => {
       WORKER,
       [Entries.halfDay(WORKER, day('2026-08-04'))],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     // É status próprio, e não um dia trabalhado menor: paga metade e zera a
@@ -253,6 +271,7 @@ describe('what was recorded', () => {
       WORKER,
       [Entries.halfDay(WORKER, day('2026-08-08'))],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-08')).toBe('HALF_DAY');
@@ -267,6 +286,7 @@ describe('what was recorded', () => {
       WORKER,
       [Entries.sickNote(WORKER, day('2026-08-03'))],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(statusOn(tally, '2026-08-03')).toBe('SICK_NOTE');
@@ -281,6 +301,7 @@ describe('what was recorded', () => {
       WORKER,
       [Entries.worked(WORKER, day('2026-08-03'))],
       clockOn('2026-08-20'),
+      ALWAYS,
     );
 
     expect(tally.days).toHaveLength(15);
@@ -300,6 +321,7 @@ describe('what the tally refuses', () => {
           Entries.sickNote(WORKER, day('2026-08-03')),
         ],
         clockOn('2026-08-20'),
+        ALWAYS,
       ),
     ).toThrow(DomainError);
   });
@@ -311,6 +333,7 @@ describe('what the tally refuses', () => {
         WORKER,
         [Entries.worked(workerId('func-2'), day('2026-08-03'))],
         clockOn('2026-08-20'),
+        ALWAYS,
       ),
     ).toThrow(/de outro funcionário/);
   });
@@ -322,6 +345,7 @@ describe('what the tally refuses', () => {
         WORKER,
         [Entries.worked(WORKER, day('2026-07-30'))],
         clockOn('2026-08-20'),
+        ALWAYS,
       ),
     ).toThrow(/fora do período/);
   });

@@ -23,6 +23,8 @@ const LABELS: Record<
   ABSENT: { long: 'Falta', short: '—' },
   PENDING: { long: 'Ainda não chegou', short: '' },
   WEEKEND: { long: 'Fim de semana', short: '·' },
+  BEFORE_ADMISSION: { long: 'Antes da admissão', short: '' },
+  AFTER_DEPARTURE: { long: 'Depois da saída', short: '' },
 };
 
 export function statusLabel(status: DayStatus): string {
@@ -99,15 +101,18 @@ export function nextChoice(day: DayTally): EntryChoice {
   return 'ABSENCE';
 }
 
-/** Two decisions the screen must not get wrong, so they live here and are
- * tested: a closed period accepts nothing, and a day nobody could have looked
- * at is not a day to record. */
+/** The decisions the screen must not get wrong, so they live here and are
+ * tested: a closed period accepts nothing, a day nobody could have looked at
+ * is not a day to record, and neither is a day the person did not belong. */
 export function canRecord(
   periodStatus: 'NOT_OPENED' | 'OPEN' | 'CLOSED',
   day: DayTally,
   today: string,
 ): boolean {
   if (periodStatus !== 'OPEN') return false;
+  if (day.status === 'BEFORE_ADMISSION' || day.status === 'AFTER_DEPARTURE') {
+    return false;
+  }
   return day.day <= today;
 }
 

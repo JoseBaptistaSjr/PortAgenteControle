@@ -92,10 +92,15 @@ continuaria correndo numa obra que ninguém mais vê.
 | função | texto |
 | tipo de vínculo | `com_carteira` · `sem_carteira` · `terceirizado` · `diarista` · `nao_informado` |
 | observações | texto livre |
-| data de admissão | data |
+| data de admissão | data, obrigatória |
+| data de saída | data, ou nenhuma enquanto o vínculo está aberto |
 | valor da diária | monetário |
 | regime de remuneração | ver abaixo |
-| ativo | sim / não |
+| ativo | sim, enquanto houver vínculo aberto |
+
+**O vínculo é um histórico.** Readmitir abre um trecho novo, e os antigos ficam
+como estavam: uma quinzena fechada é apurada de novo a partir dessas datas, e
+não pode mudar porque alguém voltou.
 
 **Nome e função são obrigatórios**, e **duas pessoas da mesma obra não têm o
 mesmo nome** — comparado sem maiúsculas e sem espaços sobrando. Obra inativa não
@@ -140,6 +145,21 @@ nenhum antes. Enquanto ela está aberta, essa presença é **prévia**: quem apu
 lança a exceção quando ela acontece, e a grade mostra o resto como presente.
 
 Dia que ainda não chegou não vale nada — nem presença, nem falta.
+
+### Fora do vínculo
+
+Antes de tudo, inclusive de um lançamento, vem o vínculo:
+
+| Dia | Paga diária | Zera a gratificação |
+|---|---|---|
+| antes da admissão | não | não |
+| depois da saída | não | **sim, se for dia útil** |
+
+**Quem entra no meio da quinzena ganha a gratificação** pelos dias trabalhados;
+**quem sai no meio perde a da quinzena**. Quem sai no último dia útil trabalhou
+a quinzena inteira e mantém. Dia fora do vínculo não recebe lançamento, e mudar
+as datas não pode mover um dia de quinzena fechada —
+[ADR 0015](adr/0015-vinculo-com-datas.md).
 
 **Fechar a quinzena é o que torna a prévia definitiva.** É a revisão da
 empresa inteira, feita a partir do último dia, e é também o que **congela a
@@ -380,21 +400,17 @@ original já usava. Não muda cálculo nenhum; decide a elegibilidade à cesta
 básica (seção 7), que ainda não existe. Não era o único campo da seção que
 faltava — ver 11.9.
 
-### 11.9 Não existem admissão nem desligamento
+### 11.9 Não existiam admissão nem desligamento — resolvido
 
-*Data de admissão* e *ativo*, da seção 2. **Esta muda conta**, e passou
+*Data de admissão* e *ativo*, da seção 2. **Esta mudava conta**, e passou
 despercebida pela mesma razão que a do dia vazio: não é uma regra, é o limite
-sobre o qual as regras incidem.
+sobre o qual as regras incidem. Quem saiu continuava recebendo diária, e quem
+entrou no meio da quinzena recebia desde o primeiro dia.
 
-O dia útil vazio vale presença
-([ADR 0014](adr/0014-fechar-e-a-revisao.md)), e o código não sabe desde e
-até quando a pessoa pertence à obra. Quem saiu continua recebendo diária; quem
-entrou no meio da quinzena recebe desde o primeiro dia. O seed não tem ninguém
-entrando nem saindo, e por isso nada disso aparecia.
-
-Notada em 2026-09-16, quando o uso real
-([ADR 0013](adr/0013-uso-real.md)) obrigou a pensar num banco que começa vazio
-e em gente que muda. É pré-requisito do uso real.
+Hoje o vínculo é um **histórico de trechos com datas**, a admissão é
+obrigatória, e dia fora do vínculo não paga — [ADR 0015](adr/0015-vinculo-com-datas.md).
+*Ativo* é ter um trecho aberto; desativar e reativar são a saída e a
+readmissão. A troca de obra com data ainda não existe.
 
 ### 11.3 O adiantamento era um valor — resolvido
 
@@ -449,9 +465,8 @@ Sete divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005
 período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008), a
 gratificação (ADR 0009), o regime (ADR 0010) e o adiantamento (ADR 0011).
 As que sobraram entraram no escopo com o [ADR 0013](adr/0013-uso-real.md):
-a 11.6 são os documentos, e a 11.8, o vínculo, já foi resolvida. **A
-11.9 muda conta**: sem admissão nem desligamento, o dia vazio paga quem não
-pertencia à obra.
+a 11.6 são os documentos. A 11.8, o vínculo, e a 11.9, que mudava conta, já
+foram resolvidas ([ADR 0015](adr/0015-vinculo-com-datas.md)).
 
 **O fechamento inteiro é alcançável pela tela**: criar e abrir fechamento,
 lançar, abonar, fechar, reabrir, registrar adiantamento, cobrar parcela e

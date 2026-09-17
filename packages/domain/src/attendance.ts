@@ -1,4 +1,6 @@
 import type { Clock } from './clock.js';
+import type { EmploymentHistory, Standing } from './employment.js';
+import * as Employments from './employment.js';
 import type { DailyEntry } from './entry.js';
 import { DomainError } from './errors.js';
 import type { WorkerId } from './ids.js';
@@ -20,9 +22,22 @@ import * as WorkedDays from './worked-days.js';
  * `ABSENT` is never inferred. It arrives as a recorded entry, because an
  * absence costs the bonus of the entire period — and a cost that expensive
  * may not be produced by nobody having got around to typing.
+ *
+ * Two more come from the tie with the company, and they come before anything
+ * else: `BEFORE_ADMISSION` and `AFTER_DEPARTURE`. Neither pays. Only the
+ * second costs the bonus, on a workday — whoever leaves partway did not show
+ * up for the whole fortnight, and whoever arrives partway did not fail to
+ * (ADR 0015).
  */
 export type DayStatus =
-  'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
+  | 'WORKED'
+  | 'HALF_DAY'
+  | 'SICK_NOTE'
+  | 'ABSENT'
+  | 'PENDING'
+  | 'WEEKEND'
+  | 'BEFORE_ADMISSION'
+  | 'AFTER_DEPARTURE';
 
 export interface DayTally {
   readonly date: WorkDate;
@@ -65,6 +80,8 @@ export interface PeriodTally {
   readonly pendingDays: number;
   /** Saturdays and Sundays nobody worked. Never absences. */
   readonly weekendDays: number;
+  /** Days the person did not belong: before the admission, or after leaving. */
+  readonly outsideDays: number;
 }
 
 /**
@@ -88,8 +105,22 @@ export function tallyDay(
   day: WorkDate,
   entry: DailyEntry | undefined,
   clock: Clock,
+  standing: Standing,
 ): DayTally {
   const workday = !WorkDates.isWeekend(day);
+
+  // Fora do vínculo vem antes de tudo, inclusive de um lançamento: um dia que
+  // não era da pessoa não paga, diga o que disser. As datas recusam deixar
+  // lançamento de fora, então isto só protege.
+  if (standing !== 'EMPLOYED') {
+    return {
+      date: day,
+      status: standing === 'LEFT' ? 'AFTER_DEPARTURE' : 'BEFORE_ADMISSION',
+      waived: false,
+      forfeits: standing === 'LEFT' && workday,
+      halfDays: WorkedDays.NONE,
+    };
+  }
 
   if (entry !== undefined) {
     if (entry.kind === 'SICK_NOTE') {
@@ -164,10 +195,11 @@ export function tallyPeriod(
   workerId: WorkerId,
   entries: readonly DailyEntry[],
   clock: Clock,
+  history: EmploymentHistory,
 ): PeriodTally {
   const byDay = indexByDay(site.period, workerId, entries);
   const days = Periods.daysOf(site.period).map((day) =>
-    tallyDay(day, byDay.get(day), clock),
+    tallyDay(day, byDay.get(day), clock, Employments.standingOn(history, day)),
   );
 
   return {
@@ -183,6 +215,8 @@ export function tallyPeriod(
     forfeitingDays: days.filter((day) => day.forfeits).length,
     pendingDays: countOf(days, 'PENDING'),
     weekendDays: countOf(days, 'WEEKEND'),
+    outsideDays:
+      countOf(days, 'BEFORE_ADMISSION') + countOf(days, 'AFTER_DEPARTURE'),
   };
 }
 

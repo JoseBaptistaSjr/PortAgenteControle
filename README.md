@@ -168,17 +168,22 @@ dela: os dados da obra, desativar e reativar, e quem trabalha nela — nome,
 função, vínculo e observações, com o regime, a diária e o auxílio vigentes. A
 última linha da tabela cadastra alguém novo.
 
-![O cadastro de uma obra: os dados dela em cima, e embaixo quem trabalha nela — nome, função, vínculo, observações e remuneração, com os três regimes, duas pessoas sem valor de diária e a linha de cadastrar alguém novo](docs/imagens/cadastro.png)
+![O cadastro de uma obra: os dados dela em cima, e embaixo quem trabalha nela — nome, admissão, saída, função, vínculo, observações e remuneração, com uma pessoa que já saiu, outra admitida no meio da quinzena e a linha de cadastrar alguém novo](docs/imagens/cadastro.png)
 
 > Mexer aqui **alcança a quinzena aberta e não move nenhuma quinzena já
 > fechada** — é o que a base congelada no fechamento existe para garantir, e a
 > tela diz isso antes de você editar, e não depois de você descobrir.
 >
-> Repare em `Delta Beltrano` e `Serra Fulano`: campo de diária vazio, com
-> *sem diária* escrito em cinza. **Ausente não é zero.** Zero seria uma
-> resposta — esta pessoa ganha nada por dia. Ausente é o cadastro nunca ter tido
-> o valor, e é o estado normal de quem está fora do cálculo. O cálculo recusa
-> sobre ele em vez de estimar.
+> Repare em `Bravo Fulano`: saiu em 07/08, no meio da quinzena fechada, e por
+> isso perdeu a gratificação dela; a linha oferece readmitir, que abre um
+> vínculo novo sem apagar o antigo. E em `Quilo Fulano`, admitido em 19/08: na
+> quinzena aberta, os dias antes da admissão aparecem apagados e não pagam, e
+> a gratificação dele continua de pé — quem entra no meio não falhou em nada.
+>
+> E em `Novembro Beltrano`: campo de diária vazio, com *sem diária* escrito em
+> cinza. **Ausente não é zero.** Zero seria uma resposta — esta pessoa ganha
+> nada por dia. Ausente é o cadastro nunca ter tido o valor, e é o estado normal
+> de quem está fora do cálculo. O cálculo recusa sobre ele em vez de estimar.
 
 Cada tela tem endereço próprio, então dá para mandar o link direto para a que
 interessa — `#/periodo/quinzena-2/obra/obra-1` abre a apuração acima. O endereço
