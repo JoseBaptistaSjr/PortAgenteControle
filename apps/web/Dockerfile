@@ -13,7 +13,11 @@ COPY . .
 RUN npm run build --workspace @portagentecontrole/web
 
 # `vite preview` serve o que foi construído e mantém o proxy para a API, então
-# navegador e API continuam na mesma origem — sem CORS para configurar. É
-# servidor de demonstração, não de produção, e a vitrine é o que este projeto
-# entrega.
+# navegador e API continuam na mesma origem — sem CORS para configurar.
+#
+# A instância real usa o mesmo servidor, e isso é escolha, não descuido: ele não
+# é feito para receber tráfego aberto, e ali não recebe — uma pessoa, e a porta
+# publicada só em 127.0.0.1 (ADR 0013, item 5). Trocar por um servidor de
+# verdade entra junto com autenticação, no mesmo gatilho: quando a instância for
+# aberta para outro aparelho.
 CMD ["npm", "run", "preview", "--workspace", "@portagentecontrole/web", "--", "--host", "0.0.0.0"]

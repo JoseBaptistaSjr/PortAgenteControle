@@ -216,6 +216,26 @@ npm run test:integration                           # a API contra o banco semead
 O cliente do Prisma é gerado e não versionado: sem o `db:generate`, o
 `typecheck` não acha os tipos das tabelas.
 
+### A instância real
+
+A demonstração acima apaga o banco a cada subida. A instância real é outra
+configuração, que **nunca semeia** — [ADR 0013](docs/adr/0013-uso-real.md):
+
+```bash
+cp .env.example .env        # e defina POSTGRES_PASSWORD
+docker compose -f docker-compose.production.yml up -d --build
+# abra http://127.0.0.1:4173
+```
+
+Atualizar é `git pull` e o mesmo `up -d --build`: a migração nova se aplica na
+partida. Parar é `docker compose -f docker-compose.production.yml down` —
+**nunca com `-v`**, que apaga o volume, e o volume é o banco inteiro.
+
+Ela só responde na própria máquina, e recusa subir com o que é da
+demonstração: sem senha, com `DEMO_TODAY`, com `SEED_APAGA_TUDO` ou sem fuso. O
+porquê de cada recusa está no próprio
+[`docker-compose.production.yml`](docker-compose.production.yml).
+
 ## Dados
 
 **Não existe dado real neste repositório, e não existe arquivo de dados
