@@ -15,11 +15,6 @@ const data = buildSeedData();
 
 const closedPeriod = data.periods.find((period) => period.status === 'CLOSED');
 
-const isConferred = (periodId: string, site: string) =>
-  data.conferences.some(
-    (each) => each.periodId === periodId && each.siteId === site,
-  );
-
 const tallyFor = (workerName: string) => {
   const worker = data.workers.find((each) => each.name === workerName);
   if (worker === undefined) throw new Error(`sem ${workerName} no seed`);
@@ -45,7 +40,6 @@ const tallyFor = (workerName: string) => {
     Periods.sitePeriod(
       Periods.period(period.start, period.end, 'CLOSED'),
       siteId(worker.siteId),
-      isConferred(period.id, worker.siteId),
     ),
     workerId(worker.id),
     entries,
@@ -87,20 +81,6 @@ describe('what the demo has to show', () => {
     ]);
   });
 
-  it('shows two sites in opposite states inside the same fortnight', () => {
-    // The reason the checking is per site, visible on the panel: the closed
-    // fortnight is checked everywhere, and the open one on the last site only.
-    const open = data.periods.find((each) => each.status === 'OPEN');
-    const checked = data.conferences.filter(
-      (each) => each.periodId === open?.id,
-    );
-
-    expect(checked).toHaveLength(1);
-    expect(
-      data.conferences.filter((each) => each.periodId === closedPeriod?.id),
-    ).toHaveLength(data.sites.length);
-  });
-
   it('stops tallying the open fortnight partway, leaving days pending', () => {
     // The open period exists to show the rule: past this day nobody looked.
     const openEntries = data.entries.filter((entry) =>
@@ -112,22 +92,19 @@ describe('what the demo has to show', () => {
     }
   });
 
-  it('has someone who got a raise between the fortnights', () => {
-    // The frozen base has to be visible in the demo, otherwise the rule is
-    // only a sentence in the README.
+  it('has someone who got a raise after the first fortnight closed', () => {
+    // A base congelada precisa aparecer na demonstração, senão a regra é só
+    // uma frase no README: o cadastro já tem o valor novo, e a quinzena
+    // fechada continua com o dela.
     const raised = data.workers.filter((worker) => {
       const closed = data.bases.find(
         (base) =>
-          base.workerId === worker.id && base.periodId.endsWith('quinzena-1'),
-      );
-      const open = data.bases.find(
-        (base) =>
-          base.workerId === worker.id && base.periodId.endsWith('quinzena-2'),
+          base.workerId === worker.id && base.periodId === closedPeriod?.id,
       );
       return (
-        closed !== undefined &&
-        open !== undefined &&
-        open.dailyWageCents !== closed.dailyWageCents
+        closed?.dailyWageCents !== undefined &&
+        worker.dailyWageCents !== undefined &&
+        worker.dailyWageCents > closed.dailyWageCents
       );
     });
 
@@ -204,25 +181,20 @@ describe('the demonstration shows the bonus rule in all three states', () => {
 
     for (const period of data.periods) {
       for (const site of data.sites) {
-        const conferred = data.conferences.some(
-          (each) => each.periodId === period.id && each.siteId === site.id,
-        );
-        if (!conferred) continue;
-
         const subject = Periods.sitePeriod(
           Periods.period(period.start, period.end, period.status),
           siteId(site.id),
-          true,
         );
 
         for (const person of data.workers.filter(
           (each) => each.siteId === site.id,
         )) {
+          // A quinzena aberta não tem base: a prévia lê o cadastro.
           const base = data.bases.find(
             (each) =>
               each.periodId === period.id && each.workerId === person.id,
-          );
-          if (base === undefined || base.bonusPerDayCents === 0) continue;
+          ) ?? { regime: person.regime };
+          if (base.regime === 'SEM_GRATIFICACAO') continue;
 
           const entries = data.entries
             .filter(
@@ -307,6 +279,69 @@ describe('os três regimes de remuneração', () => {
     for (const base of data.bases) {
       const worker = data.workers.find((each) => each.id === base.workerId);
       expect(base.regime).toBe(worker?.regime);
+    }
+  });
+});
+
+describe('o seed só grava o que o sistema alcança pelo próprio caminho', () => {
+  // Um estado que o sistema não produz sozinho faz a demonstração — e todo
+  // teste que lê a demonstração — concordar com algo que o uso real nunca
+  // verá. Já escondeu um defeito uma vez: docs/retrabalhos.md.
+  const closed = data.periods.filter((each) => each.status === 'CLOSED');
+  const open = data.periods.filter((each) => each.status !== 'CLOSED');
+
+  it('congela base só em quinzena fechada, e para todo mundo nela', () => {
+    // A base nasce no fechamento. Aberta, a quinzena lê o cadastro.
+    for (const period of open) {
+      expect(data.bases.filter((each) => each.periodId === period.id)).toEqual(
+        [],
+      );
+    }
+    for (const period of closed) {
+      const frozen = new Set(
+        data.bases
+          .filter((each) => each.periodId === period.id)
+          .map((each) => each.workerId),
+      );
+      expect(frozen.size).toBe(data.workers.length);
+    }
+  });
+
+  it('só deixa o cadastro diferente da base para cima, e só na diária', () => {
+    // A base é a cópia do cadastro no dia do fechamento. Depois dele, o que o
+    // seed conta é um aumento: diária maior, regime e auxílio iguais. Uma
+    // base maior que o cadastro exigiria alguém ter reduzido o salário.
+    for (const base of data.bases) {
+      const worker = data.workers.find((each) => each.id === base.workerId);
+      expect(base.regime).toBe(worker?.regime);
+      expect(base.allowanceCents).toBe(worker?.allowanceCents);
+      if (base.dailyWageCents === undefined) {
+        expect(worker?.dailyWageCents).toBeUndefined();
+      } else {
+        expect(worker?.dailyWageCents).toBeGreaterThanOrEqual(
+          base.dailyWageCents,
+        );
+      }
+    }
+  });
+
+  it('lança só dentro das datas, e abona só o que se abona', () => {
+    for (const entry of data.entries) {
+      const period = data.periods.find((each) => each.id === entry.periodId);
+      expect(period).toBeDefined();
+      if (period === undefined) continue;
+      expect(WorkDates.isBefore(entry.day, period.start)).toBe(false);
+      expect(WorkDates.isAfter(entry.day, period.end)).toBe(false);
+      if (entry.waived) expect(['ABSENCE', 'HALF_DAY']).toContain(entry.kind);
+    }
+  });
+
+  it('nunca cobra mais do que foi adiantado', () => {
+    for (const advance of data.advances) {
+      const charged = data.instalments
+        .filter((each) => each.advanceId === advance.id)
+        .reduce((sum, each) => sum + each.amountCents, 0);
+      expect(charged).toBeLessThanOrEqual(advance.totalCents);
     }
   });
 });

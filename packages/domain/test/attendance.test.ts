@@ -17,18 +17,11 @@ const day = (text: string) => WorkDates.workDate(text);
 /**
  * 01/08/2026 to 15/08/2026: ten workdays, and five weekend days — the 1st,
  * 8th and 15th are Saturdays, the 2nd and 9th Sundays.
- *
- * A closed period is conferred by definition; an open one is not, unless the
- * test says so.
  */
-const fortnight = (
-  status: PeriodStatus = 'CLOSED',
-  conferred = status === 'CLOSED',
-) =>
+const fortnight = (status: PeriodStatus = 'CLOSED') =>
   Periods.sitePeriod(
     Periods.period(day('2026-08-01'), day('2026-08-15'), status),
     SITE,
-    conferred,
   );
 
 const clockOn = (text: string) => fixedClock(day(text));
@@ -37,7 +30,10 @@ const statusOn = (tally: Attendance.PeriodTally, text: string) =>
   tally.days.find((each) => each.date === text)?.status;
 
 describe('the day with nothing recorded', () => {
-  it('means "nobody looked" while the site has not been checked', () => {
+  it('is presence while the period is still open, as a preview', () => {
+    // Nobody has to declare the site checked first: what is not written down
+    // did not happen, and the grid shows it from the first day. Closing is
+    // what makes it final (ADR 0014).
     const tally = Attendance.tallyPeriod(
       fortnight('OPEN'),
       WORKER,
@@ -45,14 +41,13 @@ describe('the day with nothing recorded', () => {
       clockOn('2026-08-20'),
     );
 
-    expect(tally.pendingDays).toBe(10);
+    expect(WorkedDays.format(tally.workedHalfDays)).toBe('10');
+    expect(tally.pendingDays).toBe(0);
     expect(tally.absentDays).toBe(0);
-    expect(WorkedDays.format(tally.workedHalfDays)).toBe('0');
-    // The other five are the weekends, and they were never anybody's to look at.
     expect(tally.weekendDays).toBe(5);
   });
 
-  it('means "I looked, and the ordinary happened" once the site is checked', () => {
+  it('is the same presence once the period is closed', () => {
     const tally = Attendance.tallyPeriod(
       fortnight('CLOSED'),
       WORKER,
@@ -68,34 +63,21 @@ describe('the day with nothing recorded', () => {
     expect(tally.weekendDays).toBe(5);
   });
 
-  it('is the same absence of data meaning opposite things', () => {
-    // The contradiction the whole module exists for, in one assertion: same
-    // day, same (empty) entries, same clock — only the checking differs.
-    const subject = day('2026-08-10');
-    const clock = clockOn('2026-08-20');
-
-    const unchecked = Attendance.tallyDay(
-      subject,
+  it('needs nothing but the clock to be read as presence', () => {
+    const worked = Attendance.tallyDay(
+      day('2026-08-10'),
       undefined,
-      fortnight('OPEN'),
-      clock,
-    );
-    const checked = Attendance.tallyDay(
-      subject,
-      undefined,
-      fortnight('OPEN', true),
-      clock,
+      clockOn('2026-08-20'),
     );
 
-    expect(unchecked.status).toBe('PENDING');
-    expect(checked.status).toBe('WORKED');
+    expect(worked.status).toBe('WORKED');
   });
 
-  it('decides nothing about a day that has not arrived, checked or not', () => {
+  it('decides nothing about a day that has not arrived', () => {
     // Nobody looks at tomorrow. Reading it as presence would pay days that
     // have not happened, which is the mirror of inventing an absence.
     const tally = Attendance.tallyPeriod(
-      fortnight('OPEN', true),
+      fortnight('OPEN'),
       WORKER,
       [],
       clockOn('2026-08-10'),
@@ -113,7 +95,7 @@ describe('the day with nothing recorded', () => {
     // The 3rd is the first workday of this fortnight; the 1st and 2nd are the
     // weekend it opens on.
     const tally = Attendance.tallyPeriod(
-      fortnight('OPEN', true),
+      fortnight('OPEN'),
       WORKER,
       [],
       clockOn('2026-08-03'),
@@ -170,7 +152,7 @@ describe('the absence, which is recorded and never inferred', () => {
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('9');
   });
 
-  it('is never produced by a checked period nobody wrote in', () => {
+  it('is never produced by a period nobody wrote in', () => {
     // The regression this whole change exists to prevent: an absence costs the
     // bonus of the entire fortnight, so it may not be produced by silence.
     const tally = Attendance.tallyPeriod(
@@ -185,7 +167,7 @@ describe('the absence, which is recorded and never inferred', () => {
 
   it('is never produced by a weekend, nor by a day still ahead', () => {
     const tally = Attendance.tallyPeriod(
-      fortnight('OPEN', true),
+      fortnight('OPEN'),
       WORKER,
       [],
       clockOn('2026-08-05'),

@@ -45,6 +45,35 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### A conferência travava a quinzena que ela deveria revisar
+
+**Quando** · 2026-09-17, com a conferência por obra entregue desde o
+[ADR 0005](adr/0005-o-dia-vazio-e-presenca.md) e refinada em dois ADRs depois.
+Na `main`, com teste, CI verde e documentação.
+
+**A causa** · o modelo veio da especificação e **nunca foi medido contra a
+rotina de quem usa**. A conferência acontecia no meio do caminho: antes dela a
+grade não mostrava presença, ela congelava a diária no instante em que
+acontecia, não se desfazia, e fechado não reabria. Tudo coerente por dentro —
+e errado para uma quinzena em que as coisas mudam até o fim.
+
+**Como apareceu** · não foi teste nem medição. Foi o dono do produto, ao
+planejar o uso real ([ADR 0013](adr/0013-uso-real.md)): a revisão é no fim, e
+mudanças no meio precisam poder entrar no sistema. Os testes concordavam com o
+código, porque os dois tinham saído da mesma especificação.
+
+**A correção** · [ADR 0014](adr/0014-fechar-e-a-revisao.md). A conferência saiu
+— tabela, rota, botão —, o dia vazio é presença desde o primeiro dia como
+prévia, a base congela no fechamento, e fechado reabre mantendo a diária da
+época. Foram jogados fora a tabela `Conference`, a rota de conferência e o
+fluxo de tela construído em volta dela.
+
+**O que impede de voltar** · não há teste possível para *"o modelo não serve a
+quem usa"*, e isso fica dito. O que existe é de método: desde o ADR 0013 o
+sistema tem uso real, e **regra que muda a rotina do operador se valida com
+ele antes de virar ADR**, não depois de virar código. Nas perguntas que
+precederam o ADR 0014, cada uma foi feita assim.
+
 ### O fechamento criado pela tela não abria a apuração antes da conferência
 
 **Quando** · 2026-09-17, dez dias depois de criar e abrir fechamento pela tela
@@ -80,10 +109,11 @@ defeito; depois dela, é, e a recusa diz de quem.
    do seed no caminho. Falha contra o código anterior;
 2. o tipo: `WorkerTallyInput.base` é `WageBase | undefined`, então todo lugar
    que precisa do preço é obrigado pelo compilador a passar pela recusa;
-3. o que continua frágil, e fica dito: **o seed ainda escreve base para obra
-   não conferida**. Enquanto for assim, um teste que lê a demonstração pode
-   concordar com um estado inalcançável. Teste de fluxo novo parte de um
-   fechamento criado pela API, não do seed.
+3. o seed, que escondia o defeito: ele gravava base para obra não conferida,
+   um estado que o sistema não produz. Resolvido junto com a entrada acima —
+   hoje `seed-data.test.ts` afirma que o seed só grava o que o sistema alcança
+   pelo próprio caminho. Teste de fluxo novo continua partindo de um fechamento
+   criado pela API, não do seed.
 
 ### A regra certa foi aplicada ao fato errado, e zerou toda gratificação
 

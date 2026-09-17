@@ -1,7 +1,7 @@
 # ADR 0005 — O dia vazio é presença, e a conferência é o que autoriza
 
 **Data:** 2026-09-06
-**Estado:** aceito
+**Estado:** aceito — revisto em 2026-09-17, ver o fim
 **Decide:** o que significa um dia útil sem lançamento, e quem decide isso.
 
 ---
@@ -116,3 +116,16 @@ divergência 11.5 do [`dominio.md`](../dominio.md), e é o próximo trabalho.
 **Também em aberto, e mais urgente:** o **abono** continua não existindo. Uma
 falta lançada zera a gratificação sem exceção possível. A inversão reduziu
 muito quantas faltas existem, mas não deu escape a nenhuma.
+
+---
+
+## Revisto em 2026-09-17
+
+A regra 1 continua valendo, e ficou mais larga: **dia útil sem lançamento é
+presença desde o primeiro dia**, sem ato nenhum antes. A regra 2 — a falta é
+lançada, nunca inferida — fica como está.
+
+A regra 3 saiu. A conferência não é mais o ato que autoriza o padrão: enquanto a
+quinzena está aberta a presença é prévia, e o fechamento, no fim, é a revisão
+que a torna definitiva. O motivo, medido contra o uso real, está no
+[ADR 0014](0014-fechar-e-a-revisao.md).

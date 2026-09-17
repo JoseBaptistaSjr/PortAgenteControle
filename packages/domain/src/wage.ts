@@ -5,7 +5,6 @@ import { ZERO } from './money.js';
 import * as Money from './money.js';
 import type { AdvanceCharge } from './advance.js';
 import * as Advances from './advance.js';
-import type { SitePeriod } from './period.js';
 import type { WageBase } from './wage-base.js';
 import type { HalfDays } from './worked-days.js';
 import * as WorkedDays from './worked-days.js';
@@ -78,7 +77,7 @@ export interface WageBreakdown {
  * fell on. The bonus rewards showing up for the entire fortnight, so it is
  * all or nothing; see ADR 0004. An absence does it, and so does half a day:
  * half a day is not showing up (ADR 0008). A pending day, a weekend and a
- * plain checked day all cost nothing.
+ * plain day of presence all cost nothing.
  *
  * And only an **unexcused** shortfall. An abono — a holiday, most of the
  * time — takes that single effect away and nothing else: the day stays what
@@ -89,12 +88,10 @@ export interface WageBreakdown {
  * either.
  */
 export function calculate(
-  site: SitePeriod,
   base: WageBase,
   tally: PeriodTally,
   advance: AdvanceCharge = Advances.NO_ADVANCE,
 ): WageBreakdown {
-  requireConferred(site);
   if (Money.isNegative(advance.now)) {
     throw new DomainError(
       `O adiantamento não pode ser negativo; recebido ${Money.format(advance.now)}.`,
@@ -129,7 +126,7 @@ export function calculate(
   // pergunta. Estimar aqui produziria um recibo assinado sobre um palpite.
   if (base.dailyWage === undefined) {
     throw new DomainError(
-      'Não há valor de diária congelado para esta pessoa neste período: o cadastro estava sem o valor quando a obra foi conferida, e o cálculo não estima.',
+      'Não há valor de diária para esta pessoa neste período: o cadastro não tinha o valor, e o cálculo não estima. Preencha a diária no cadastro — numa quinzena já fechada, a diária é a que foi congelada no fechamento.',
     );
   }
 
@@ -164,22 +161,4 @@ export function calculate(
     advanceBalance: Advances.balance(advance),
     toReceive: Money.subtract(gross, advance.now),
   };
-}
-
-/**
- * Refuses to price a site nobody has checked.
- *
- * Checking is what freezes the base and what gives the empty days their
- * meaning. Calculating before it would price a grid nobody has read.
- *
- * Exported for whoever holds a site's people before asking for their frozen
- * bases: until the checking, a missing base is the ordinary state and not a
- * fault, and the refusal the person needs to read is this one.
- */
-export function requireConferred(site: SitePeriod): void {
-  if (!site.conferred) {
-    throw new DomainError(
-      'A obra ainda não foi conferida neste período: sem a conferência a base de remuneração não está congelada, e os dias vazios ainda não significam nada.',
-    );
-  }
 }

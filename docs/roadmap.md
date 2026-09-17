@@ -146,17 +146,25 @@ só o estado e a ordem.
 
 **Já resolvido:**
 
+- [x] **fechar é a revisão** — a conferência por obra travava o que acontece no
+      meio da quinzena, e saiu. Dia útil vazio é presença desde o primeiro dia,
+      como prévia; a base congela no fechamento, que só acontece a partir do
+      último dia; fechado reabre para correção mantendo a diária da época; e o
+      recibo de quinzena aberta sai marcado como prévia —
+      [ADR 0014](adr/0014-fechar-e-a-revisao.md).
 - [x] **o dia útil sem lançamento** era lido como falta, e a especificação diz
       presença. O padrão inverteu, a falta virou lançamento e a **conferência
       da obra** entrou como o ato que autoriza o padrão —
-      [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md).
+      [ADR 0005](adr/0005-o-dia-vazio-e-presenca.md). A conferência saiu depois,
+      no ADR 0014.
 - [x] **o domingo** — a apuração não conhecia dia não útil, e todo fim de
       semana passado era lido como falta —
       [ADR 0004](adr/0004-a-falta-zera-a-gratificacao.md).
 - [x] **o período é da empresa, a conferência é por obra** — divergência 11.5.
       Duas obras do mesmo fechamento em estados opostos deixaram de ser
       impossíveis de representar —
-      [ADR 0006](adr/0006-periodo-da-empresa.md).
+      [ADR 0006](adr/0006-periodo-da-empresa.md). A conferência por obra saiu
+      depois, no ADR 0014; o período continua da empresa.
 - [x] **o abono** — divergência 11.1. Uma falta abonada deixa de zerar a
       gratificação, e **não faz mais nada**: o limite está afirmado por teste —
       [ADR 0007](adr/0007-o-abono.md).
@@ -170,7 +178,7 @@ só o estado e a ordem.
       cálculo lê a cópia ([ADR 0009](adr/0009-gratificacao-valor-unico.md)).
 - [x] **editar o cadastro pela tela** — regime, diária e auxílio vigentes, com
       a tela dizendo em voz alta que mexer neles não move quinzena já
-      conferida. Com isto, tudo o que a especificação descreve **sobre o
+      fechada. Com isto, tudo o que a especificação descreve **sobre o
       fechamento** é alcançável pela tela. Criar obra e funcionário, e admitir
       e desligar, não são — e só apareceram quando o uso real obrigou a
       começar de um banco vazio ([ADR 0013](adr/0013-uso-real.md)).
@@ -179,7 +187,7 @@ só o estado e a ordem.
       alcançável, inclusive o "não cobrar", que é o gesto que prova que dever e
       ser descontado são coisas diferentes.
 - [x] **criar e abrir um fechamento pela tela** — e, junto, o **cadastro de
-      remuneração** de onde a conferência copia a base, que não existia. A
+      remuneração** de onde o fechamento copia a base, que não existia. A
       diária passou a poder estar ausente, e ausente não é zero: o cálculo
       recusa em vez de estimar. `NOT_OPENED` deixou de ser estado morto
       ([ADR 0012](adr/0012-o-ciclo-do-fechamento.md)).
@@ -218,7 +226,7 @@ item 6.
       Funcionário: nome, função, vínculo (divergência 11.8), observações,
       ativo. Desativar, reativar e mover entre obras.
       **Pronto quando:** um banco vazio, depois da migração, chega a um
-      fechamento conferido sem tocar em SQL.
+      fechamento fechado sem tocar em SQL.
 
 - [ ] **admissão e desligamento** — divergência 11.9. O dia vazio vale
       presença, então quem saiu continua recebendo e quem entrou no meio da

@@ -20,8 +20,8 @@ enum PeriodStatus {
   CLOSED
 }
 
-/// Only the exception is recorded. A day of a checked site with no row at all
-/// is a present day — see ADR 0005. `WORKED` survives for the day where
+/// Only the exception is recorded. A workday with no row at all is a present
+/// day — see ADR 0005 and ADR 0014. `WORKED` survives for the day where
 /// presence is *not* the default: a Saturday shift.
 /// How somebody is paid — an axis of its own, and not the tie they have with
 /// the company. `FORA_DO_CALCULO` is a deliberate marking, never a gap: whoever
@@ -40,13 +40,12 @@ enum EntryKind {
 }
 
 model Site {
-  id          String       @id
-  name        String
-  workers     Worker[]
-  conferences Conference[]
+  id      String   @id
+  name    String
+  workers Worker[]
 }
 
-/// O cadastro da pessoa — os valores **vigentes**, que a conferência copia.
+/// O cadastro da pessoa — os valores **vigentes**, que o fechamento copia.
 ///
 /// O cálculo nunca lê daqui: ele lê a cópia congelada no período. Quem recebe
 /// aumento não pode ver a quinzena passada mudar de valor.
@@ -73,37 +72,19 @@ model Worker {
 ///
 /// The dates are chosen once and every site is tallied inside them — a
 /// fortnight can start on the 31st of August and end on the 11th of September.
-/// What happens site by site is the checking, in `Conference` below.
+/// Closing is the company's review of all of them at once, and what freezes
+/// the wage bases below. See ADR 0014.
 model Period {
   id       String       @id
   startsOn DateTime     @db.Date
   endsOn   DateTime     @db.Date
   status   PeriodStatus
 
-  conferences Conference[]
   entries     DailyEntry[]
   bases       PeriodWageBase[]
   instalments AdvanceInstalment[]
 
   @@unique([startsOn, endsOn])
-}
-
-/// One site, read and declared checked inside one period.
-///
-/// It is the act the whole tally turns on: from the instant it exists, a
-/// workday with nothing recorded stops meaning "nobody looked" and starts
-/// meaning "the ordinary happened". A row per site per period, because the
-/// office goes through the sites one at a time and two of them are routinely
-/// in opposite states inside the same fortnight.
-model Conference {
-  periodId    String
-  period      Period   @relation(fields: [periodId], references: [id])
-  siteId      String
-  site        Site     @relation(fields: [siteId], references: [id])
-  conferredOn DateTime
-
-  @@id([periodId, siteId])
-  @@index([siteId])
 }
 
 /// Um adiantamento, com o valor cheio de quando foi entregue.
@@ -161,11 +142,13 @@ model DailyEntry {
   @@index([periodId])
 }
 
-/// The wage base frozen when the period was opened.
+/// The wage base frozen when the period was closed.
 ///
 /// It is stored per period on purpose: reading today's registration would make
 /// last fortnight change value after someone gets a raise, and a receipt
-/// already signed would stop adding up.
+/// already signed would stop adding up. While the period is open there is no
+/// row here, and the preview reads the registration as it is. Reopening keeps
+/// the rows: an old fortnight keeps the wage of its time.
 model PeriodWageBase {
   periodId         String
   period           Period     @relation(fields: [periodId], references: [id])
@@ -173,7 +156,7 @@ model PeriodWageBase {
   worker           Worker     @relation(fields: [workerId], references: [id])
   /// Frozen with the rest: the regime that was in force in this period.
   regime           WageRegime @default(PROPRIO)
-  /// Cópia do cadastro no ato da conferência — inclusive quando ele estava
+  /// Cópia do cadastro no ato do fechamento — inclusive quando ele estava
   /// sem valor: a base guarda **ausente**, e o cálculo recusa em vez de
   /// estimar.
   dailyWageCents   Int?

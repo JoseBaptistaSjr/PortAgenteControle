@@ -18,6 +18,8 @@ const MARGIN = 56;
 const LINE = 15;
 const INK = rgb(0.11, 0.11, 0.11);
 const FADED = rgb(0.42, 0.4, 0.37);
+/** O aviso de prévia é a primeira coisa da folha, e não pode passar por rodapé. */
+const WARNING = rgb(0.62, 0.16, 0.12);
 
 interface Fonts {
   readonly regular: PDFFont;
@@ -76,6 +78,16 @@ function drawReceipt(page: PDFPage, fonts: Fonts, receipt: Receipt): void {
     const font = bold ? fonts.bold : fonts.regular;
     return right - font.widthOfTextAtSize(toWinAnsi(text), size);
   };
+
+  if (receipt.provisional !== undefined) {
+    for (const line of wrap(receipt.provisional, width, (text) =>
+      fonts.bold.widthOfTextAtSize(toWinAnsi(text), 11),
+    )) {
+      write(line, { bold: true, color: WARNING });
+      y -= LINE;
+    }
+    y -= LINE * 0.6;
+  }
 
   write('RECIBO DE DIÁRIAS', { size: 15, bold: true });
   y -= LINE * 1.6;

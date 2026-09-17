@@ -37,7 +37,7 @@ onde o dado real caiba.
 
 Nenhum `.json`, `.csv`, `.sql` ou `.xlsx` **de conteúdo**. **O seed é código** —
 um módulo em `apps/api/seed/` que gera obras, funcionários, fechamentos,
-conferências e lançamentos a partir de listas de nomes inventados e de uma
+lançamentos e adiantamentos a partir de listas de nomes inventados e de uma
 semente fixa.
 
 O `.sql` da migração do Prisma é a única exceção, e não é conteúdo: cria tabela,
@@ -51,6 +51,13 @@ sempre o mesmo banco, então um teste pode afirmar quantas diárias determinada
 pessoa tem no período, e continuar valendo amanhã. O número em si mora no
 teste, nunca aqui: escrevê-lo nesta frase seria uma segunda cópia para
 desencontrar na primeira vez que o seed mudasse — e ele já mudou.
+
+**O seed só grava o que o sistema alcança pelo próprio caminho.** Inventar o
+nome é obrigatório; inventar um estado, não. Uma base congelada numa quinzena
+que ninguém fechou, por exemplo, é um estado que a tela nunca produz — e um
+teste que lê a demonstração passa a concordar com ele. Já escondeu um defeito
+assim ([`retrabalhos.md`](retrabalhos.md)), e hoje `seed-data.test.ts` afirma
+essas invariantes.
 
 ### 2. Os nomes fictícios são obviamente fictícios
 

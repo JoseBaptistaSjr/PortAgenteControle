@@ -16,6 +16,11 @@ export function ReceiptSheet({
 }): React.JSX.Element {
   return (
     <section aria-label="Recibo" className="recibo">
+      {receipt.provisional !== undefined && (
+        <p className="previa" role="note">
+          {receipt.provisional}
+        </p>
+      )}
       <h2>
         Recibo de diárias
         <a className="pdf" href={pdfUrl} target="_blank" rel="noreferrer">

@@ -5,7 +5,7 @@ import type { WorkDate } from './work-date.js';
  * What was recorded for one person on one day — and **only the exception is
  * recorded**.
  *
- * A workday of a site already checked carries no entry at all: presence is the
+ * An ordinary workday carries no entry at all: presence is the
  * default, derived, never stored. What gets written down is what departs from
  * it — an absence, a sick note, half a day. Storing presence would mean
  * writing one row per person per day to say that the ordinary happened, and
@@ -51,7 +51,7 @@ export type DailyEntry =
 /**
  * A day that was worked in full.
  *
- * On a workday of a checked site this carries no information — presence is
+ * On a workday this carries no information — presence is
  * already the default, and nobody writes it down. It exists for the day where
  * presence is *not* the default: a Saturday shift, which is a real thing on a
  * building site and has to be said out loud to count.

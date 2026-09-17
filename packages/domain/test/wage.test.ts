@@ -18,16 +18,10 @@ const WORKER = workerId('func-1');
 const day = (text: string) => WorkDates.workDate(text);
 const clock = fixedClock(day('2026-08-20'));
 
-/** A closed period is conferred by definition; an open one is not, unless the
- * test asks for it. */
-const fortnight = (
-  status: PeriodStatus = 'CLOSED',
-  conferred = status === 'CLOSED',
-) =>
+const fortnight = (status: PeriodStatus = 'CLOSED') =>
   Periods.sitePeriod(
     Periods.period(day('2026-08-01'), day('2026-08-15'), status),
     SITE,
-    conferred,
   );
 
 /** Every workday of the fortnight below — the weekends are not in it. */
@@ -45,18 +39,14 @@ const EVERY_WORKDAY = [
 ] as const;
 
 /**
- * A checked window covering exactly the days a test is about.
+ * A closed window covering exactly the days a test is about.
  *
  * Presence is the default now, so a test that wants two paid days asks for a
  * two-day window instead of recording two days inside a fortnight — otherwise
  * the other eight workdays would be paid too, and rightly so.
  */
 const windowOf = (start: string, end: string) =>
-  Periods.sitePeriod(
-    Periods.period(day(start), day(end), 'CLOSED'),
-    SITE,
-    true,
-  );
+  Periods.sitePeriod(Periods.period(day(start), day(end), 'CLOSED'), SITE);
 
 const tallyIn = (
   period: ReturnType<typeof windowOf>,
@@ -75,7 +65,7 @@ describe('daily wage times the days tallied', () => {
     const period = windowOf('2026-08-03', '2026-08-04');
     const tally = tallyIn(period, [Entries.halfDay(WORKER, day('2026-08-04'))]);
 
-    const result = Wages.calculate(period, wageBase(Money.brl(137, 55)), tally);
+    const result = Wages.calculate(wageBase(Money.brl(137, 55)), tally);
 
     // 1,5 × R$ 137,55 = R$ 206,325 -> sobe para R$ 206,33 (ADR 0002).
     expect(Money.format(result.wages)).toBe('R$ 206,33');
@@ -83,13 +73,12 @@ describe('daily wage times the days tallied', () => {
   });
 
   it('pays a week of full days exactly, with nothing written down', () => {
-    // Monday to Friday, checked, no entries at all. This is the ordinary
+    // Monday to Friday, closed, no entries at all. This is the ordinary
     // fortnight: the grid is empty because nothing out of the ordinary
     // happened, and every one of those days is paid.
     const period = windowOf('2026-08-03', '2026-08-07');
 
     const result = Wages.calculate(
-      period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
     );
@@ -102,7 +91,6 @@ describe('daily wage times the days tallied', () => {
     const period = windowOf('2026-08-01', '2026-08-02');
 
     const result = Wages.calculate(
-      period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
     );
@@ -114,7 +102,6 @@ describe('the sick note', () => {
   it('pays the daily wage', () => {
     const period = windowOf('2026-08-03', '2026-08-03');
     const result = Wages.calculate(
-      period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period, [Entries.sickNote(WORKER, day('2026-08-03'))]),
     );
@@ -130,11 +117,10 @@ describe('the sick note', () => {
     const base = wageBase(Money.brl(137, 55), Money.brl(10));
 
     const sick = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([Entries.sickNote(WORKER, day(EVERY_WORKDAY[0] ?? ''))]),
     );
-    const worked = Wages.calculate(fortnight(), base, tallyOf([]));
+    const worked = Wages.calculate(base, tallyOf([]));
 
     // Ten days paid either way; nine days of bonus against ten.
     expect(Money.format(sick.wages)).toBe(Money.format(worked.wages));
@@ -145,7 +131,6 @@ describe('the sick note', () => {
   it('counts toward what the wage is paid for, and not toward what is worked', () => {
     const period = windowOf('2026-08-03', '2026-08-04');
     const result = Wages.calculate(
-      period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period, [Entries.sickNote(WORKER, day('2026-08-04'))]),
     );
@@ -160,7 +145,6 @@ describe('bonus, allowance and advance', () => {
     // Meia diária não é presença menor: é não ter comparecido, e a
     // gratificação premia ter comparecido à quinzena inteira. ADR 0008.
     const result = Wages.calculate(
-      fortnight(),
       wageBase(Money.brl(137, 55), Money.brl(11)),
       tallyOf([Entries.halfDay(WORKER, day(EVERY_WORKDAY[0] ?? ''))]),
     );
@@ -175,7 +159,6 @@ describe('bonus, allowance and advance', () => {
     // Abonada, a meia diária deixa de zerar o período — e continua não
     // gerando gratificação nenhuma para si mesma.
     const result = Wages.calculate(
-      fortnight(),
       wageBase(Money.brl(137, 55), Money.brl(11)),
       tallyOf([Entries.halfDay(WORKER, day(EVERY_WORKDAY[0] ?? ''), true)]),
     );
@@ -191,8 +174,8 @@ describe('bonus, allowance and advance', () => {
     const one = windowOf('2026-08-03', '2026-08-03');
     const two = windowOf('2026-08-03', '2026-08-04');
 
-    const oneDay = Wages.calculate(one, base, tallyIn(one));
-    const twoDays = Wages.calculate(two, base, tallyIn(two));
+    const oneDay = Wages.calculate(base, tallyIn(one));
+    const twoDays = Wages.calculate(base, tallyIn(two));
 
     expect(Money.format(oneDay.allowance)).toBe('R$ 50,00');
     expect(Money.format(twoDays.allowance)).toBe('R$ 50,00');
@@ -201,7 +184,6 @@ describe('bonus, allowance and advance', () => {
   it('takes the advance off the gross', () => {
     const period = windowOf('2026-08-03', '2026-08-04');
     const result = Wages.calculate(
-      period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
       Advances.paidInFull(Money.brl(100)),
@@ -214,7 +196,6 @@ describe('bonus, allowance and advance', () => {
   it('settles an advance that covers everything to exactly zero', () => {
     const period = windowOf('2026-08-03', '2026-08-04');
     const result = Wages.calculate(
-      period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
       Advances.paidInFull(Money.brl(275, 10)),
@@ -226,7 +207,6 @@ describe('bonus, allowance and advance', () => {
   it('shows a debt when the advance was larger than the period', () => {
     const period = windowOf('2026-08-03', '2026-08-03');
     const result = Wages.calculate(
-      period,
       wageBase(Money.brl(137, 55)),
       tallyIn(period),
       Advances.paidInFull(Money.brl(200)),
@@ -243,12 +223,8 @@ describe('an absence and the bonus', () => {
   const oneAbsence = [Entries.absence(WORKER, day(missedDay))];
 
   it('wipes the bonus of the whole period, not of the day it fell on', () => {
-    const full = Wages.calculate(fortnight(), base, tallyOf([]));
-    const withOneAbsence = Wages.calculate(
-      fortnight(),
-      base,
-      tallyOf(oneAbsence),
-    );
+    const full = Wages.calculate(base, tallyOf([]));
+    const withOneAbsence = Wages.calculate(base, tallyOf(oneAbsence));
 
     expect(missedDay).toBe('2026-08-03');
     expect(Money.format(full.bonus)).toBe('R$ 100,00');
@@ -258,7 +234,7 @@ describe('an absence and the bonus', () => {
   });
 
   it('still pays the wages of every day that was worked', () => {
-    const result = Wages.calculate(fortnight(), base, tallyOf(oneAbsence));
+    const result = Wages.calculate(base, tallyOf(oneAbsence));
 
     // The bonus is what an absence costs. The daily wage is not.
     expect(Money.format(result.wages)).toBe('R$ 1.237,95');
@@ -266,7 +242,6 @@ describe('an absence and the bonus', () => {
 
   it('is not set off by a sick note', () => {
     const result = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([Entries.sickNote(WORKER, day(missedDay))]),
     );
@@ -278,7 +253,7 @@ describe('an absence and the bonus', () => {
   it('is not set off by a weekend nobody worked', () => {
     // Five weekend days sit inside this fortnight. Counting them would wipe
     // every bonus the system ever pays.
-    const result = Wages.calculate(fortnight(), base, tallyOf([]));
+    const result = Wages.calculate(base, tallyOf([]));
 
     expect(result.bonusForfeited).toBe(false);
     expect(Money.format(result.bonus)).toBe('R$ 100,00');
@@ -290,11 +265,10 @@ describe('an absence and the bonus', () => {
     const stillRunning = Periods.sitePeriod(
       Periods.period(day('2026-08-17'), day('2026-08-28'), 'OPEN'),
       SITE,
-      true,
     );
     const tally = Attendance.tallyPeriod(stillRunning, WORKER, [], clock);
 
-    const result = Wages.calculate(stillRunning, base, tally);
+    const result = Wages.calculate(base, tally);
 
     expect(tally.pendingDays).toBeGreaterThan(0);
     expect(result.bonusForfeited).toBe(false);
@@ -305,11 +279,10 @@ describe('an absence and the bonus', () => {
     // Both pay R$ 0,00 of bonus, and the reason is opposite. The amount alone
     // cannot say which, so the flag does.
     const noBonusInBase = Wages.calculate(
-      fortnight(),
       wageBase(Money.brl(137, 55)),
       tallyOf([]),
     );
-    const lostIt = Wages.calculate(fortnight(), base, tallyOf(oneAbsence));
+    const lostIt = Wages.calculate(base, tallyOf(oneAbsence));
 
     expect(Money.isZero(noBonusInBase.bonus)).toBe(true);
     expect(noBonusInBase.bonusForfeited).toBe(false);
@@ -330,7 +303,7 @@ describe('a gratificação, que é valor único do projeto', () => {
     // fechada — e um recibo assinado tem de continuar somando o que diz.
     const congeladaAntiga = wageBase(Money.brl(137, 55), Money.brl(20));
 
-    const result = Wages.calculate(fortnight(), congeladaAntiga, tallyOf([]));
+    const result = Wages.calculate(congeladaAntiga, tallyOf([]));
 
     // Dez dias × R$ 20,00, o valor daquele período — não × R$ 30,00.
     expect(Money.format(result.bonus)).toBe('R$ 200,00');
@@ -342,9 +315,8 @@ describe('a gratificação, que é valor único do projeto', () => {
     // — não a da quinzena, que é o que a falta faz.
     const base = wageBase(Money.brl(137, 55), BONUS_PER_DAY);
 
-    const limpa = Wages.calculate(fortnight(), base, tallyOf([]));
+    const limpa = Wages.calculate(base, tallyOf([]));
     const comAtestado = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([Entries.sickNote(WORKER, day(EVERY_WORKDAY[0] ?? ''))]),
     );
@@ -363,16 +335,15 @@ describe('a diária ausente, que não é diária zero', () => {
   it('recusa calcular, e diz por quê', () => {
     // Zero seria uma resposta; ausente é uma pergunta. Estimar aqui produziria
     // um recibo assinado sobre um palpite.
-    expect(() =>
-      Wages.calculate(fortnight(), wageBase(undefined), tallyOf([])),
-    ).toThrow(/o cálculo não estima/);
+    expect(() => Wages.calculate(wageBase(undefined), tallyOf([]))).toThrow(
+      /o cálculo não estima/,
+    );
   });
 
   it('não recusa quem está fora do cálculo, onde ausente é o normal', () => {
     // Ninguém ia calcular a remuneração dessa pessoa de qualquer jeito, e é
     // por isso que ela não tem diária no cadastro.
     const result = Wages.calculate(
-      fortnight(),
       wageBase(undefined, Money.brl(0), Money.brl(0), 'FORA_DO_CALCULO'),
       tallyOf([]),
     );
@@ -387,7 +358,6 @@ describe('o adiantamento em parcelas', () => {
 
   it('desconta só a parcela deste fechamento, e leva o saldo junto', () => {
     const result = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([]),
       Advances.advanceCharge(Money.brl(600), Money.brl(200), Money.brl(200)),
@@ -404,7 +374,6 @@ describe('o adiantamento em parcelas', () => {
   it('não desconta nada num fechamento em que ninguém cobrou parcela', () => {
     // A cobrança nunca é automática. Ter dívida não é ter desconto.
     const result = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([]),
       Advances.advanceCharge(Money.brl(600), Money.brl(200)),
@@ -420,7 +389,6 @@ describe('o adiantamento em parcelas', () => {
     // A remuneração não é calculada; a dívida continua existindo, e some da
     // tela seria fingir que ela foi paga.
     const result = Wages.calculate(
-      fortnight(),
       wageBase(
         Money.brl(137, 55),
         Money.brl(0),
@@ -442,7 +410,7 @@ describe('o regime de remuneração', () => {
     wageBase(Money.brl(137, 55), BONUS_PER_DAY, Money.brl(50), regime);
 
   it('paga diária e gratificação no regime próprio', () => {
-    const result = Wages.calculate(fortnight(), base('PROPRIO'), tallyOf([]));
+    const result = Wages.calculate(base('PROPRIO'), tallyOf([]));
 
     expect(Money.format(result.wages)).toBe('R$ 1.375,50');
     expect(Money.format(result.bonus)).toBe('R$ 300,00');
@@ -452,11 +420,7 @@ describe('o regime de remuneração', () => {
   it('nunca soma a gratificação em sem_gratificacao, nem com o período limpo', () => {
     // "Mesmo com o período limpo" é a parte que importa: não é uma
     // gratificação perdida, é uma que não existe para esta pessoa.
-    const result = Wages.calculate(
-      fortnight(),
-      base('SEM_GRATIFICACAO'),
-      tallyOf([]),
-    );
+    const result = Wages.calculate(base('SEM_GRATIFICACAO'), tallyOf([]));
 
     expect(Money.format(result.wages)).toBe('R$ 1.375,50');
     expect(Money.isZero(result.bonus)).toBe(true);
@@ -467,12 +431,10 @@ describe('o regime de remuneração', () => {
     // As duas mostram R$ 0,00, e a razão é oposta. É para isto que
     // bonusForfeited existe, e o regime devolveu a distinção ao sistema.
     const semGratificacao = Wages.calculate(
-      fortnight(),
       base('SEM_GRATIFICACAO'),
       tallyOf([Entries.absence(WORKER, day('2026-08-03'))]),
     );
     const perdeu = Wages.calculate(
-      fortnight(),
       base('PROPRIO'),
       tallyOf([Entries.absence(WORKER, day('2026-08-03'))]),
     );
@@ -485,11 +447,7 @@ describe('o regime de remuneração', () => {
   });
 
   it('não calcula nada em fora_do_calculo, e diz que não calculou', () => {
-    const result = Wages.calculate(
-      fortnight(),
-      base('FORA_DO_CALCULO'),
-      tallyOf([]),
-    );
+    const result = Wages.calculate(base('FORA_DO_CALCULO'), tallyOf([]));
 
     expect(result.outOfCalculation).toBe(true);
     expect(Money.isZero(result.wages)).toBe(true);
@@ -505,7 +463,6 @@ describe('o regime de remuneração', () => {
     // apuração junto seria esquecer a pessoa, que é o que a especificação
     // proíbe em letras miúdas.
     const result = Wages.calculate(
-      fortnight(),
       base('FORA_DO_CALCULO'),
       tallyOf([Entries.sickNote(WORKER, day('2026-08-03'))]),
     );
@@ -522,7 +479,6 @@ describe('the abono, and exactly how far it goes', () => {
 
   it('stops the absence from wiping the bonus, which is its whole job', () => {
     const excused = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([Entries.absence(WORKER, day(missedDay), true)]),
     );
@@ -536,12 +492,10 @@ describe('the abono, and exactly how far it goes', () => {
     // Abono que faz mais do que impedir a zeragem é a forma óbvia de errar
     // aqui. Este teste existe para que essa forma falhe.
     const excused = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([Entries.absence(WORKER, day(missedDay), true)]),
     );
     const notExcused = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([Entries.absence(WORKER, day(missedDay), false)]),
     );
@@ -566,7 +520,6 @@ describe('the abono, and exactly how far it goes', () => {
     // Duas faltas, uma abonada: a outra ainda zera. O abono é do dia, e o que
     // ele impede é aquele dia zerar — não o período ficar imune.
     const result = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([
         Entries.absence(WORKER, day('2026-08-03'), true),
@@ -580,7 +533,6 @@ describe('the abono, and exactly how far it goes', () => {
 
   it('leaves the fortnight paying its bonus when every absence is excused', () => {
     const result = Wages.calculate(
-      fortnight(),
       base,
       tallyOf([
         Entries.absence(WORKER, day('2026-08-03'), true),
@@ -594,21 +546,23 @@ describe('the abono, and exactly how far it goes', () => {
   });
 });
 
-describe('what the calculation refuses', () => {
-  it('refuses a site nobody checked, because no base was frozen', () => {
-    expect(() =>
-      Wages.calculate(
-        fortnight('OPEN'),
-        wageBase(Money.brl(137, 55)),
-        tallyOf([], 'OPEN'),
-      ),
-    ).toThrow(/ainda não foi conferida neste período/);
-  });
+describe('an open period', () => {
+  it('is priced as a preview, with nobody having to check it first', () => {
+    // Enquanto a quinzena está aberta tudo ainda pode mudar, e a conta mostra
+    // onde ela está hoje. Quem torna o valor definitivo é o fechamento.
+    const result = Wages.calculate(
+      wageBase(Money.brl(137, 55)),
+      tallyOf([], 'OPEN'),
+    );
 
+    expect(Money.format(result.wages)).toBe('R$ 1.375,50');
+  });
+});
+
+describe('what the calculation refuses', () => {
   it('refuses a negative advance', () => {
     expect(() =>
       Wages.calculate(
-        fortnight(),
         wageBase(Money.brl(137, 55)),
         tallyOf([]),
         Advances.paidInFull(Money.brl(-10)),

@@ -9,13 +9,14 @@ cálculo de remuneração bruta e emissão de recibo.
 > [`docs/roadmap.md`](docs/roadmap.md) — este README descreve o alvo, não o
 > andamento.
 
-![A apuração de uma quinzena numa obra já conferida, com a grade de dias em cima e o painel de adiantamentos embaixo](docs/imagens/apuracao.png)
+![A apuração de uma quinzena em aberto, com a grade de dias em cima e o painel de adiantamentos embaixo](docs/imagens/apuracao.png)
 
-> A quinzena em apuração, numa obra **já conferida**: por isso o dia útil sem
-> lançamento vale presença (`●`), e só a exceção foi escrita — falta (`—`),
-> falta abonada (`⊘`), atestado (`A`) e meia diária (`◐`). O fim de semana
-> (`·`) não é falta, e os dias hachurados à direita ainda não chegaram: ninguém
-> olha para amanhã, e a tela não deixa lançá-los.
+> A quinzena em apuração: o dia útil sem lançamento vale presença (`●`) desde o
+> primeiro dia, e só a exceção foi escrita — falta (`—`), falta abonada (`⊘`),
+> atestado (`A`) e meia diária (`◐`). O fim de semana (`·`) não é falta, e os
+> dias hachurados à direita ainda não chegaram: ninguém olha para amanhã, e a
+> tela não deixa lançá-los. Os valores a receber são **prévia** até a quinzena
+> ser fechada.
 >
 > Duas coisas ali valem mais que o resto da tela.
 >
@@ -50,15 +51,15 @@ hora: aparece no recibo, depois de assinado.
 
 Não é CRUD. As regras se contradizem de um jeito que só a operação real revela:
 
-- **O dia sem lançamento não tem um significado só, e o que decide é um ato.**
-  Antes de alguém conferir a obra, ele quer dizer *"ninguém olhou"*. Depois de
-  conferida, quer dizer *"olhei, e o ordinário aconteceu"* — presença. A mesma
-  célula vazia, significados opostos, e a conferência entre as duas. Só a
-  exceção é registrada: falta, atestado, meia diária. Ler o silêncio como falta
-  produz falta onde não houve; lê-lo como presença **sem** o ato de conferir
-  paga a obra que o escritório esqueceu de abrir. As duas leituras erram, e a
-  saída não é escolher entre elas — é ter o ato.
-  [ADR 0005](docs/adr/0005-o-dia-vazio-e-presenca.md).
+- **O dia sem lançamento é presença, e a quinzena só vira pagamento no
+  fechamento.** Só a exceção é registrada: falta, atestado, meia diária. Ler o
+  silêncio como falta produziria falta onde não houve — e uma falta custa a
+  gratificação da quinzena inteira. Lê-lo como presença é o certo, mas durante
+  a quinzena tudo ainda muda: por isso a presença e os valores são **prévia**
+  até o fechamento, que é a revisão feita no fim, nunca antes do último dia, e
+  que se desfaz reabrindo para corrigir.
+  [ADR 0005](docs/adr/0005-o-dia-vazio-e-presenca.md),
+  [ADR 0014](docs/adr/0014-fechar-e-a-revisao.md).
 - **Atestado paga a diária, mas não gera gratificação.** Duas regras sobre o
   mesmo dia, apontando para lados diferentes.
 - **Uma falta custa a gratificação da quinzena inteira — a não ser que seja
@@ -136,37 +137,39 @@ não um seletor de mês, porque uma quinzena pode começar em 31/08 e terminar e
 11/09. Ele nasce **não aberto**, é aberto num clique, e só então recebe
 lançamento.
 
-Clique numa quinzena para abrir a apuração. A quinzena em aberto
-começa **não conferida em duas das três obras**, e nenhum dia vazio significa
-nada nelas — é o estado que a demonstração existe para mostrar, e o painel traz
-as duas leituras lado a lado, no mesmo intervalo de datas.
+Clique numa quinzena para abrir a apuração. A quinzena em aberto já mostra
+presença em todo dia útil que passou, e o valor a receber de cada pessoa como
+**prévia**.
 
 Lance as exceções — um clique num dia percorre falta → falta abonada →
-atestado → meia diária → meia abonada → volta a presente — e depois **Conferir
-obra**: a grade inteira vira presença, menos o que você lançou.
+atestado → meia diária → meia abonada → volta a presente — e a prévia
+acompanha. Mudar a diária no cadastro também alcança a quinzena aberta. Quando
+a quinzena termina, **Fechar quinzena** congela os valores; antes do último dia,
+o sistema recusa e diz quantos faltam. Fechada, ela reabre para correção, com
+um aviso antes.
 
 Abaixo da grade ficam os **adiantamentos** da obra: cada um mostra o total, o
 que já foi cobrado e o que ainda falta, e você decide quanto cobrar nesta
 quinzena — inclusive nada, que é o botão "não cobrar" e um mês perfeitamente
 normal.
 
-A quinzena fechada mostra o valor a receber de cada pessoa, o clique nele abre o
-recibo, e o recibo sai em PDF pronto para assinar — um maço por obra, uma folha
-por pessoa.
+O clique no valor a receber abre o recibo, que sai também em PDF — um maço por
+obra, uma folha por pessoa. Na quinzena fechada ele está pronto para assinar;
+na aberta, a primeira linha avisa que é prévia.
 
 | | |
 |---|---|
-| ![Painel de obras: o formulário de criar fechamento, as três obras com o mesmo intervalo de datas e a quinzena aberta conferida em uma só](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
-| O painel: o fechamento nasce ali, com **as datas que você escolher** — e o mesmo intervalo aparece nas três obras, porque o fechamento é da empresa. A quinzena aberta está conferida só numa delas | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
+| ![Painel de obras: o formulário de criar fechamento e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
+| O painel: o fechamento nasce ali, com **as datas que você escolher** — e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
 
 O **cadastro** de cada obra fica no link ao lado do nome dela: regime, diária e
 auxílio vigentes.
 
 ![O cadastro de remuneração de uma obra, com os três regimes e duas pessoas sem valor de diária](docs/imagens/cadastro.png)
 
-> Mexer aqui **não move nenhuma quinzena já conferida** — é o que a base
-> congelada existe para garantir, e a tela diz isso antes de você editar, e não
-> depois de você descobrir.
+> Mexer aqui **alcança a quinzena aberta e não move nenhuma quinzena já
+> fechada** — é o que a base congelada no fechamento existe para garantir, e a
+> tela diz isso antes de você editar, e não depois de você descobrir.
 >
 > Repare em `Delta Beltrano` e `Serra Fulano`: campo de diária vazio, com
 > *sem diária* escrito em cinza. **Ausente não é zero.** Zero seria uma

@@ -125,19 +125,10 @@ export function SitesPanel({
                 <span className={`selo selo-${period.status.toLowerCase()}`}>
                   {PERIOD_LABEL[period.status] ?? period.status}
                 </span>
-                {/* O fechamento é da empresa; a conferência é desta obra, e é
-                    ela que diz o que um dia vazio significa aqui. */}
                 {period.status === 'NOT_OPENED' && (
                   <button type="button" onClick={() => void open(period.id)}>
                     Abrir
                   </button>
-                )}
-                {period.status === 'OPEN' && (
-                  <span
-                    className={`selo selo-${period.conferred ? 'conferida' : 'a-conferir'}`}
-                  >
-                    {period.conferred ? 'conferida' : 'a conferir'}
-                  </span>
                 )}
               </li>
             ))}

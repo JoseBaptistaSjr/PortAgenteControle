@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
-import type { Receipt, WageBase } from '@portagentecontrole/domain';
+import type { Receipt } from '@portagentecontrole/domain';
 import type { Cents } from '@portagentecontrole/domain';
 import {
   Advances,
@@ -12,11 +12,7 @@ import {
   Wages,
   WorkDates,
 } from '@portagentecontrole/domain';
-import type {
-  Repository,
-  SitePeriodRecord,
-  WorkerTallyInput,
-} from '../repository.js';
+import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 
@@ -25,8 +21,8 @@ import { receiptsPdf } from '../pdf/receipt-pdf.js';
  *
  * The address says what the work is about: the **period** belongs to the
  * company, and everything that reads or prices a grid happens inside one
- * **site** of it — `/periodos/:periodId/obras/:siteId/...`. Closing is the one
- * thing that is the company's, and it has no site in its address.
+ * **site** of it — `/periodos/:periodId/obras/:siteId/...`. Closing and
+ * reopening are the company's, and have no site in their address.
  *
  * No rule is decided here. Every route loads data, hands it to the domain and
  * renders what comes back — a route that starts deciding is a rule that stopped
@@ -42,32 +38,18 @@ export function registerRoutes(
   /** The company's periods, with no site in sight. */
   app.get('/periodos', async () => {
     const periods = await repository.periods();
-    return Promise.all(
-      periods.map(async (record) => ({
-        id: record.id,
-        ...present.period(record.period),
-        conferredSites: [...(await repository.conferredSitesOf(record.id))],
-      })),
-    );
+    return periods.map((record) => ({
+      id: record.id,
+      ...present.period(record.period),
+    }));
   });
 
-  /**
-   * The sites, each carrying the same company periods — and, per period, the
-   * one thing that is the site's own: whether it has been checked.
-   */
+  /** The sites, each carrying the same company periods. */
   app.get('/obras', async () => {
     const [sites, periods] = await Promise.all([
       repository.sites(),
       repository.periods(),
     ]);
-    const conferred = new Map(
-      await Promise.all(
-        periods.map(
-          async (record) =>
-            [record.id, await repository.conferredSitesOf(record.id)] as const,
-        ),
-      ),
-    );
 
     return sites.map((site) => ({
       id: site.id,
@@ -75,7 +57,6 @@ export function registerRoutes(
       periods: periods.map((record) => ({
         id: record.id,
         ...present.period(record.period),
-        conferred: conferred.get(record.id)?.has(site.id) ?? false,
       })),
     }));
   });
@@ -159,7 +140,6 @@ export function registerRoutes(
           site: record.siteName,
           siteId: record.sitePeriod.siteId,
           ...present.period(record.sitePeriod.period),
-          conferred: record.sitePeriod.conferred,
         },
         today: clock.today(),
         workers: inputs.map((input) => ({
@@ -188,9 +168,15 @@ export function registerRoutes(
       const inputs = await repository.tallyInputs(record);
 
       return {
-        period: { id: record.id, site: record.siteName },
+        period: {
+          id: record.id,
+          site: record.siteName,
+          // Aberta, a conta é uma prévia: o cadastro, a grade e as parcelas
+          // ainda podem mudar até o fechamento.
+          provisional: record.sitePeriod.period.status !== 'CLOSED',
+        },
         workers: inputs.map((input) => {
-          const base = frozenBase(record, input);
+          const base = input.base;
           return {
             id: input.worker.id,
             name: input.worker.name,
@@ -201,7 +187,6 @@ export function registerRoutes(
                 : present.amount(base.dailyWage),
             breakdown: present.breakdown(
               Wages.calculate(
-                record.sitePeriod,
                 base,
                 Attendance.tallyPeriod(
                   record.sitePeriod,
@@ -230,9 +215,7 @@ export function registerRoutes(
         ? // O maço é o que vai para a impressora: quem está fora do cálculo
           // não tem recibo a assinar, então não entra nele. Ele continua
           // aparecendo na apuração, que é onde o sistema não esquece ninguém.
-          inputs.filter(
-            (each) => frozenBase(record, each).regime !== 'FORA_DO_CALCULO',
-          )
+          inputs.filter((each) => each.base.regime !== 'FORA_DO_CALCULO')
         : inputs.filter((each) => each.worker.id === workerId);
 
     if (chosen.length === 0) {
@@ -255,10 +238,9 @@ export function registerRoutes(
         worker: input.worker,
         site,
         period: record.sitePeriod,
-        base: frozenBase(record, input),
+        base: input.base,
         breakdown: Wages.calculate(
-          record.sitePeriod,
-          frozenBase(record, input),
+          input.base,
           Attendance.tallyPeriod(
             record.sitePeriod,
             input.worker.id,
@@ -340,7 +322,7 @@ export function registerRoutes(
       if (record.sitePeriod.period.status !== 'OPEN') {
         throw new DomainError(
           record.sitePeriod.period.status === 'CLOSED'
-            ? 'O período está fechado: não se lança em quinzena já apurada.'
+            ? 'O período está fechado: reabra-o para corrigir um lançamento.'
             : 'O fechamento ainda não foi aberto: abra-o antes de lançar.',
         );
       }
@@ -394,7 +376,7 @@ export function registerRoutes(
       );
       if (record.sitePeriod.period.status === 'CLOSED') {
         throw new DomainError(
-          'O período está fechado: não se apaga lançamento de quinzena já apurada.',
+          'O período está fechado: reabra-o para corrigir um lançamento.',
         );
       }
       await repository.removeEntry(
@@ -402,33 +384,6 @@ export function registerRoutes(
         WorkDates.workDate(request.params.day),
       );
       return { ok: true };
-    },
-  );
-
-  /**
-   * Conferir a obra neste fechamento.
-   *
-   * É o ato que muda o significado do dia vazio, e é da obra: conferir uma não
-   * confere as outras, e duas obras do mesmo fechamento ficam rotineiramente
-   * em estados opostos.
-   */
-  app.post<{ Params: { periodId: string; siteId: string } }>(
-    '/periodos/:periodId/obras/:siteId/conferencia',
-    async (request) => {
-      const record = await repository.sitePeriod(
-        request.params.periodId,
-        request.params.siteId,
-      );
-      if (record.sitePeriod.conferred) {
-        throw new DomainError('Esta obra já foi conferida neste período.');
-      }
-      if (record.sitePeriod.period.status !== 'OPEN') {
-        throw new DomainError(
-          'Só se confere período aberto: este não está em apuração.',
-        );
-      }
-      await repository.conferSite(record.id, request.params.siteId, new Date());
-      return { id: record.id, siteId: request.params.siteId, conferred: true };
     },
   );
 
@@ -490,8 +445,8 @@ export function registerRoutes(
   /**
    * Mudar o cadastro de alguém.
    *
-   * Vale dali para a frente: as quinzenas já conferidas guardam a cópia que
-   * congelaram. Mudar aqui não reescreve recibo assinado.
+   * Vale para a quinzena aberta e dali para a frente: as quinzenas já fechadas
+   * guardam a cópia que congelaram. Mudar aqui não reescreve recibo assinado.
    */
   app.patch<{
     Params: { workerId: string };
@@ -561,7 +516,7 @@ export function registerRoutes(
       const record = await repository.period(request.params.periodId);
       if (record.period.status === 'CLOSED') {
         throw new DomainError(
-          'O período está fechado: não se muda cobrança de quinzena já apurada.',
+          'O período está fechado: reabra-o para mudar a cobrança.',
         );
       }
 
@@ -597,7 +552,7 @@ export function registerRoutes(
       const record = await repository.period(request.params.periodId);
       if (record.period.status === 'CLOSED') {
         throw new DomainError(
-          'O período está fechado: não se muda cobrança de quinzena já apurada.',
+          'O período está fechado: reabra-o para mudar a cobrança.',
         );
       }
       await repository.dropInstalment(
@@ -608,7 +563,11 @@ export function registerRoutes(
     },
   );
 
-  /** Fechar é da empresa, e por isso não leva obra no endereço. */
+  /**
+   * Fechar a quinzena: é a revisão da empresa inteira, e é o ato que congela a
+   * base de remuneração. Fechar é da empresa, e por isso não leva obra no
+   * endereço.
+   */
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/fechamento',
     async (request) => {
@@ -618,39 +577,32 @@ export function registerRoutes(
           'Só se fecha período aberto: este não está em apuração.',
         );
       }
-      // Conferir vem antes de fechar, sempre — e agora para todas as obras:
-      // fechar com uma por conferir apuraria uma grade que ninguém leu.
-      const awaiting = await repository.sitesAwaitingChecking(record.id);
-      if (awaiting.length > 0) {
-        throw new DomainError(
-          `Confira todas as obras antes de fechar. Falta: ${awaiting.join(', ')}.`,
-        );
-      }
+      Periods.refuseClosingBeforeTheEnd(record.period, clock.today());
       await repository.closePeriod(record.id);
       return { id: record.id, status: 'CLOSED' };
     },
   );
-}
 
-/**
- * A base congelada de uma pessoa, que só o preço precisa.
- *
- * Antes da conferência ela não existe, e isso é o estado normal de um
- * fechamento recém-aberto — por isso a recusa que vale ali é a da conferência,
- * e ela vem primeiro. Depois da conferência, faltar base é defeito, e a recusa
- * diz de quem.
- */
-function frozenBase(
-  record: SitePeriodRecord,
-  input: WorkerTallyInput,
-): WageBase {
-  Wages.requireConferred(record.sitePeriod);
-  if (input.base === undefined) {
-    throw new DomainError(
-      `${input.worker.name} não tem base de remuneração congelada neste período.`,
-    );
-  }
-  return input.base;
+  /**
+   * Reabrir uma quinzena fechada para corrigir.
+   *
+   * Os recibos já emitidos podem deixar de bater, e a tela avisa antes. A base
+   * congelada fica: reabrir corrige a grade e as parcelas, não a diária da
+   * época.
+   */
+  app.post<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/reabertura',
+    async (request) => {
+      const record = await repository.period(request.params.periodId);
+      if (record.period.status !== 'CLOSED') {
+        throw new DomainError(
+          'Só se reabre período fechado: este já está aberto para correção.',
+        );
+      }
+      await repository.reopenPeriod(record.id);
+      return { id: record.id, status: 'OPEN' };
+    },
+  );
 }
 
 /**

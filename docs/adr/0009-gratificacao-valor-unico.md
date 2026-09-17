@@ -1,7 +1,7 @@
 # ADR 0009 — A gratificação é valor único do projeto, e mesmo assim congelada
 
 **Data:** 2026-09-06
-**Estado:** aceito
+**Estado:** aceito — revisto em 2026-09-17, ver o fim
 **Decide:** quanto vale a gratificação, quem escolhe esse valor, e o que
 acontece com o histórico quando ele mudar.
 
@@ -108,3 +108,11 @@ mão.
 (`proprio`, `sem_gratificacao`, `fora_do_calculo`), que a especificação
 descreve na seção 2 e o código não tem. Ele não estava listado como divergência,
 e passa a estar.
+
+---
+
+## Revisto em 2026-09-17
+
+A gratificação continua valor único e congelada por período. O momento do
+congelamento mudou: é o **fechamento**, e não mais a conferência da obra —
+[ADR 0014](0014-fechar-e-a-revisao.md).

@@ -59,27 +59,53 @@ describe('the period as one site sees it', () => {
       status,
     );
 
-  it('starts unchecked, so an empty day means nobody looked', () => {
-    expect(Periods.sitePeriod(fortnight('OPEN'), SITE).conferred).toBe(false);
+  it('shares the company period, dates and status alike, with every site', () => {
+    // Fechar é da empresa: as obras não têm estado próprio dentro da quinzena.
+    const period = fortnight('CLOSED');
+    const one = Periods.sitePeriod(period, SITE);
+    const other = Periods.sitePeriod(period, siteId('obra-2'));
+
+    expect(one.period).toBe(other.period);
+    expect(one.siteId).not.toBe(other.siteId);
+  });
+});
+
+describe('closing a period', () => {
+  const fortnight = Periods.period(
+    WorkDates.workDate('2026-09-14'),
+    WorkDates.workDate('2026-09-25'),
+    'OPEN',
+  );
+
+  it('refuses before the last day, and says how many are left', () => {
+    // Um dia que ainda não chegou fica pendente e não paga nada: fechar antes
+    // deixaria esses dias sem pagar para sempre.
+    expect(() =>
+      Periods.refuseClosingBeforeTheEnd(
+        fortnight,
+        WorkDates.workDate('2026-09-22'),
+      ),
+    ).toThrow('A quinzena termina em 25/09/2026: faltam 3 dias.');
+    expect(() =>
+      Periods.refuseClosingBeforeTheEnd(
+        fortnight,
+        WorkDates.workDate('2026-09-24'),
+      ),
+    ).toThrow(/falta 1 dia\./);
   });
 
-  it('lets two sites be in opposite states inside the same fortnight', () => {
-    // The ordinary case, not an edge one: the office goes through the sites
-    // one at a time, and the dates are the company's.
-    const period = fortnight('OPEN');
-    const read = Periods.sitePeriod(period, SITE, true);
-    const untouched = Periods.sitePeriod(period, siteId('obra-2'));
-
-    expect(read.conferred).toBe(true);
-    expect(untouched.conferred).toBe(false);
-    expect(read.period).toBe(untouched.period);
-  });
-
-  it('refuses a closed period on a site that was never checked', () => {
-    // Checking comes before settling, always. A site settled without it would
-    // have been paid on a grid nobody read.
-    expect(() => Periods.sitePeriod(fortnight('CLOSED'), SITE)).toThrow(
-      /conferido/,
-    );
+  it('lets it close on the last day itself, and on any day after', () => {
+    expect(() =>
+      Periods.refuseClosingBeforeTheEnd(
+        fortnight,
+        WorkDates.workDate('2026-09-25'),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      Periods.refuseClosingBeforeTheEnd(
+        fortnight,
+        WorkDates.workDate('2026-10-02'),
+      ),
+    ).not.toThrow();
   });
 });

@@ -20,7 +20,7 @@ describe('a guarda do seed', () => {
   });
 
   it('recusa apagar um banco que já tem obras', async () => {
-    // O seed apaga oito tabelas antes de escrever. Num banco com dado, isso
+    // O seed apaga sete tabelas antes de escrever. Num banco com dado, isso
     // custa tudo — e este arquivo não tem como saber de quem é o dado.
     await expect(refuseToWipeWhatItDidNotWrite(withSites(3))).rejects.toThrow(
       /já tem 3 obra\(s\)/,

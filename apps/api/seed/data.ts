@@ -58,12 +58,6 @@ export interface SeedPeriod {
   readonly status: 'OPEN' | 'CLOSED';
 }
 
-/** One site, read and declared checked inside one period. */
-export interface SeedConference {
-  readonly periodId: string;
-  readonly siteId: string;
-}
-
 export interface SeedEntry {
   readonly id: string;
   readonly workerId: string;
@@ -103,7 +97,6 @@ export interface SeedData {
   readonly sites: readonly SeedSite[];
   readonly workers: readonly SeedWorker[];
   readonly periods: readonly SeedPeriod[];
-  readonly conferences: readonly SeedConference[];
   readonly advances: readonly SeedAdvance[];
   readonly instalments: readonly SeedInstalment[];
   readonly entries: readonly SeedEntry[];
@@ -136,7 +129,7 @@ export function buildSeedData(): SeedData {
     'SEM_GRATIFICACAO',
   ] as const;
 
-  const workers = workerNames().map((name, index) => {
+  const registered = workerNames().map((name, index) => {
     const regime = REGIMES[index % REGIMES.length] ?? 'PROPRIO';
     // Cêntimo ímpar de propósito: é o que faz meia diária cair em meio centavo
     // e exercitar o arredondamento do ADR 0002.
@@ -171,47 +164,18 @@ export function buildSeedData(): SeedData {
     },
   ];
 
-  /**
-   * Who was checked, and when.
-   *
-   * The closed fortnight is checked everywhere — it had to be, to be closed.
-   * The open one is checked on the **last site only**, so the panel shows the
-   * two states side by side inside the same dates: one site already reading
-   * its empty days as presence, the others still untouched. That contrast is
-   * the whole reason the checking is per site.
-   */
-  const lastSite = sites[sites.length - 1];
-  const conferences: SeedConference[] = [
-    ...sites.map((site) => ({ periodId: 'quinzena-1', siteId: site.id })),
-    ...(lastSite === undefined
-      ? []
-      : [{ periodId: 'quinzena-2', siteId: lastSite.id }]),
-  ];
-
   const entries: SeedEntry[] = [];
-  const bases: SeedWageBase[] = [];
+  /** Quem recebeu aumento depois de a primeira quinzena fechar. */
+  const raised = new Set<string>();
 
   for (const period of periods) {
     const days = WorkDates.range(period.start, period.end);
 
-    for (const worker of workers) {
-      // Alguém que recebeu aumento entre as quinzenas: a fechada tem de manter
-      // o valor dela, que é o motivo inteiro de congelar a base.
-      const raised = period.status === 'OPEN' && dice.chance(0.25);
-      const frozen = worker.dailyWageCents;
-
-      bases.push({
-        periodId: period.id,
-        workerId: worker.id,
-        // Cópia do cadastro no ato da conferência.
-        regime: worker.regime,
-        dailyWageCents:
-          frozen === undefined ? undefined : raised ? frozen + 1500 : frozen,
-        // Valor único do projeto, congelado aqui como a diária. Ninguém
-        // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
-        bonusPerDayCents: BONUS_PER_DAY,
-        allowanceCents: worker.allowanceCents,
-      });
+    for (const worker of registered) {
+      // O sorteio acontece aqui, e nesta ordem, porque é onde sempre
+      // aconteceu: mudar a ordem mudaria todos os valores sorteados depois, e
+      // a demonstração inteira junto.
+      if (period.status === 'OPEN' && dice.chance(0.25)) raised.add(worker.id);
 
       for (const day of days) {
         if (period.status === 'OPEN' && WorkDates.isAfter(day, TALLIED_UNTIL)) {
@@ -221,7 +185,7 @@ export function buildSeedData(): SeedData {
 
         // Only the exception is written down. The overwhelming majority of
         // days produce no row at all, and that silence is what the tally
-        // reads as presence once the site has been checked.
+        // reads as presence.
         const exception = exceptionOf(dice);
         if (exception === undefined) continue;
 
@@ -245,11 +209,41 @@ export function buildSeedData(): SeedData {
    * aberto e **nada cobrado neste fechamento** — que é o caso que prova que a
    * cobrança não é automática.
    */
+  /**
+   * O cadastro de hoje, e as bases que o fechamento congelou.
+   *
+   * O seed só grava o que o sistema produz pelo próprio caminho
+   * (`docs/dados-ficticios.md`). A base nasce no fechamento, como cópia do
+   * cadastro daquele dia — então só a quinzena fechada tem base, e a aberta
+   * lê o cadastro como prévia. Quem recebeu aumento depois do fechamento tem
+   * o valor novo no cadastro e o antigo na base: é assim que a quinzena
+   * fechada mostra que não mudou.
+   */
+  const workers = registered.map((worker) =>
+    worker.dailyWageCents !== undefined && raised.has(worker.id)
+      ? { ...worker, dailyWageCents: worker.dailyWageCents + 1500 }
+      : worker,
+  );
+  const bases: SeedWageBase[] = periods
+    .filter((period) => period.status === 'CLOSED')
+    .flatMap((period) =>
+      registered.map((worker) => ({
+        periodId: period.id,
+        workerId: worker.id,
+        regime: worker.regime,
+        dailyWageCents: worker.dailyWageCents,
+        // Valor único do projeto, congelado aqui como a diária. Ninguém
+        // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
+        bonusPerDayCents: BONUS_PER_DAY,
+        allowanceCents: worker.allowanceCents,
+      })),
+    );
+
   const advances: SeedAdvance[] = [];
   const instalments: SeedInstalment[] = [];
   const [closed, open] = periods;
 
-  for (const [index, worker] of workers.entries()) {
+  for (const [index, worker] of registered.entries()) {
     if (index % 4 !== 0 || closed === undefined || open === undefined) continue;
 
     const id = `adiantamento-${worker.id}`;
@@ -283,7 +277,6 @@ export function buildSeedData(): SeedData {
     sites,
     workers,
     periods,
-    conferences,
     advances,
     instalments,
     entries,
