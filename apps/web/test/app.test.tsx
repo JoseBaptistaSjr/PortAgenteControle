@@ -1015,6 +1015,86 @@ describe('o cadastro de funcionários', () => {
     });
   });
 
+  it('salva a obra inteira de uma vez, e só as linhas alteradas', async () => {
+    // O gesto de quem acabou de cadastrar uma obra e vai preencher diária e
+    // admissão de todo mundo: uma pessoa por vez é onde o erro de digitação
+    // entra.
+    await openRegistration();
+    expect(screen.getByText('Nada alterado').hasAttribute('disabled')).toBe(
+      true,
+    );
+
+    fireEvent.change(screen.getByLabelText('Diária de Alfa Fulano'), {
+      target: { value: '250,00' },
+    });
+    fireEvent.change(screen.getByLabelText('Função de Delta Beltrano'), {
+      target: { value: 'Encarregado' },
+    });
+    fireEvent.click(screen.getByText('Salvar 2 linhas alteradas'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(2);
+    });
+    // Duas linhas mudaram, duas requisições: a terceira pessoa não existe, e a
+    // não alterada não é reenviada.
+    expect(posted.map((each) => each.url)).toEqual([
+      '/api/funcionarios/func-01',
+      '/api/funcionarios/func-02',
+    ]);
+    expect(posted[0]?.body).toMatchObject({ dailyWageCents: 25000 });
+    expect(posted[1]?.body).toMatchObject({ role: 'Encarregado' });
+  });
+
+  it('para na linha recusada, e diz de quem ela é', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        if (method !== 'GET') {
+          posted.push({ url, method, body: undefined });
+          if (url === '/api/funcionarios/func-02') {
+            return new Response(
+              JSON.stringify({
+                erro: 'Quem entra no cálculo precisa de valor de diária.',
+              }),
+              { status: 400 },
+            );
+          }
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        const body =
+          url === '/api/obras'
+            ? SITES
+            : url === '/api/obras/obra-1'
+              ? { ...SITES[0], periods: undefined }
+              : url.endsWith('/funcionarios')
+                ? REGISTRATION
+                : {};
+        return new Response(JSON.stringify(body));
+      }),
+    );
+    render(<App />);
+    (await screen.findAllByText('cadastro'))[0]?.click();
+    await screen.findByText('Funcionários');
+
+    fireEvent.change(screen.getByLabelText('Diária de Alfa Fulano'), {
+      target: { value: '250,00' },
+    });
+    fireEvent.change(screen.getByLabelText('Regime de Delta Beltrano'), {
+      target: { value: 'PROPRIO' },
+    });
+    fireEvent.click(screen.getByText('Salvar 2 linhas alteradas'));
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Delta Beltrano: Quem entra no cálculo precisa de valor de diária.',
+    );
+    // A primeira linha foi gravada; a recusada parou a fila.
+    expect(posted.map((each) => each.url)).toEqual([
+      '/api/funcionarios/func-01',
+      '/api/funcionarios/func-02',
+    ]);
+  });
+
   it('manda ausente como ausente ao limpar o campo', async () => {
     // Campo vazio é `null`, e não zero: zero afirmaria que a pessoa ganha nada
     // por dia, que é outra coisa.
