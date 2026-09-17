@@ -87,7 +87,7 @@ continuaria correndo numa obra que ninguém mais vê.
 
 | Campo | Valores |
 |---|---|
-| obra | a que pertence |
+| obra | a do trecho atual do vínculo — ver abaixo |
 | nome | texto |
 | função | texto |
 | tipo de vínculo | `com_carteira` · `sem_carteira` · `terceirizado` · `diarista` · `nao_informado` |
@@ -101,6 +101,12 @@ continuaria correndo numa obra que ninguém mais vê.
 **O vínculo é um histórico.** Readmitir abre um trecho novo, e os antigos ficam
 como estavam: uma quinzena fechada é apurada de novo a partir dessas datas, e
 não pode mudar porque alguém voltou.
+
+**A obra é de cada trecho.** Transferir a partir de um dia encerra o trecho na
+véspera e abre outro na obra nova, sem dia no meio: não é saída, e não custa a
+gratificação. Cada obra lança os dias em que a pessoa estava nela, e a
+quinzena é paga uma vez só, na obra onde terminou —
+[ADR 0016](adr/0016-troca-de-obra.md).
 
 **Nome e função são obrigatórios**, e **duas pessoas da mesma obra não têm o
 mesmo nome** — comparado sem maiúsculas e sem espaços sobrando. Obra inativa não
@@ -410,7 +416,8 @@ entrou no meio da quinzena recebia desde o primeiro dia.
 Hoje o vínculo é um **histórico de trechos com datas**, a admissão é
 obrigatória, e dia fora do vínculo não paga — [ADR 0015](adr/0015-vinculo-com-datas.md).
 *Ativo* é ter um trecho aberto; desativar e reativar são a saída e a
-readmissão. A troca de obra com data ainda não existe.
+readmissão. A troca de obra com data veio depois, sobre o mesmo modelo
+([ADR 0016](adr/0016-troca-de-obra.md)).
 
 ### 11.3 O adiantamento era um valor — resolvido
 

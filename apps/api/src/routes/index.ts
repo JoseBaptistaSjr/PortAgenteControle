@@ -136,7 +136,7 @@ export function registerRoutes(
       const current = await repository.site(request.params.siteId);
       Sites.refuseDeactivating(
         current,
-        await repository.workersOnSite(current.id),
+        await repository.workersOnSite(current.id, clock.today()),
       );
       await repository.setSiteActive(current.id, false);
       return { ...current, active: false };
@@ -259,6 +259,9 @@ export function registerRoutes(
         request.params.siteId,
       );
       const inputs = await repository.tallyInputs(record);
+      const siteNames = new Map(
+        (await repository.sites()).map((each) => [each.id, each.name] as const),
+      );
 
       return {
         period: {
@@ -270,6 +273,18 @@ export function registerRoutes(
         },
         workers: inputs.map((input) => {
           const base = input.base;
+          // Transferida no meio da quinzena: a conta é feita uma vez só, na
+          // obra onde ela terminou — aqui ela aparece dizendo onde.
+          if (!input.paidHere) {
+            return {
+              id: input.worker.id,
+              name: input.worker.name,
+              regime: base.regime,
+              dailyWage: null,
+              breakdown: null,
+              paidAt: siteNames.get(input.worker.siteId) ?? input.worker.siteId,
+            };
+          }
           return {
             id: input.worker.id,
             name: input.worker.name,
@@ -304,14 +319,25 @@ export function registerRoutes(
     workerId?: string,
   ): Promise<readonly Receipt[]> => {
     const inputs = await repository.tallyInputs(record);
+    const sites = await repository.sites();
     const chosen =
       workerId === undefined
         ? // O maço é o que vai para a impressora: quem está fora do cálculo
-          // não tem recibo a assinar, então não entra nele. Ele continua
-          // aparecendo na apuração, que é onde o sistema não esquece ninguém.
-          inputs.filter((each) => each.base.regime !== 'FORA_DO_CALCULO')
+          // não tem recibo a assinar, e quem é pago em outra obra assina lá.
+          // Os dois continuam aparecendo na apuração, que é onde o sistema
+          // não esquece ninguém.
+          inputs.filter(
+            (each) => each.paidHere && each.base.regime !== 'FORA_DO_CALCULO',
+          )
         : inputs.filter((each) => each.worker.id === workerId);
 
+    const elsewhere = chosen.find((each) => !each.paidHere);
+    if (elsewhere !== undefined) {
+      const paying = sites.find((each) => each.id === elsewhere.worker.siteId);
+      throw new DomainError(
+        `${elsewhere.worker.name} é paga na obra ${paying?.name ?? elsewhere.worker.siteId} nesta quinzena: o recibo é um só, e sai onde a quinzena terminou.`,
+      );
+    }
     if (chosen.length === 0) {
       throw new DomainError(
         workerId === undefined
@@ -320,7 +346,6 @@ export function registerRoutes(
       );
     }
 
-    const sites = await repository.sites();
     const site = sites.find((each) => each.id === record.sitePeriod.siteId);
     /* c8 ignore next 3 -- a obra veio do banco junto com o período */
     if (site === undefined) {
@@ -441,6 +466,14 @@ export function registerRoutes(
           `${person.name} não tinha vínculo em ${WorkDates.format(day)}: não se lança fora do vínculo.`,
         );
       }
+      // Cada obra lança os dias em que a pessoa estava nela.
+      const where = Employments.siteOn(person.history, day);
+      if (where !== request.params.siteId) {
+        const other = await repository.site(where ?? '');
+        throw new DomainError(
+          `${person.name} estava na obra ${other.name} em ${WorkDates.format(day)}: lance por lá.`,
+        );
+      }
 
       const kind = kindOf(body.kind);
       // Só se abona o que zera a gratificação. Marcar qualquer outra coisa
@@ -505,7 +538,10 @@ export function registerRoutes(
         request.params.periodId,
         request.params.siteId,
       );
-      const advances = await repository.advancesOfSite(request.params.siteId);
+      const advances = await repository.advancesOfSite(
+        request.params.siteId,
+        record.sitePeriod.period,
+      );
       const periods = await repository.periods();
       const startsOn = new Map(
         periods.map((each) => [each.id, each.period.start] as const),
@@ -573,10 +609,11 @@ export function registerRoutes(
     }
     const history = Employments.hire(
       WorkDates.workDate(request.body.admittedOn),
+      site.id,
     );
 
     const id = uniqueSlug(values.name, await repository.workerIds());
-    await repository.createWorker(id, site.id, values, history);
+    await repository.createWorker(id, values, history);
 
     reply.code(201);
     return present.registration({
@@ -658,6 +695,29 @@ export function registerRoutes(
         Employments.readmit(history, dayOf(request.body.day, 'da readmissão')),
       ),
   );
+
+  /**
+   * Transferir para outra obra a partir de um dia. O trecho atual termina na
+   * véspera, e não há dia no meio: não é saída, e não custa a gratificação.
+   */
+  app.post<{
+    Params: { workerId: string };
+    Body: { siteId?: string; day?: string };
+  }>('/funcionarios/:workerId/transferencia', async (request) => {
+    const destination = await repository.site(request.body.siteId ?? '');
+    if (!destination.active) {
+      throw new DomainError(
+        `A obra ${destination.name} está inativa: reative-a antes de transferir alguém para ela.`,
+      );
+    }
+    return changeHistory(request.params.workerId, (history) =>
+      Employments.transfer(
+        history,
+        destination.id,
+        dayOf(request.body.day, 'da transferência'),
+      ),
+    );
+  });
 
   /** Corrigir as datas do último vínculo. Saída `null` desfaz a saída. */
   app.put<{

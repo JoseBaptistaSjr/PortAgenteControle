@@ -177,6 +177,12 @@ tbody th {
   color: var(--pendente);
 }
 
+/* Dia em outra obra continua valendo para a pessoa: o símbolo fica, mas
+   esmaecido, e o clique é da obra onde ela estava. */
+.dia-em-outra-obra button {
+  opacity: 0.4;
+}
+
 /* Fora do vínculo não é dia de ninguém: fica apagado, e não se clica. */
 .dia-before_admission,
 .dia-after_departure {
@@ -375,6 +381,10 @@ tbody th {
    valor em reais. */
 .cadastro input.texto {
   width: 8.5rem;
+}
+
+.transferencia {
+  margin-top: 1rem;
 }
 
 .readmitir {

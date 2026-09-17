@@ -160,3 +160,20 @@ describe('walking the calendar', () => {
     ).toThrow(DomainError);
   });
 });
+
+describe('the day before', () => {
+  it('crosses the start of a month and of a year', () => {
+    expect(WorkDates.previousDay(WorkDates.workDate('2026-09-18'))).toBe(
+      '2026-09-17',
+    );
+    expect(WorkDates.previousDay(WorkDates.workDate('2026-03-01'))).toBe(
+      '2026-02-28',
+    );
+    expect(WorkDates.previousDay(WorkDates.workDate('2028-03-01'))).toBe(
+      '2028-02-29',
+    );
+    expect(WorkDates.previousDay(WorkDates.workDate('2027-01-01'))).toBe(
+      '2026-12-31',
+    );
+  });
+});

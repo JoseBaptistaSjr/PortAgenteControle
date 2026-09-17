@@ -196,6 +196,7 @@ export function PeriodBoard({
                           'dia',
                           `dia-${day.status.toLowerCase()}`,
                           day.waived ? 'dia-abonado' : '',
+                          day.elsewhere ? 'dia-em-outra-obra' : '',
                         ]
                           .filter(Boolean)
                           .join(' ')}
@@ -226,7 +227,16 @@ export function PeriodBoard({
                   <td className="numero">{worker.tally.pendingDays}</td>
                   {calculation !== undefined && (
                     <td className="numero">
-                      {wage?.breakdown.outOfCalculation === true ? (
+                      {wage?.paidAt !== undefined ? (
+                        // Transferida no meio da quinzena: a conta é uma só, e
+                        // sai na obra onde a quinzena terminou.
+                        <span
+                          className="fora-do-calculo"
+                          title={`Transferida nesta quinzena: a conta e o recibo saem na obra ${wage.paidAt}.`}
+                        >
+                          paga em {wage.paidAt}
+                        </span>
+                      ) : wage?.breakdown?.outOfCalculation === true ? (
                         // Fora do cálculo aparece marcado, e não some nem vira
                         // R$ 0,00: zero afirmaria que a pessoa não tem nada a
                         // receber, e o que se sabe é que ninguém fez a conta.
@@ -240,9 +250,9 @@ export function PeriodBoard({
                         <button
                           type="button"
                           onClick={() => onReceipt(worker.id)}
-                          title={receiptTitle(wage?.breakdown)}
+                          title={receiptTitle(wage?.breakdown ?? undefined)}
                         >
-                          {wage?.breakdown.toReceive.formatted ?? '—'}
+                          {wage?.breakdown?.toReceive.formatted ?? '—'}
                         </button>
                       )}
                     </td>

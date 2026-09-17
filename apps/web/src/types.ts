@@ -25,6 +25,8 @@ export interface DayTally {
   readonly waived: boolean;
   /** Whether this day wipes the bonus of the whole period. */
   readonly forfeits: boolean;
+  /** Dia passado em outra obra: conta para a pessoa, e é lançado por lá. */
+  readonly elsewhere: boolean;
 }
 
 export interface Tally {
@@ -122,8 +124,11 @@ export interface CalculationView {
     readonly id: string;
     readonly name: string;
     readonly regime: WageRegime;
-    readonly dailyWage: Amount;
-    readonly breakdown: Breakdown;
+    readonly dailyWage: Amount | null;
+    /** `null` para quem é pago em outra obra nesta quinzena. */
+    readonly breakdown: Breakdown | null;
+    /** A obra que paga a quinzena, quando não é esta. */
+    readonly paidAt?: string;
   }>;
 }
 
@@ -177,6 +182,7 @@ export interface RegistrationView {
   readonly allowance: Amount;
   /** O vínculo, do mais antigo ao mais recente. Saída `null` é vínculo aberto. */
   readonly employments: ReadonlyArray<{
+    readonly siteId: string;
     readonly start: string;
     readonly end: string | null;
   }>;

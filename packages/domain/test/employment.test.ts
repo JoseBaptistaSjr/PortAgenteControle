@@ -13,11 +13,12 @@ import * as WorkedDays from '../src/worked-days.js';
 
 const day = (text: string) => WorkDates.workDate(text);
 const WORKER = workerId('func-1');
+const SITE = siteId('obra-1');
 
 /** 01/09 (terça) a 12/09 (sábado): nove dias úteis. */
 const fortnight = Periods.sitePeriod(
   Periods.period(day('2026-09-01'), day('2026-09-12'), 'CLOSED'),
-  siteId('obra-1'),
+  SITE,
 );
 const clock = fixedClock(day('2026-09-30'));
 const base = wageBase(Money.brl(150), Money.brl(30));
@@ -29,7 +30,10 @@ const priced = (history: Employments.EmploymentHistory) => {
 
 describe('where a person stands on a day', () => {
   const history = Employments.readmit(
-    Employments.dismiss(Employments.hire(day('2026-09-03')), day('2026-09-08')),
+    Employments.dismiss(
+      Employments.hire(day('2026-09-03'), SITE),
+      day('2026-09-08'),
+    ),
     day('2026-09-10'),
   );
 
@@ -52,7 +56,7 @@ describe('what arriving and leaving partway cost', () => {
   it('pays only the days after arriving, and keeps the bonus', () => {
     // Admitido na segunda, 07/09: seis dias úteis dele, e nenhum antes conta
     // como falta.
-    const { tally, wage } = priced(Employments.hire(day('2026-09-07')));
+    const { tally, wage } = priced(Employments.hire(day('2026-09-07'), SITE));
 
     expect(tally.outsideDays).toBe(6);
     expect(WorkedDays.format(tally.workedHalfDays)).toBe('5');
@@ -66,7 +70,7 @@ describe('what arriving and leaving partway cost', () => {
     // esteve a quinzena inteira — decisão do dono do produto, ADR 0015.
     const { tally, wage } = priced(
       Employments.dismiss(
-        Employments.hire(day('2026-01-05')),
+        Employments.hire(day('2026-01-05'), SITE),
         day('2026-09-04'),
       ),
     );
@@ -81,7 +85,7 @@ describe('what arriving and leaving partway cost', () => {
     // Sexta, 11/09, é o último dia útil; o sábado depois dela não era esperado.
     const { wage } = priced(
       Employments.dismiss(
-        Employments.hire(day('2026-01-05')),
+        Employments.hire(day('2026-01-05'), SITE),
         day('2026-09-11'),
       ),
     );
@@ -96,7 +100,7 @@ describe('what arriving and leaving partway cost', () => {
       WORKER,
       [Entries.sickNote(WORKER, day('2026-09-02'))],
       clock,
-      Employments.hire(day('2026-09-07')),
+      Employments.hire(day('2026-09-07'), SITE),
     );
     expect(tally.sickNoteDays).toBe(0);
     expect(tally.days.find((each) => each.date === '2026-09-02')?.status).toBe(
@@ -106,7 +110,7 @@ describe('what arriving and leaving partway cost', () => {
 });
 
 describe('changing the dates', () => {
-  const hired = Employments.hire(day('2026-09-03'));
+  const hired = Employments.hire(day('2026-09-03'), SITE);
 
   it('refuses a departure before the admission, and a second one', () => {
     expect(() => Employments.dismiss(hired, day('2026-09-02'))).toThrow(
@@ -138,7 +142,7 @@ describe('changing the dates', () => {
         start: day('2026-09-21'),
         end: undefined,
       })[1],
-    ).toEqual({ start: '2026-09-21', end: undefined });
+    ).toEqual({ siteId: 'obra-1', start: '2026-09-21', end: undefined });
     expect(() =>
       Employments.correctLast(readmitted, {
         start: day('2026-09-05'),
@@ -176,5 +180,105 @@ describe('changing the dates', () => {
     ).toThrow(
       'Há lançamento em 10/09/2026, fora do vínculo que ficaria: apague o lançamento antes de mudar as datas.',
     );
+  });
+});
+
+describe('moving to another site', () => {
+  const OTHER = siteId('obra-2');
+  // Na obra 1 desde janeiro, na obra 2 a partir de segunda, 07/09.
+  const moved = Employments.transfer(
+    Employments.hire(day('2026-01-05'), SITE),
+    OTHER,
+    day('2026-09-07'),
+  );
+
+  it('ends the stretch the day before, and leaves no day in between', () => {
+    expect(moved).toEqual([
+      { siteId: 'obra-1', start: '2026-01-05', end: '2026-09-06' },
+      { siteId: 'obra-2', start: '2026-09-07', end: undefined },
+    ]);
+    expect(Employments.siteOn(moved, day('2026-09-04'))).toBe('obra-1');
+    expect(Employments.siteOn(moved, day('2026-09-07'))).toBe('obra-2');
+  });
+
+  it('costs nothing: a transfer is not a departure', () => {
+    // Nenhum dia fica fora do vínculo, então nada zera a gratificação.
+    const { tally, wage } = priced(moved);
+    expect(tally.outsideDays).toBe(0);
+    expect(wage.bonusForfeited).toBe(false);
+    expect(Money.format(wage.wages)).toBe('R$ 1.350,00');
+  });
+
+  it('is paid once, on the site where the fortnight ended', () => {
+    expect(Employments.payingSite(moved, fortnight.period)).toBe('obra-2');
+    expect(Employments.presentAt(moved, SITE, fortnight.period)).toBe(true);
+    expect(Employments.presentAt(moved, OTHER, fortnight.period)).toBe(true);
+  });
+
+  it('shows each site the days that were not its own, without dropping them', () => {
+    const onFirst = Attendance.tallyPeriod(fortnight, WORKER, [], clock, moved);
+    const friday = onFirst.days.find((each) => each.date === '2026-09-04');
+    const monday = onFirst.days.find((each) => each.date === '2026-09-07');
+    expect(friday?.elsewhere).toBe(false);
+    expect(monday?.elsewhere).toBe(true);
+    // O dia em outra obra continua sendo trabalhado: a quinzena é uma só.
+    expect(monday?.status).toBe('WORKED');
+  });
+
+  it('refuses a move to the same site, too early, or of somebody who left', () => {
+    expect(() => Employments.transfer(moved, OTHER, day('2026-09-20'))).toThrow(
+      'A pessoa já está nesta obra.',
+    );
+    expect(() =>
+      Employments.transfer(
+        Employments.hire(day('2026-09-07'), SITE),
+        OTHER,
+        day('2026-09-07'),
+      ),
+    ).toThrow(/precisa ser depois do começo na obra atual, em 07\/09\/2026/);
+    expect(() =>
+      Employments.transfer(
+        Employments.dismiss(
+          Employments.hire(day('2026-01-05'), SITE),
+          day('2026-09-04'),
+        ),
+        OTHER,
+        day('2026-09-07'),
+      ),
+    ).toThrow('Só se transfere quem está com vínculo aberto: readmita antes.');
+  });
+
+  it('corrects the transfer day on both stretches at once', () => {
+    // Corrigir só o começo na obra nova abriria um buraco entre as duas — e
+    // buraco é saída, que custa a gratificação.
+    expect(
+      Employments.correctLast(moved, {
+        start: day('2026-09-09'),
+        end: undefined,
+      }),
+    ).toEqual([
+      { siteId: 'obra-1', start: '2026-01-05', end: '2026-09-08' },
+      { siteId: 'obra-2', start: '2026-09-09', end: undefined },
+    ]);
+  });
+
+  it('refuses to move a day of a closed fortnight to another site', () => {
+    const later = Employments.correctLast(moved, {
+      start: day('2026-09-09'),
+      end: undefined,
+    });
+    expect(() =>
+      Employments.refuseMovingClosedDays(moved, later, [fortnight.period]),
+    ).toThrow(/alcança o dia 07\/09\/2026/);
+  });
+
+  it('readmits on the site the person left, unless told otherwise', () => {
+    const left = Employments.dismiss(moved, day('2026-09-11'));
+    expect(Employments.readmit(left, day('2026-10-01')).at(-1)?.siteId).toBe(
+      'obra-2',
+    );
+    expect(
+      Employments.readmit(left, day('2026-10-01'), SITE).at(-1)?.siteId,
+    ).toBe('obra-1');
   });
 });

@@ -15,6 +15,7 @@ import {
   buildSeedData,
   CLOSED_PERIOD,
   LEAVES,
+  MOVES,
   TALLIED_UNTIL,
 } from '../seed/data.js';
 
@@ -24,7 +25,11 @@ const data = buildSeedData();
 const historyOf = (worker: string): Employments.EmploymentHistory =>
   data.employments
     .filter((each) => each.workerId === worker)
-    .map((each) => ({ start: each.start, end: each.end }));
+    .map((each) => ({
+      siteId: siteId(each.siteId),
+      start: each.start,
+      end: each.end,
+    }));
 
 const closedPeriod = data.periods.find((period) => period.status === 'CLOSED');
 
@@ -449,6 +454,18 @@ describe('o vínculo com datas, na demonstração', () => {
       true,
     );
     expect(entrou.forfeitingDays).toBe(0);
+  });
+
+  it('tem alguém transferido no meio da quinzena aberta, pago na obra nova', () => {
+    const open = period('OPEN');
+    const history = historyOf(MOVES.workerId);
+    expect(history).toHaveLength(2);
+    // Sem dia no meio: transferência não é saída.
+    expect(history[0]?.end).toBe(WorkDates.previousDay(MOVES.on));
+    expect(Employments.payingSite(history, open)).toBe(MOVES.to);
+    expect(
+      Employments.presentAt(history, history[0]?.siteId ?? siteId('x'), open),
+    ).toBe(true);
   });
 
   it('tem alguém que entra no meio da quinzena aberta', () => {

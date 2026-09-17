@@ -61,6 +61,14 @@ export interface DayTally {
   /** Only a worked day yields wages; a sick note is paid by the calculation,
    * under its own rule. */
   readonly halfDays: HalfDays;
+  /**
+   * Whether the person spent this day on another site.
+   *
+   * The day still counts for them — the fortnight is one per person, and it is
+   * paid once — but it is recorded on the site where they were, and this site
+   * shows it without letting anyone record it (ADR 0016).
+   */
+  readonly elsewhere: boolean;
 }
 
 export interface PeriodTally {
@@ -106,7 +114,17 @@ export function tallyDay(
   entry: DailyEntry | undefined,
   clock: Clock,
   standing: Standing,
+  elsewhere = false,
 ): DayTally {
+  return { ...decideDay(day, entry, clock, standing), elsewhere };
+}
+
+function decideDay(
+  day: WorkDate,
+  entry: DailyEntry | undefined,
+  clock: Clock,
+  standing: Standing,
+): Omit<DayTally, 'elsewhere'> {
   const workday = !WorkDates.isWeekend(day);
 
   // Fora do vínculo vem antes de tudo, inclusive de um lançamento: um dia que
@@ -198,9 +216,16 @@ export function tallyPeriod(
   history: EmploymentHistory,
 ): PeriodTally {
   const byDay = indexByDay(site.period, workerId, entries);
-  const days = Periods.daysOf(site.period).map((day) =>
-    tallyDay(day, byDay.get(day), clock, Employments.standingOn(history, day)),
-  );
+  const days = Periods.daysOf(site.period).map((day) => {
+    const where = Employments.siteOn(history, day);
+    return tallyDay(
+      day,
+      byDay.get(day),
+      clock,
+      Employments.standingOn(history, day),
+      where !== undefined && where !== site.siteId,
+    );
+  });
 
   return {
     days,

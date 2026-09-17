@@ -1166,8 +1166,8 @@ withDatabase('the API over a seeded database', () => {
       expect(
         (readmissao.json() as { employments: unknown[] }).employments,
       ).toEqual([
-        { start: '2026-01-05', end: '2026-08-20' },
-        { start: '2026-08-25', end: null },
+        { siteId: SPARE_SITE, start: '2026-01-05', end: '2026-08-20' },
+        { siteId: SPARE_SITE, start: '2026-08-25', end: null },
       ]);
 
       const correcao = await app.inject({
@@ -1213,6 +1213,139 @@ withDatabase('the API over a seeded database', () => {
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
         /do fechamento de 01\/08\/2026 a 15\/08\/2026, que está fechado: reabra-o para corrigir/,
+      );
+    });
+  });
+
+  describe('a troca de obra com data', () => {
+    it('lança cada dia na obra onde a pessoa estava, e paga uma vez só', async () => {
+      const gente = (
+        await app.inject({
+          method: 'POST',
+          url: `/obras/${SPARE_SITE}/funcionarios`,
+          payload: {
+            name: 'Teste Muda Sicrano',
+            admittedOn: '2026-01-05',
+            role: 'Servente',
+            regime: 'PROPRIO',
+            dailyWageCents: 12000,
+          },
+        })
+      ).json() as { id: string };
+
+      const transferencia = await app.inject({
+        method: 'POST',
+        url: `/funcionarios/${gente.id}/transferencia`,
+        payload: { siteId: SITE, day: '2026-08-24' },
+      });
+      expect(transferencia.statusCode).toBe(200);
+
+      // Na obra antiga, o dia 24 é de outra obra e não se lança por aqui.
+      const naAntiga = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/lancamentos`,
+        payload: { workerId: gente.id, day: '2026-08-24', kind: 'ABSENCE' },
+      });
+      expect(naAntiga.statusCode).toBe(400);
+      expect((naAntiga.json() as { erro: string }).erro).toMatch(
+        /estava na obra Obra Rua Inventada em 24\/08\/2026: lance por lá/,
+      );
+      const naNova = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
+        payload: { workerId: gente.id, day: '2026-08-24', kind: 'SICK_NOTE' },
+      });
+      expect(naNova.statusCode).toBe(201);
+
+      const grade = (
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
+          })
+        ).json() as {
+          workers: ReadonlyArray<{
+            id: string;
+            tally: {
+              days: ReadonlyArray<{ day: string; elsewhere: boolean }>;
+            };
+          }>;
+        }
+      ).workers.find((each) => each.id === gente.id)?.tally.days;
+      expect(grade?.find((each) => each.day === '2026-08-21')?.elsewhere).toBe(
+        false,
+      );
+      expect(grade?.find((each) => each.day === '2026-08-24')?.elsewhere).toBe(
+        true,
+      );
+
+      const contaDe = async (site: string) =>
+        (
+          (
+            await app.inject({
+              method: 'GET',
+              url: `/periodos/${OPEN_PERIOD}/obras/${site}/calculo`,
+            })
+          ).json() as {
+            workers: ReadonlyArray<{
+              id: string;
+              paidAt?: string;
+              breakdown: { sickNoteDays: number } | null;
+            }>;
+          }
+        ).workers.find((each) => each.id === gente.id);
+
+      // A antiga mostra onde ela é paga; a nova faz a conta, com o atestado
+      // lançado lá e os dias da antiga juntos.
+      expect(await contaDe(SPARE_SITE)).toMatchObject({
+        breakdown: null,
+        paidAt: 'Obra Rua Inventada',
+      });
+      expect((await contaDe(SITE))?.breakdown?.sickNoteDays).toBe(1);
+
+      const recibo = await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/funcionarios/${gente.id}/recibo`,
+      });
+      expect(recibo.statusCode).toBe(400);
+      expect((recibo.json() as { erro: string }).erro).toMatch(
+        /é paga na obra Obra Rua Inventada nesta quinzena/,
+      );
+
+      // O cadastro dela passa a ser o da obra nova.
+      const cadastroNovo = (
+        await app.inject({ method: 'GET', url: `/obras/${SITE}/funcionarios` })
+      ).json() as ReadonlyArray<{ id: string }>;
+      expect(cadastroNovo.some((each) => each.id === gente.id)).toBe(true);
+      await prisma.dailyEntry.deleteMany({ where: { workerId: gente.id } });
+    });
+
+    it('recusa transferir para obra inativa', async () => {
+      const obra = (
+        await app.inject({
+          method: 'POST',
+          url: '/obras',
+          payload: {
+            name: 'Obra Teste Fechada Para Transferencia',
+            location: 'Rua Inventada, 3',
+            sheetType: 'SEMANAL',
+            attendanceControl: 'INTERNO_DIARIO',
+          },
+        })
+      ).json() as { id: string };
+      await app.inject({
+        method: 'POST',
+        url: `/obras/${obra.id}/desativacao`,
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: `/funcionarios/${WORKER}/transferencia`,
+        payload: { siteId: obra.id, day: '2026-08-24' },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /está inativa: reative-a antes de transferir/,
       );
     });
   });

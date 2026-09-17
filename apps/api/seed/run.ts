@@ -74,7 +74,6 @@ async function main(): Promise<void> {
         data: data.workers.map((worker) => ({
           id: worker.id,
           name: worker.name,
-          siteId: worker.siteId,
           role: worker.role,
           bond: worker.bond,
           notes: worker.notes,
@@ -87,6 +86,7 @@ async function main(): Promise<void> {
         data: data.employments.map((stretch, index) => ({
           id: `${stretch.workerId}-vinculo-${index + 1}`,
           workerId: stretch.workerId,
+          siteId: stretch.siteId,
           startsOn: toColumnDate(stretch.start),
           endsOn: stretch.end === undefined ? null : toColumnDate(stretch.end),
         })),

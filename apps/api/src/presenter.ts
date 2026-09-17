@@ -36,6 +36,8 @@ export function day(tally: DayTally): Record<string, unknown> {
     // A tela precisa distinguir sábado de dia útil para saber o que um clique
     // significa, e quem sabe o que é fim de semana é o domínio, não ela.
     weekend: WorkDates.isWeekend(tally.date),
+    // Dia passado em outra obra: conta para a pessoa, e é lançado por lá.
+    elsewhere: tally.elsewhere,
   };
 }
 
@@ -126,6 +128,7 @@ export function registration(subject: RegistrationRecord): {
   readonly dailyWage: ReturnType<typeof amount> | null;
   readonly allowance: ReturnType<typeof amount>;
   readonly employments: ReadonlyArray<{
+    readonly siteId: string;
     readonly start: string;
     readonly end: string | null;
   }>;
@@ -142,6 +145,7 @@ export function registration(subject: RegistrationRecord): {
       subject.dailyWage === undefined ? null : amount(subject.dailyWage),
     allowance: amount(subject.allowance),
     employments: subject.history.map((stretch) => ({
+      siteId: stretch.siteId,
       start: stretch.start,
       end: stretch.end ?? null,
     })),

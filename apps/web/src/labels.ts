@@ -48,6 +48,7 @@ export function statusMark(day: DayTally): string {
  * reader should know that is what they are looking at.
  */
 export function statusDetail(day: DayTally): string {
+  if (day.elsewhere) return `${statusTitle(day)} — em outra obra`;
   if (day.status === 'WORKED' && !day.weekend) {
     return `${day.formatted} — Presente (nada foi lançado)`;
   }
@@ -113,6 +114,8 @@ export function canRecord(
   if (day.status === 'BEFORE_ADMISSION' || day.status === 'AFTER_DEPARTURE') {
     return false;
   }
+  // Cada obra lança os dias em que a pessoa estava nela.
+  if (day.elsewhere) return false;
   return day.day <= today;
 }
 
