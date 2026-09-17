@@ -1,0 +1,71 @@
+# A instância real — ADR 0013, item 4. É aqui que o dado real mora.
+#
+#   cp .env.example .env              # e defina a senha
+#   docker compose -f docker-compose.production.yml up -d --build
+#   abra http://127.0.0.1:4173
+#
+# Parar é `down`, **nunca `down -v`**: o `-v` apaga o volume, e o volume é o
+# banco inteiro.
+#
+# É um arquivo separado, e não uma sobreposição do docker-compose.yml: a
+# sobreposição herda tudo o que não sobrescreve, e o que a demonstração tem é
+# justamente o que aqui não pode existir. O que muda, e por quê:
+#
+# - `name` próprio. Com o nome de projeto da demonstração, as duas usariam o
+#   mesmo volume — e um `docker compose up` da demonstração semearia por cima do
+#   banco real, com a autorização que o docker-compose.yml carrega por escrito.
+# - Nunca semeia: a partida é outro script, que não tem a linha do seed.
+# - Sem DEMO_TODAY, e com TZ. O container roda em UTC; sem o fuso, o dia de
+#   trabalho vira às 21h de Brasília.
+# - A senha vem do .env da raiz, que não se versiona. Sem ela, nada sobe.
+# - O Postgres e a API não publicam porta. A tela publica só em 127.0.0.1: é a
+#   barreira do ADR 0013, item 5, e abrir para outro aparelho torna
+#   autenticação pré-requisito.
+
+name: portagentecontrole-production
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: portagente
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env da raiz, a partir do .env.example}
+      POSTGRES_DB: portagente
+    volumes:
+      - production-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U portagente -d portagente']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['sh', 'apps/api/docker-entrypoint.production.sh']
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://portagente:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env da raiz, a partir do .env.example}@db:5432/portagente
+      TZ: America/Sao_Paulo
+      PORT: '3000'
+      HOST: '0.0.0.0'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:3000
+    ports:
+      - '127.0.0.1:4173:5173'
+
+volumes:
+  production-data:

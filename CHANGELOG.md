@@ -21,6 +21,36 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O sistema ganhou uma instância real, que não apaga o banco
+
+**Data:** 2026-09-16
+
+Até aqui, subir o sistema era subir a demonstração: o banco era apagado e
+semeado a cada partida, o "hoje" ficava parado em 26/08 e a senha estava à
+vista. Para o uso real ([ADR 0013](docs/adr/0013-uso-real.md)) existe agora
+outra configuração, `docker-compose.production.yml`, e ela **nunca semeia** —
+não por uma variável desligada, mas porque o script de partida dela não tem a
+linha do seed.
+
+**Ela não divide nada com a demonstração.** Nome de projeto e volume próprios:
+com o mesmo nome, um `docker compose up` da demonstração semearia por cima do
+banco real, e com autorização, porque o `docker-compose.yml` a carrega por
+escrito.
+
+**Ela recusa subir com o que é da demonstração**, e diz qual foi o engano: sem
+senha, com `DEMO_TODAY`, com `SEED_APAGA_TUDO` ou sem fuso.
+
+**O fuso era um erro esperando o primeiro uso.** O container roda em UTC, e o
+"hoje" do sistema virava às 21h de Brasília: depois desse horário, a tela
+trataria amanhã como hoje. A demonstração nunca mostrou isso porque tem o dia
+fixo. Medido antes de corrigir — o mesmo instante dá dia 17 sem fuso e dia 16
+com `TZ=America/Sao_Paulo` —, e conferido na instância subida às 21h55.
+
+**Só responde na própria máquina.** O Postgres e a API não publicam porta, e a
+tela publica só em `127.0.0.1`. Pelo IP da rede, não abre.
+
+---
+
 ## O cadastro de remuneração passou a ser editável
 
 **Data:** 2026-09-07

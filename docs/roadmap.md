@@ -206,7 +206,7 @@ e teste.
 **Nenhum dado real entra antes destes quatro**, e a ordem é a do ADR 0013,
 item 6.
 
-- [ ] **configuração da instância real** — separada da demonstração: aplica
+- [x] **configuração da instância real** — separada da demonstração: aplica
       migração e nunca semeia, não fixa o "hoje", senha num `.env` fora do
       repositório, Postgres sem porta publicada e a aplicação escutando só em
       `127.0.0.1`.

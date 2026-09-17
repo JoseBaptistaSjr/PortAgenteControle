@@ -51,10 +51,24 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck@sha256:bb596a0d169b85ddd81d8b6d3a2ff6d5baf5fca10b97f575ebc647c3dff62b3d \
-            -s sh .githooks/pre-commit .githooks/test-pre-commit.sh
+            -s sh .githooks/pre-commit .githooks/test-pre-commit.sh \
+            apps/api/docker-entrypoint.production.sh
 
       - name: Teste do pre-commit
         run: .githooks/test-pre-commit.sh
+
+      # O que a configuração da instância real afirma, o teste da API confere
+      # lendo o arquivo. Que o Compose aceita o arquivo, só o Compose diz — e a
+      # senha vazia precisa ser recusada por ele, não descoberta na subida.
+      - name: Configuração da instância real
+        run: |
+          POSTGRES_PASSWORD=verificacao \
+            docker compose -f docker-compose.production.yml config -q
+          if POSTGRES_PASSWORD= \
+            docker compose -f docker-compose.production.yml config -q 2>/dev/null; then
+            echo 'A instância real aceitou subir sem senha.' >&2
+            exit 1
+          fi
 
   dominio:
     name: Domínio — tipos, lint e teste
