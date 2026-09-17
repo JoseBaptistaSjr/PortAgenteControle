@@ -166,9 +166,11 @@ A obra se cadastra no próprio painel — nome, local, tipo de folha e como a
 frequência chega —, e o **cadastro** de cada uma fica no link ao lado do nome
 dela: os dados da obra, desativar e reativar, e quem trabalha nela — nome,
 função, vínculo e observações, com o regime, a diária e o auxílio vigentes. A
-última linha da tabela cadastra alguém novo.
+última linha da tabela cadastra alguém novo, e embaixo dela se transfere alguém
+para outra obra a partir de um dia — cada obra lança os dias em que a pessoa
+esteve nela, e a quinzena é paga uma vez só, na obra onde terminou.
 
-![O cadastro de uma obra: os dados dela em cima, e embaixo quem trabalha nela — nome, admissão, saída, função, vínculo, observações e remuneração, com uma pessoa que já saiu, outra admitida no meio da quinzena e a linha de cadastrar alguém novo](docs/imagens/cadastro.png)
+![O cadastro de uma obra: os dados dela em cima, e embaixo quem trabalha nela — nome, admissão, saída, função, vínculo, observações e remuneração, com uma pessoa que já saiu, outra admitida no meio da quinzena, a linha de cadastrar alguém novo e o formulário de transferir para outra obra](docs/imagens/cadastro.png)
 
 > Mexer aqui **alcança a quinzena aberta e não move nenhuma quinzena já
 > fechada** — é o que a base congelada no fechamento existe para garantir, e a

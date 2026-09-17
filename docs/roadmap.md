@@ -248,12 +248,11 @@ item 6.
       especificação são a saída e a readmissão. O início e a saída aparecem na
       grade; no relatório de fechamento, quando ele existir.
 
-- [ ] **troca de obra com data** — o trecho do vínculo ganha obra. Quem troca no
-      meio da quinzena lança os dias em cada obra, e a conta sai num recibo só,
-      na obra onde a pessoa termina a quinzena (ADR 0015, "o que continua
-      fora").
-      **Pronto quando:** uma troca no meio da quinzena mostra cada dia na obra
-      em que a pessoa estava, e a quinzena dela é paga uma vez só.
+- [x] **troca de obra com data** — o trecho do vínculo ganhou obra, e a coluna
+      de obra do funcionário saiu. Transferir não é sair: sem dia no meio, sem
+      custo na gratificação. Cada obra lança os dias em que a pessoa estava
+      nela, e a quinzena é paga uma vez só, na obra onde terminou
+      ([ADR 0016](adr/0016-troca-de-obra.md)).
 
 - [ ] **backup e restauração**.
       **Pronto quando:** existe um comando que gera o backup fora do

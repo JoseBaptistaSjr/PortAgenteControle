@@ -170,7 +170,7 @@ const REGISTRATION = [
     role: 'Pedreiro',
     bond: 'COM_CARTEIRA',
     notes: '',
-    employments: [{ start: '2026-01-05', end: null }],
+    employments: [{ siteId: 'obra-1', start: '2026-01-05', end: null }],
     regime: 'PROPRIO',
     dailyWage: { cents: 16350, formatted: 'R$ 163,50' },
     allowance: { cents: 0, formatted: 'R$ 0,00' },
@@ -182,8 +182,8 @@ const REGISTRATION = [
     bond: 'TERCEIRIZADO',
     notes: '',
     employments: [
-      { start: '2026-01-05', end: '2026-03-10' },
-      { start: '2026-04-01', end: '2026-08-07' },
+      { siteId: 'obra-1', start: '2026-01-05', end: '2026-03-10' },
+      { siteId: 'obra-1', start: '2026-04-01', end: '2026-08-07' },
     ],
     regime: 'FORA_DO_CALCULO',
     dailyWage: null,
@@ -650,6 +650,44 @@ describe('o adiantamento, cobrado por decisão', () => {
   });
 });
 
+describe('quem foi transferido no meio da quinzena', () => {
+  it('aparece na obra antiga dizendo onde é pago, sem recibo por aqui', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const body =
+          url === '/api/obras'
+            ? SITES
+            : url.endsWith('/apuracao')
+              ? TALLY
+              : url.endsWith('/calculo')
+                ? {
+                    ...CALCULATION,
+                    workers: [
+                      {
+                        id: 'func-01',
+                        name: 'Alfa Fulano',
+                        regime: 'PROPRIO',
+                        dailyWage: null,
+                        breakdown: null,
+                        paidAt: 'Obra Travessa Fictícia',
+                      },
+                    ],
+                  }
+                : [];
+        return Promise.resolve(new Response(JSON.stringify(body)));
+      }),
+    );
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+
+    expect(
+      await screen.findByText('paga em Obra Travessa Fictícia'),
+    ).toBeDefined();
+    expect(screen.queryByTitle(/Ver recibo/)).toBeNull();
+  });
+});
+
 describe('a closed period', () => {
   it('records nothing and offers the receipt instead', async () => {
     stubFetch({
@@ -927,6 +965,36 @@ describe('o cadastro de funcionários', () => {
       expect(posted).toHaveLength(1);
     });
     expect(posted[0]?.method).toBe('PATCH');
+  });
+
+  it('transfere para outra obra a partir de um dia, só quem está com vínculo aberto', async () => {
+    await openRegistration();
+    const form = screen.getByRole('form', {
+      name: 'Transferir para outra obra',
+    });
+    const [quem, obra] = Array.from(form.querySelectorAll('select'));
+    // Delta Beltrano já saiu: não há o que transferir.
+    expect(quem?.textContent).not.toContain('Delta Beltrano');
+
+    fireEvent.change(quem as HTMLSelectElement, {
+      target: { value: 'func-01' },
+    });
+    fireEvent.change(obra as HTMLSelectElement, {
+      target: { value: 'obra-2' },
+    });
+    fireEvent.change(form.querySelector('input') as HTMLInputElement, {
+      target: { value: '2026-08-24' },
+    });
+    fireEvent.click(screen.getByText('Transferir', { selector: 'button' }));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      method: 'POST',
+      url: '/api/funcionarios/func-01/transferencia',
+      body: { siteId: 'obra-2', day: '2026-08-24' },
+    });
   });
 
   it('oferece readmitir só a quem já saiu', async () => {

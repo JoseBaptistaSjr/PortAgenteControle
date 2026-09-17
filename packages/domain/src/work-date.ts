@@ -103,6 +103,13 @@ export function nextDay(date: WorkDate): WorkDate {
   return of(year + 1, 1, 1);
 }
 
+export function previousDay(date: WorkDate): WorkDate {
+  const { year, month, day } = partsOf(date);
+  if (day > 1) return of(year, month, day - 1);
+  if (month > 1) return of(year, month - 1, daysInMonth(year, month - 1));
+  return of(year - 1, 12, 31);
+}
+
 /**
  * Every day from `start` to `end`, both included.
  *

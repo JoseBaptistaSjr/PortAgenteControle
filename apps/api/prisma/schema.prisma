@@ -64,7 +64,7 @@ model Site {
   /// Inactive leaves the panel and deletes nothing. A site with people on it
   /// cannot be deactivated: their presence would keep running unseen.
   active            Boolean           @default(true)
-  workers           Worker[]
+  employments       Employment[]
 }
 
 /// The tie a person has with the company. Not how they are paid — that is
@@ -84,8 +84,6 @@ enum Bond {
 model Worker {
   id      String           @id
   name    String
-  siteId  String
-  site    Site             @relation(fields: [siteId], references: [id])
   role    String
   bond    Bond             @default(NAO_INFORMADO)
   notes   String           @default("")
@@ -99,9 +97,9 @@ model Worker {
   entries     DailyEntry[]
   bases       PeriodWageBase[]
   advances    Advance[]
+  /// Where the person works is not a column here: it is the site of each
+  /// stretch below, so a transfer on a date has somewhere to be written.
   employments Employment[]
-
-  @@index([siteId])
 }
 
 /// One stretch of a person's tie with the company, both days included.
@@ -114,11 +112,16 @@ model Employment {
   id       String    @id
   workerId String
   worker   Worker    @relation(fields: [workerId], references: [id])
+  /// The site of this stretch. A transfer ends one stretch and opens the next
+  /// on another site, with no day in between. See ADR 0016.
+  siteId   String
+  site     Site      @relation(fields: [siteId], references: [id])
   startsOn DateTime  @db.Date
   /// The last day the person belonged, or nothing while the tie is open.
   endsOn   DateTime? @db.Date
 
   @@index([workerId])
+  @@index([siteId])
 }
 
 /// A closing period, and it belongs to the **company**.

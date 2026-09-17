@@ -3,7 +3,13 @@ import { api } from '../api.js';
 import type { RegistrationValues } from '../api.js';
 import { BONDS } from '../labels.js';
 import { toCents, toField } from '../money-field.js';
-import type { Bond, RegistrationView, SiteView, WageRegime } from '../types.js';
+import type {
+  Bond,
+  RegistrationView,
+  SiteSummary,
+  SiteView,
+  WageRegime,
+} from '../types.js';
 import { SiteEditor } from './SiteForm.js';
 
 const REGIME_LABEL: Record<WageRegime, string> = {
@@ -88,6 +94,7 @@ export function RegistrationScreen({
   readonly onError: (message: string) => void;
 }): React.JSX.Element {
   const [site, setSite] = useState<SiteView | undefined>();
+  const [sites, setSites] = useState<readonly SiteSummary[]>([]);
   const [people, setPeople] = useState<
     readonly RegistrationView[] | undefined
   >();
@@ -96,6 +103,7 @@ export function RegistrationScreen({
   const load = useCallback(async () => {
     try {
       setSite(await api.site(siteId));
+      setSites(await api.sites());
       setPeople(await api.registration(siteId));
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
@@ -237,6 +245,19 @@ export function RegistrationScreen({
           Obra inativa: reative-a para cadastrar alguém nela.
         </p>
       )}
+      <TransferForm
+        people={people.filter(
+          (person) =>
+            person.employments[person.employments.length - 1]?.end === null,
+        )}
+        destinations={sites.filter(
+          (each) => each.active && each.id !== site.id,
+        )}
+        busy={busy === 'transferencia'}
+        onTransfer={(workerId, destination, day) =>
+          run('transferencia', () => api.transfer(workerId, destination, day))
+        }
+      />
     </section>
   );
 }
@@ -391,5 +412,88 @@ function Row({
         </button>
       </td>
     </tr>
+  );
+}
+
+/**
+ * Transferir alguém desta obra para outra, a partir de um dia.
+ *
+ * Não é saída: o vínculo continua sem dia no meio, e a gratificação não é
+ * tocada. Cada obra lança os dias em que a pessoa esteve nela, e a quinzena
+ * é paga uma vez só, na obra onde terminou.
+ */
+function TransferForm({
+  people,
+  destinations,
+  busy,
+  onTransfer,
+}: {
+  readonly people: readonly RegistrationView[];
+  readonly destinations: readonly SiteSummary[];
+  readonly busy: boolean;
+  readonly onTransfer: (
+    workerId: string,
+    siteId: string,
+    day: string,
+  ) => Promise<boolean>;
+}): React.JSX.Element | null {
+  const [worker, setWorker] = useState('');
+  const [destination, setDestination] = useState('');
+  const [day, setDay] = useState('');
+
+  if (people.length === 0 || destinations.length === 0) return null;
+
+  return (
+    <form
+      className="formulario-obra transferencia"
+      aria-label="Transferir para outra obra"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onTransfer(worker, destination, day).then((ok) => {
+          if (ok) {
+            setWorker('');
+            setDestination('');
+            setDay('');
+          }
+        });
+      }}
+    >
+      <label>
+        Transferir
+        <select value={worker} onChange={(e) => setWorker(e.target.value)}>
+          <option value="">quem</option>
+          {people.map((person) => (
+            <option key={person.id} value={person.id}>
+              {person.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        para
+        <select
+          value={destination}
+          onChange={(e) => setDestination(e.target.value)}
+        >
+          <option value="">obra</option>
+          {destinations.map((each) => (
+            <option key={each.id} value={each.id}>
+              {each.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        a partir de
+        <input
+          type="date"
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        />
+      </label>
+      <button type="submit" disabled={busy}>
+        Transferir
+      </button>
+    </form>
   );
 }

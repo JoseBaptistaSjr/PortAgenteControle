@@ -11,7 +11,10 @@ import * as WorkedDays from '../src/worked-days.js';
 import * as Employments from '../src/employment.js';
 
 /** Vinculado desde muito antes de qualquer período daqui. */
-const ALWAYS = Employments.hire(WorkDates.workDate('2000-01-01'));
+const ALWAYS = Employments.hire(
+  WorkDates.workDate('2000-01-01'),
+  siteId('obra-1'),
+);
 
 const SITE = siteId('obra-1');
 const WORKER = workerId('func-1');

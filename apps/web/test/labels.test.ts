@@ -17,6 +17,7 @@ const day = (
   weekend: false,
   waived: false,
   forfeits: false,
+  elsewhere: false,
   ...overrides,
 });
 
@@ -145,6 +146,17 @@ describe('what the screen refuses to let anyone record', () => {
       canRecord(
         'OPEN',
         day({ status: 'AFTER_DEPARTURE', day: '2026-08-17' }),
+        today,
+      ),
+    ).toBe(false);
+  });
+
+  it('refuses a day the person spent on another site', () => {
+    // A obra onde a pessoa estava é que lança aquele dia.
+    expect(
+      canRecord(
+        'OPEN',
+        day({ status: 'WORKED', day: '2026-08-17', elsewhere: true }),
         today,
       ),
     ).toBe(false);

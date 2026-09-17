@@ -147,6 +147,13 @@ export const api = {
       body: JSON.stringify({ start, end }),
     }),
 
+  /** Transferir para outra obra a partir de um dia. Não é saída. */
+  transfer: (workerId: string, siteId: string, day: string) =>
+    request<RegistrationView>(`/funcionarios/${workerId}/transferencia`, {
+      method: 'POST',
+      body: JSON.stringify({ siteId, day }),
+    }),
+
   /** Readmitir: abre um vínculo novo, e os antigos ficam como estavam. */
   readmit: (workerId: string, day: string) =>
     request<RegistrationView>(`/funcionarios/${workerId}/readmissao`, {

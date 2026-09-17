@@ -21,6 +21,30 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A troca de obra passou a ter data, e a quinzena continua sendo paga uma vez
+
+**Data:** 2026-09-19
+
+Trocar alguém de obra levava a quinzena inteira junto, inclusive os dias já
+passados na obra antiga. Agora a tela de cadastro da obra tem **transferir para
+outra obra a partir de um dia** — [ADR 0016](docs/adr/0016-troca-de-obra.md).
+
+**Transferir não é sair.** O vínculo continua sem dia no meio, e a gratificação
+não é tocada.
+
+**Cada obra lança os seus dias.** A grade da obra antiga mostra a pessoa com os
+dias da obra nova esmaecidos e sem clique, e vice-versa; lançar de uma obra um
+dia em que a pessoa estava na outra é recusado, dizendo onde lançar.
+
+**Um recibo só, na obra onde a quinzena terminou.** A conta soma os dias das
+duas obras. A outra obra mostra "paga em …" no lugar do valor, e recusa o
+recibo dizendo onde ele sai. O adiantamento é cobrado na obra que paga.
+
+Quem foi transferido passa a aparecer no cadastro da obra nova. Uma quinzena
+fechada não troca de obra: reabra antes.
+
+---
+
 ## O vínculo passou a ter datas, e o sistema deixou de pagar quem não pertencia
 
 **Data:** 2026-09-18

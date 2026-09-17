@@ -17,7 +17,10 @@ import { worker } from '../src/worker.js';
 import * as Employments from '../src/employment.js';
 
 /** Vinculado desde muito antes de qualquer período daqui. */
-const ALWAYS = Employments.hire(WorkDates.workDate('2000-01-01'));
+const ALWAYS = Employments.hire(
+  WorkDates.workDate('2000-01-01'),
+  siteId('obra-1'),
+);
 
 const SITE_ID = siteId('obra-1');
 const WORKER_ID = workerId('func-1');

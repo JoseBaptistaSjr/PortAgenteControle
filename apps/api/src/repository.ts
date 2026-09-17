@@ -56,7 +56,13 @@ export interface RegistrationRecord extends WorkerRegistration {
 }
 
 export interface WorkerTallyInput {
+  /** `worker.siteId` é a obra que paga a quinzena dela. */
   readonly worker: Worker;
+  /**
+   * Se é esta obra que paga. Quem foi transferido no meio aparece nas duas
+   * obras, e só a do fim da quinzena faz a conta e emite o recibo.
+   */
+  readonly paidHere: boolean;
   readonly entries: readonly DailyEntry[];
   /** Os dias em que a pessoa pertencia — antes e depois disso ninguém a paga. */
   readonly history: EmploymentHistory;
@@ -102,9 +108,21 @@ export class Repository {
     await this.prisma.site.update({ where: { id }, data: { active } });
   }
 
-  /** Quantas pessoas estão cadastradas na obra. */
-  async workersOnSite(id: string): Promise<number> {
-    return this.prisma.worker.count({ where: { siteId: id } });
+  /**
+   * Quantas pessoas estão na obra de hoje em diante: vínculo aberto nela, ou
+   * que ainda não terminou. Quem saiu ou foi transferido já não conta.
+   */
+  async workersOnSite(id: string, today: WorkDate): Promise<number> {
+    return this.prisma.worker.count({
+      where: {
+        employments: {
+          some: {
+            siteId: id,
+            OR: [{ endsOn: null }, { endsOn: { gte: toColumnDate(today) } }],
+          },
+        },
+      },
+    });
   }
 
   /** Every period of the company, oldest first. They are the same for all
@@ -144,17 +162,20 @@ export class Repository {
    * it froze. Somebody registered afterwards was not there to be settled, and
    * does not show up in a fortnight that was already reviewed.
    *
-   * An open one holds whoever belonged on any of its days: somebody admitted
-   * after it, or gone before it, is not in it at all.
+   * An open one holds whoever was on this site on any of its days: somebody
+   * admitted after it, gone before it, or on another site the whole time, is
+   * not in it at all. Somebody who moved partway is in both sites — each
+   * records its own days — and is paid on one (ADR 0016).
    */
   async tallyInputs(
     record: SitePeriodRecord,
   ): Promise<readonly WorkerTallyInput[]> {
     const period = record.sitePeriod.period;
     const closed = period.status === 'CLOSED';
+    const site = record.sitePeriod.siteId;
     const rows = await this.prisma.worker.findMany({
       where: {
-        siteId: record.sitePeriod.siteId,
+        employments: { some: { siteId: site } },
         ...(closed ? { bases: { some: { periodId: record.id } } } : {}),
       },
       orderBy: { name: 'asc' },
@@ -169,9 +190,8 @@ export class Repository {
     });
 
     const startsOn = toColumnDate(period.start);
-    const workers = rows.filter(
-      (row) =>
-        closed || Employments.overlaps(historyOf(row.employments), period),
+    const workers = rows.filter((row) =>
+      Employments.presentAt(historyOf(row.employments), site, period),
     );
 
     return workers.map((row) => {
@@ -182,9 +202,12 @@ export class Repository {
         bonusPerDayCents: BONUS_PER_DAY,
         allowanceCents: row.allowanceCents,
       };
+      const history = historyOf(row.employments);
+      const paying = Employments.payingSite(history, period) ?? site;
       return {
-        worker: buildWorker(workerId(row.id), row.name, siteId(row.siteId)),
-        history: historyOf(row.employments),
+        worker: buildWorker(workerId(row.id), row.name, paying),
+        paidHere: paying === site,
+        history,
         entries: row.entries.map((entry) => {
           const worker = workerId(entry.workerId);
           const onDay = toWorkDate(entry.onDay);
@@ -243,16 +266,21 @@ export class Repository {
     });
   }
 
-  /** O cadastro de quem trabalha numa obra, por nome. */
+  /**
+   * O cadastro de quem é da obra: a obra do último trecho do vínculo. Quem foi
+   * transferido aparece na obra nova; quem saiu, na obra de onde saiu.
+   */
   async registrationOfSite(
     site: string,
   ): Promise<ReadonlyArray<RegistrationRecord>> {
     const rows = await this.prisma.worker.findMany({
-      where: { siteId: site },
+      where: { employments: { some: { siteId: site } } },
       orderBy: { name: 'asc' },
       include: { employments: { orderBy: { startsOn: 'asc' } } },
     });
-    return rows.map((row) => toRegistrationRecord(row));
+    return rows
+      .map((row) => toRegistrationRecord(row))
+      .filter((person) => person.siteId === site);
   }
 
   async registrationOf(id: string): Promise<RegistrationRecord> {
@@ -274,14 +302,12 @@ export class Repository {
 
   async createWorker(
     id: string,
-    site: string,
     values: WorkerRegistration,
     history: EmploymentHistory,
   ): Promise<void> {
     await this.prisma.worker.create({
       data: {
         id,
-        siteId: site,
         ...toColumns(values),
         employments: { create: employmentRows(id, history) },
       },
@@ -308,6 +334,11 @@ export class Repository {
         })),
       }),
     ]);
+  }
+
+  /** Transferir, ou qualquer mudança que precise conferir a obra de destino. */
+  async siteIsActive(id: string): Promise<boolean> {
+    return (await this.site(id)).active;
   }
 
   /** Os dias em que há algo lançado para a pessoa, em qualquer fechamento. */
@@ -344,8 +375,15 @@ export class Repository {
     });
   }
 
-  /** Os adiantamentos de uma obra, com o que cada fechamento já cobrou. */
-  async advancesOfSite(site: string): Promise<
+  /**
+   * Os adiantamentos que uma obra cobra neste fechamento, com o que cada
+   * fechamento já cobrou: os de quem ela paga na quinzena. O desconto sai no
+   * recibo, e o recibo é um só (ADR 0016).
+   */
+  async advancesOfSite(
+    site: string,
+    period: Period,
+  ): Promise<
     ReadonlyArray<{
       readonly id: string;
       readonly workerId: string;
@@ -358,21 +396,32 @@ export class Repository {
     }>
   > {
     const rows = await this.prisma.advance.findMany({
-      where: { worker: { siteId: site } },
-      include: { worker: true, instalments: true },
+      where: { worker: { employments: { some: { siteId: site } } } },
+      include: {
+        worker: {
+          include: { employments: { orderBy: { startsOn: 'asc' } } },
+        },
+        instalments: true,
+      },
       orderBy: { id: 'asc' },
     });
 
-    return rows.map((row) => ({
-      id: row.id,
-      workerId: row.workerId,
-      workerName: row.worker.name,
-      totalCents: row.totalCents,
-      instalments: row.instalments.map((each) => ({
-        periodId: each.periodId,
-        amountCents: each.amountCents,
-      })),
-    }));
+    return rows
+      .filter(
+        (row) =>
+          Employments.payingSite(historyOf(row.worker.employments), period) ===
+          site,
+      )
+      .map((row) => ({
+        id: row.id,
+        workerId: row.workerId,
+        workerName: row.worker.name,
+        totalCents: row.totalCents,
+        instalments: row.instalments.map((each) => ({
+          periodId: each.periodId,
+          amountCents: each.amountCents,
+        })),
+      }));
   }
 
   async advance(id: string): Promise<{
@@ -555,9 +604,10 @@ export class Repository {
 }
 
 function historyOf(
-  rows: ReadonlyArray<{ startsOn: Date; endsOn: Date | null }>,
+  rows: ReadonlyArray<{ siteId: string; startsOn: Date; endsOn: Date | null }>,
 ): EmploymentHistory {
   return rows.map((row) => ({
+    siteId: siteId(row.siteId),
     start: toWorkDate(row.startsOn),
     end: row.endsOn === null ? undefined : toWorkDate(row.endsOn),
   }));
@@ -566,9 +616,10 @@ function historyOf(
 function employmentRows(
   worker: string,
   history: EmploymentHistory,
-): Array<{ id: string; startsOn: Date; endsOn: Date | null }> {
+): Array<{ id: string; siteId: string; startsOn: Date; endsOn: Date | null }> {
   return history.map((stretch, index) => ({
     id: `${worker}-vinculo-${index + 1}`,
+    siteId: stretch.siteId,
     startsOn: toColumnDate(stretch.start),
     endsOn: stretch.end === undefined ? null : toColumnDate(stretch.end),
   }));
@@ -576,8 +627,11 @@ function employmentRows(
 
 function toRegistrationRecord(row: {
   id: string;
-  siteId: string;
-  employments: ReadonlyArray<{ startsOn: Date; endsOn: Date | null }>;
+  employments: ReadonlyArray<{
+    siteId: string;
+    startsOn: Date;
+    endsOn: Date | null;
+  }>;
   name: string;
   role: string;
   bond: WorkerRegistration['bond'];
@@ -586,10 +640,12 @@ function toRegistrationRecord(row: {
   dailyWageCents: number | null;
   allowanceCents: number;
 }): RegistrationRecord {
+  const history = historyOf(row.employments);
   return {
     id: row.id,
-    siteId: row.siteId,
-    history: historyOf(row.employments),
+    // A obra de agora é a do último trecho, e não uma coluna à parte.
+    siteId: Employments.currentSite(history) ?? '',
+    history,
     name: row.name,
     role: row.role,
     bond: row.bond,

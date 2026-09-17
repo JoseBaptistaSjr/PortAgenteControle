@@ -3,6 +3,7 @@ import {
   BONUS_PER_DAY,
   Employments,
   WorkDates,
+  siteId,
 } from '@portagentecontrole/domain';
 import type { EmploymentHistory } from '@portagentecontrole/domain';
 import { random } from './random.js';
@@ -51,6 +52,7 @@ export interface SeedSite {
 export interface SeedWorker {
   readonly id: string;
   readonly name: string;
+  /** A obra onde a pessoa foi admitida. A de cada dia está no vínculo. */
   readonly siteId: string;
   readonly role: string;
   readonly bond:
@@ -98,18 +100,22 @@ export interface SeedWageBase {
 /** Um trecho do vínculo de alguém, os dois dias incluídos. */
 export interface SeedEmployment {
   readonly workerId: string;
+  readonly siteId: string;
   readonly start: WorkDate;
   readonly end: WorkDate | undefined;
 }
 
 /**
- * Quando todo mundo foi admitido, e as duas exceções que a demonstração
+ * Quando todo mundo foi admitido, e as três exceções que a demonstração
  * precisa mostrar.
  *
  * Bravo sai no meio da quinzena fechada, e perde a gratificação dela. Quilo
  * entra no meio da aberta, e ganha a dele pelos dias trabalhados. Os dois são
  * do regime próprio — sem gratificação a diferença não apareceria —, da mesma
  * obra, que não é a da captura da apuração, e nenhum tem adiantamento.
+ *
+ * Tango, da mesma obra, é transferido para a Obra Rua Inventada no meio da
+ * quinzena aberta: cada obra lança os dias dele, e só a de destino o paga.
  */
 export const ADMITTED_ON = WorkDates.workDate('2026-01-05');
 export const LEAVES = {
@@ -120,13 +126,27 @@ export const ARRIVES = {
   workerId: 'func-11',
   on: WorkDates.workDate('2026-08-19'),
 };
+export const MOVES = {
+  workerId: 'func-20',
+  to: 'obra-1',
+  on: WorkDates.workDate('2026-08-24'),
+};
 
-function historyOf(worker: string): EmploymentHistory {
-  if (worker === ARRIVES.workerId) return Employments.hire(ARRIVES.on);
-  const hired = Employments.hire(ADMITTED_ON);
-  return worker === LEAVES.workerId
-    ? Employments.dismiss(hired, LEAVES.on)
-    : hired;
+function historyFor(worker: {
+  readonly id: string;
+  readonly siteId: string;
+}): EmploymentHistory {
+  const where = siteId(worker.siteId);
+  if (worker.id === ARRIVES.workerId)
+    return Employments.hire(ARRIVES.on, where);
+  const hired = Employments.hire(ADMITTED_ON, where);
+  if (worker.id === LEAVES.workerId) {
+    return Employments.dismiss(hired, LEAVES.on);
+  }
+  if (worker.id === MOVES.workerId) {
+    return Employments.transfer(hired, siteId(MOVES.to), MOVES.on);
+  }
+  return hired;
 }
 
 /** Um adiantamento, com o valor cheio. O saldo não existe como campo. */
@@ -312,6 +332,12 @@ export function buildSeedData(): SeedData {
       ? { ...worker, dailyWageCents: worker.dailyWageCents + 1500 }
       : worker,
   );
+  const histories = new Map(
+    registered.map((worker) => [worker.id, historyFor(worker)] as const),
+  );
+  const historyOf = (worker: string): EmploymentHistory =>
+    histories.get(worker) ?? [];
+
   // O fechamento congela a base de quem pertencia em algum dia da quinzena.
   const bases: SeedWageBase[] = periods
     .filter((period) => period.status === 'CLOSED')
@@ -333,6 +359,7 @@ export function buildSeedData(): SeedData {
   const employments: SeedEmployment[] = registered.flatMap((worker) =>
     historyOf(worker.id).map((stretch) => ({
       workerId: worker.id,
+      siteId: stretch.siteId,
       start: stretch.start,
       end: stretch.end,
     })),
