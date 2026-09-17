@@ -21,6 +21,31 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## As folhas de ponto saem em PDF, prontas para a obra assinar
+
+**Data:** 2026-09-19
+
+O papel que vai para o canteiro e volta assinado passou a sair do sistema —
+`dominio.md` §8, e o primeiro documento da fila da rotina do escritório.
+
+**Cada obra imprime a folha que ela usa.** A semanal traz um bloco por pessoa,
+com uma célula por dia de segunda a sábado; a diária traz uma linha por pessoa,
+com função e espaço para assinar. Obra de folha semanal recusa imprimir a
+diária, e vice-versa; obra que não usa folha recusa as duas.
+
+**No painel**, uma data escolhida uma vez vale para todos os links: a folha de
+cada obra, a semana inteira de uma obra diária, e o maço de todas as obras
+ativas de cada tipo. Sem data, é a semana de hoje — ou hoje.
+
+**Entra na folha quem estava na obra naqueles dias.** Quem chegou no meio da
+semana assina os dias dele; quem saiu ou foi transferido antes assina na outra
+obra.
+
+**A obra ganhou o rodapé da folha** no cadastro: o recado que sai no pé do
+papel, e em nenhum outro lugar.
+
+---
+
 ## O cadastro de uma obra inteira se salva de uma vez
 
 **Data:** 2026-09-19

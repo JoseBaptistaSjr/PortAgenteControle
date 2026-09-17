@@ -3,6 +3,7 @@ import type {
   DailyEntry,
   EmploymentHistory,
   Period,
+  SheetCandidate,
   Site,
   SiteDetails,
   SitePeriod,
@@ -112,6 +113,31 @@ export class Repository {
    * Quantas pessoas estão na obra de hoje em diante: vínculo aberto nela, ou
    * que ainda não terminou. Quem saiu ou foi transferido já não conta.
    */
+  async peopleOnSite(
+    site: string,
+    from: WorkDate,
+    to: WorkDate,
+  ): Promise<ReadonlyArray<SheetCandidate>> {
+    const rows = await this.prisma.worker.findMany({
+      where: {
+        employments: {
+          some: {
+            siteId: site,
+            startsOn: { lte: toColumnDate(to) },
+            OR: [{ endsOn: null }, { endsOn: { gte: toColumnDate(from) } }],
+          },
+        },
+      },
+      orderBy: { name: 'asc' },
+      include: { employments: { orderBy: { startsOn: 'asc' } } },
+    });
+    return rows.map((row) => ({
+      name: row.name,
+      role: row.role,
+      history: historyOf(row.employments),
+    }));
+  }
+
   async workersOnSite(id: string, today: WorkDate): Promise<number> {
     return this.prisma.worker.count({
       where: {
@@ -684,6 +710,7 @@ function toSite(row: {
   location: string;
   sheetType: 'SEMANAL' | 'DIARIA' | 'NENHUMA';
   attendanceControl: 'INTERNO_DIARIO' | 'ENCARREGADO_PERIODICO';
+  footer: string;
   active: boolean;
 }): Site {
   return buildSite(
@@ -693,6 +720,7 @@ function toSite(row: {
       location: row.location,
       sheetType: row.sheetType,
       attendanceControl: row.attendanceControl,
+      footer: row.footer,
     },
     row.active,
   );

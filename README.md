@@ -159,8 +159,20 @@ na aberta, a primeira linha avisa que é prévia.
 
 | | |
 |---|---|
-| ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
+| ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, os links das folhas de ponto e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
 | O painel: a obra e o fechamento nascem ali — o fechamento com **as datas que você escolher**, e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
+
+As **folhas de ponto** saem do painel, em PDF: a da semana, a do dia, a semana
+inteira de uma obra diária e o maço de todas as obras ativas de cada tipo. Cada
+obra imprime a folha que ela usa, com quem estava nela naqueles dias e o rodapé
+que ela mandar.
+
+![A folha de ponto semanal em PDF, com um bloco por pessoa e uma célula por dia de segunda a sábado](docs/imagens/folha.png)
+
+> A folha semanal da obra, gerada do seed: um bloco por pessoa, com a função ao
+> lado do nome, e uma célula por dia de segunda a sábado para assinar. É o
+> caminho contrário do resto do sistema — sai em branco e volta preenchida à
+> mão. No pé, o recado que a obra mandou escrever.
 
 A obra se cadastra no próprio painel — nome, local, tipo de folha e como a
 frequência chega —, e o **cadastro** de cada uma fica no link ao lado do nome

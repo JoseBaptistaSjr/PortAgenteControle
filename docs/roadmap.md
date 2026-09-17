@@ -281,11 +281,11 @@ possível, mas obriga a manter o original aberto ao lado.
       linhas vai gravar e manda **só as alteradas**. Linha recusada para a
       fila e a mensagem diz de quem ela é; as anteriores ficam gravadas.
 
-- [ ] **folhas de ponto** — `dominio.md` §8: semanal para obra de tipo
-      semanal, diária para obra de tipo diária; de uma obra, de todas as
-      ativas, e a semana diária inteira. O **rodapé** da obra entra aqui.
-      **Pronto quando:** a folha sai em PDF pronta para imprimir, com a lista
-      de ativos da obra no dia em que é gerada.
+- [x] **folhas de ponto** — `dominio.md` §8: semanal para obra de folha
+      semanal, diária para obra de folha diária, de uma obra, de todas as
+      ativas do tipo e a semana diária inteira. Entra quem estava na obra em
+      algum dia da folha — quem chegou no meio da semana, e não quem foi
+      transferido ou saiu antes. O **rodapé** da obra entrou junto.
 
 - [ ] **dados da empresa no recibo** — nome, cidade e logo, configurados na
       instância e **fora do Git**, como tudo que é real.

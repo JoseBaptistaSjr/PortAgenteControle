@@ -61,6 +61,8 @@ model Site {
   location          String
   sheetType         SheetType
   attendanceControl AttendanceControl @default(ENCARREGADO_PERIODICO)
+  /// O que a obra manda escrever no pé da folha de ponto. Só aparece lá.
+  footer            String            @default("")
   /// Inactive leaves the panel and deletes nothing. A site with people on it
   /// cannot be deactivated: their presence would keep running unseen.
   active            Boolean           @default(true)

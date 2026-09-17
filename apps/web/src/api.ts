@@ -46,6 +46,11 @@ export interface RegistrationValues {
   readonly allowanceCents: number;
 }
 
+/** Data escolhida vira parâmetro; vazia, a API decide com o relógio dela. */
+function query(name: string, value: string): string {
+  return value === '' ? '' : `?${name}=${value}`;
+}
+
 /** O que o ciclo da tela quer dizer, no vocabulário da API. */
 function kindOf(choice: EntryChoice): string {
   if (choice === 'SICK_NOTE') return 'SICK_NOTE';
@@ -116,6 +121,25 @@ export const api = {
       }),
     });
   },
+
+  /**
+   * As folhas de ponto, por endereço — como o recibo, quem exibe é o
+   * navegador. Sem data, a API usa a semana de hoje, ou hoje.
+   */
+  weeklySheetUrl: (siteId: string, week: string) =>
+    `/api/obras/${siteId}/folha-semanal.pdf${query('semana', week)}`,
+
+  dailySheetUrl: (siteId: string, day: string) =>
+    `/api/obras/${siteId}/folha-diaria.pdf${query('dia', day)}`,
+
+  weekOfDailySheetsUrl: (siteId: string, week: string) =>
+    `/api/obras/${siteId}/folhas-da-semana.pdf${query('semana', week)}`,
+
+  allWeeklySheetsUrl: (week: string) =>
+    `/api/folhas-semanais.pdf${query('semana', week)}`,
+
+  allDailySheetsUrl: (day: string) =>
+    `/api/folhas-diarias.pdf${query('dia', day)}`,
 
   /** Endereço, não requisição: o PDF é aberto pelo navegador, que sabe
    * exibi-lo melhor do que qualquer coisa que a tela fizesse com os bytes. */

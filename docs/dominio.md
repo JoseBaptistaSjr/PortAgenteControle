@@ -284,6 +284,11 @@ nenhum é elegível — a regra pune ocorrência registrada, não silêncio.
 |---|---|
 | Folha de ponto **semanal** | obras de tipo `semanal`; segunda a sábado, com campo de assinatura por dia |
 | Folha de ponto **diária** | obras de tipo `diaria`; um dia, uma assinatura |
+
+**Quem entra na folha** é quem estava na obra em algum dia dela: quem chega no
+meio da semana assina os dias dele, e quem saiu ou foi transferido antes assina
+na outra obra. A folha é papel em branco — não sabe de fechamento nem de
+lançamento — e leva o **rodapé** da obra no pé.
 | Relatório de fechamento | por fechamento, com faltas, atestados e observações |
 | Relatório mensal | agrega as quinzenas no intervalo do mês |
 | Relatório de cesta básica | elegíveis e não elegíveis, com motivo |
@@ -447,12 +452,15 @@ quinzenas. Hoje o fechamento é **da empresa**, com datas únicas —
 junto saiu depois, e o fechamento passou a ser a revisão da empresa inteira
 ([ADR 0014](adr/0014-fechar-e-a-revisao.md)).
 
-### 11.6 Os documentos da seção 8 que o código não gera
+### 11.6 Os documentos da seção 8 que o código ainda não gera
 
-Cesta básica (seção 7), relatório de fechamento, relatório mensal, relatório de
-remuneração impresso e folhas de ponto semanal e diária. Estavam fora do escopo
-por decisão; com o [ADR 0013](adr/0013-uso-real.md) entraram, e o estado de
-cada um está no roadmap.
+Cesta básica (seção 7), relatório de fechamento, relatório mensal e relatório de
+remuneração impresso. Estavam fora do escopo por decisão; com o
+[ADR 0013](adr/0013-uso-real.md) entraram, e o estado de cada um está no
+roadmap.
+
+As **folhas de ponto** saíram desta lista: semanal e diária são impressas em
+PDF, com quem estava na obra em cada dia.
 
 Continuam fora: distinção entre primeira e segunda quinzena, empréstimo e
 salário-família.

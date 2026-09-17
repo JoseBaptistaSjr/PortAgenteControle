@@ -28,6 +28,9 @@ export { worker } from './worker.js';
 export type { Employment, EmploymentHistory, Standing } from './employment.js';
 export * as Employments from './employment.js';
 
+export type { SheetCandidate, Timesheet, TimesheetLine } from './timesheet.js';
+export * as Timesheets from './timesheet.js';
+
 export type { HalfDays, DayAmount } from './worked-days.js';
 export * as WorkedDays from './worked-days.js';
 
