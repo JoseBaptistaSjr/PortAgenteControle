@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Attendance,
+  Employments,
   Entries,
   Periods,
   WorkedDays,
@@ -9,9 +10,21 @@ import {
   workerId,
 } from '@portagentecontrole/domain';
 import { WorkDates } from '@portagentecontrole/domain';
-import { buildSeedData, CLOSED_PERIOD, TALLIED_UNTIL } from '../seed/data.js';
+import {
+  ARRIVES,
+  buildSeedData,
+  CLOSED_PERIOD,
+  LEAVES,
+  TALLIED_UNTIL,
+} from '../seed/data.js';
 
 const data = buildSeedData();
+
+/** O vínculo de uma pessoa, do jeito que o seed o gravou. */
+const historyOf = (worker: string): Employments.EmploymentHistory =>
+  data.employments
+    .filter((each) => each.workerId === worker)
+    .map((each) => ({ start: each.start, end: each.end }));
 
 const closedPeriod = data.periods.find((period) => period.status === 'CLOSED');
 
@@ -44,6 +57,7 @@ const tallyFor = (workerName: string) => {
     workerId(worker.id),
     entries,
     fixedClock(CLOSED_PERIOD.end),
+    historyOf(worker.id),
   );
 };
 
@@ -212,11 +226,14 @@ describe('the demonstration shows the bonus rule in all three states', () => {
               return Entries.worked(id, entry.day);
             });
 
+          const history = historyOf(person.id);
+          if (!Employments.overlaps(history, subject.period)) continue;
           const tally = Attendance.tallyPeriod(
             subject,
             workerId(person.id),
             entries,
             clock,
+            history,
           );
 
           const wiping = tally.days.filter((each) => each.forfeits);
@@ -290,7 +307,7 @@ describe('o seed só grava o que o sistema alcança pelo próprio caminho', () =
   const closed = data.periods.filter((each) => each.status === 'CLOSED');
   const open = data.periods.filter((each) => each.status !== 'CLOSED');
 
-  it('congela base só em quinzena fechada, e para todo mundo nela', () => {
+  it('congela base só em quinzena fechada, e para quem tinha vínculo nela', () => {
     // A base nasce no fechamento. Aberta, a quinzena lê o cadastro.
     for (const period of open) {
       expect(data.bases.filter((each) => each.periodId === period.id)).toEqual(
@@ -303,7 +320,28 @@ describe('o seed só grava o que o sistema alcança pelo próprio caminho', () =
           .filter((each) => each.periodId === period.id)
           .map((each) => each.workerId),
       );
-      expect(frozen.size).toBe(data.workers.length);
+      const employed = data.workers.filter((worker) =>
+        Employments.overlaps(
+          historyOf(worker.id),
+          Periods.period(period.start, period.end, period.status),
+        ),
+      );
+      expect([...frozen].sort()).toEqual(
+        employed.map((worker) => worker.id).sort(),
+      );
+    }
+  });
+
+  it('dá vínculo a todo mundo, e lança só dentro dele', () => {
+    // Ninguém existe sem admissão, e dia fora do vínculo não recebe
+    // lançamento: é o que a tela recusa.
+    for (const worker of data.workers) {
+      expect(historyOf(worker.id).length).toBeGreaterThan(0);
+    }
+    for (const entry of data.entries) {
+      expect(Employments.standingOn(historyOf(entry.workerId), entry.day)).toBe(
+        'EMPLOYED',
+      );
     }
   });
 
@@ -343,6 +381,87 @@ describe('o seed só grava o que o sistema alcança pelo próprio caminho', () =
         .reduce((sum, each) => sum + each.amountCents, 0);
       expect(charged).toBeLessThanOrEqual(advance.totalCents);
     }
+  });
+});
+
+describe('o vínculo com datas, na demonstração', () => {
+  const period = (status: 'OPEN' | 'CLOSED') => {
+    const found = data.periods.find((each) => each.status === status);
+    if (found === undefined) throw new Error(`sem quinzena ${status}`);
+    return Periods.period(found.start, found.end, found.status);
+  };
+
+  it('tem alguém que sai no meio da quinzena fechada', () => {
+    const closed = period('CLOSED');
+    const somebody = data.workers.filter((worker) => {
+      const last = historyOf(worker.id).at(-1)?.end;
+      return (
+        last !== undefined &&
+        !WorkDates.isBefore(last, closed.start) &&
+        WorkDates.isBefore(last, closed.end)
+      );
+    });
+    expect(somebody.length).toBeGreaterThan(0);
+  });
+
+  it('mostra quem sai perdendo a gratificação, e quem entra mantendo', () => {
+    // A regra é assimétrica por decisão do dono do produto (ADR 0015), e a
+    // demonstração precisa mostrar os dois lados — num regime que tem
+    // gratificação, senão não há o que perder nem o que manter.
+    const tallyOf = (id: string, status: 'OPEN' | 'CLOSED') => {
+      const person = data.workers.find((each) => each.id === id);
+      const found = data.periods.find((each) => each.status === status);
+      if (person === undefined || found === undefined) throw new Error('seed');
+      expect(person.regime).toBe('PROPRIO');
+      const who = workerId(person.id);
+      return Attendance.tallyPeriod(
+        Periods.sitePeriod(
+          Periods.period(found.start, found.end, found.status),
+          siteId(person.siteId),
+        ),
+        who,
+        data.entries
+          .filter(
+            (each) => each.workerId === person.id && each.periodId === found.id,
+          )
+          .map((each) =>
+            each.kind === 'SICK_NOTE'
+              ? Entries.sickNote(who, each.day)
+              : each.kind === 'ABSENCE'
+                ? Entries.absence(who, each.day, each.waived)
+                : each.kind === 'HALF_DAY'
+                  ? Entries.halfDay(who, each.day, each.waived)
+                  : Entries.worked(who, each.day),
+          ),
+        fixedClock(WorkDates.workDate('2026-08-26')),
+        historyOf(person.id),
+      );
+    };
+
+    const saiu = tallyOf(LEAVES.workerId, 'CLOSED');
+    expect(saiu.days.some((each) => each.status === 'AFTER_DEPARTURE')).toBe(
+      true,
+    );
+    expect(saiu.forfeitingDays).toBeGreaterThan(0);
+
+    const entrou = tallyOf(ARRIVES.workerId, 'OPEN');
+    expect(entrou.days.some((each) => each.status === 'BEFORE_ADMISSION')).toBe(
+      true,
+    );
+    expect(entrou.forfeitingDays).toBe(0);
+  });
+
+  it('tem alguém que entra no meio da quinzena aberta', () => {
+    const open = period('OPEN');
+    const somebody = data.workers.filter((worker) => {
+      const first = historyOf(worker.id)[0]?.start;
+      return (
+        first !== undefined &&
+        WorkDates.isAfter(first, open.start) &&
+        !WorkDates.isAfter(first, open.end)
+      );
+    });
+    expect(somebody.length).toBeGreaterThan(0);
   });
 });
 

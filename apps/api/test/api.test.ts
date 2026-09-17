@@ -81,6 +81,7 @@ withDatabase('the API over a seeded database', () => {
     });
     // Quem os testes cadastram, e só eles: o prefixo é do teste. As bases deles
     // eram todas de fechamentos criados aqui, e já saíram acima.
+    await prisma.employment.deleteMany({ where: { workerId: doTeste } });
     await prisma.worker.deleteMany({ where: { id: doTeste } });
     // As obras que os testes cadastram, e só elas.
     await prisma.site.deleteMany({
@@ -326,7 +327,24 @@ withDatabase('the API over a seeded database', () => {
       where: { periodId: created.id },
       include: { worker: true },
     });
-    expect(bases.length).toBe(await prisma.worker.count());
+    // Só quem tinha vínculo em algum dia de julho: quem entrou depois não tem o
+    // que congelar ali.
+    expect(bases.length).toBe(
+      await prisma.worker.count({
+        where: {
+          employments: {
+            some: {
+              startsOn: { lte: new Date('2026-07-15T00:00:00.000Z') },
+              OR: [
+                { endsOn: null },
+                { endsOn: { gte: new Date('2026-07-01T00:00:00.000Z') } },
+              ],
+            },
+          },
+        },
+      }),
+    );
+    expect(bases.length).toBeLessThan(await prisma.worker.count());
     for (const base of bases) {
       expect(base.regime).toBe(base.worker.regime);
       expect(base.dailyWageCents).toBe(base.worker.dailyWageCents);
@@ -902,6 +920,7 @@ withDatabase('the API over a seeded database', () => {
   describe('o cadastro de funcionário', () => {
     const pessoa = {
       name: 'Teste Cadastro Fulano',
+      admittedOn: '2026-01-05',
       role: 'Pedreiro',
       bond: 'COM_CARTEIRA',
       regime: 'PROPRIO',
@@ -1053,6 +1072,148 @@ withDatabase('the API over a seeded database', () => {
       expect(conta.workers).toHaveLength(1);
       expect(conta.workers[0]?.breakdown.wages.formatted).toBe('R$ 1.350,00');
       expect(conta.workers[0]?.breakdown.bonusForfeited).toBe(true);
+    });
+  });
+
+  describe('o vínculo com datas', () => {
+    const cadastrar = async (name: string, admittedOn: string) =>
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/obras/${SPARE_SITE}/funcionarios`,
+          payload: {
+            name,
+            admittedOn,
+            role: 'Servente',
+            regime: 'PROPRIO',
+            dailyWageCents: 12000,
+          },
+        })
+      ).json() as { id: string; employments: unknown[] };
+
+    const grade = async (worker: string) => {
+      const body = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
+        })
+      ).json() as {
+        workers: ReadonlyArray<{
+          id: string;
+          tally: { days: ReadonlyArray<{ day: string; status: string }> };
+        }>;
+      };
+      return body.workers.find((each) => each.id === worker)?.tally.days;
+    };
+
+    it('recusa cadastrar sem admissão', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/obras/${SPARE_SITE}/funcionarios`,
+        payload: {
+          name: 'Teste Sem Admissao',
+          role: 'Servente',
+          regime: 'FORA_DO_CALCULO',
+        },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /Informe a data de admissão/,
+      );
+    });
+
+    it('mostra a admissão no meio da quinzena, e recusa lançar antes dela', async () => {
+      const gente = await cadastrar('Teste Entra Fulano', '2026-08-19');
+      const dias = await grade(gente.id);
+      expect(dias?.find((each) => each.day === '2026-08-18')?.status).toBe(
+        'BEFORE_ADMISSION',
+      );
+      expect(dias?.find((each) => each.day === '2026-08-19')?.status).toBe(
+        'WORKED',
+      );
+
+      const lancamento = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/lancamentos`,
+        payload: { workerId: gente.id, day: '2026-08-18', kind: 'SICK_NOTE' },
+      });
+      expect(lancamento.statusCode).toBe(400);
+      expect((lancamento.json() as { erro: string }).erro).toMatch(
+        /não tinha vínculo em 18\/08\/2026/,
+      );
+    });
+
+    it('registra saída, readmite depois e corrige a data', async () => {
+      const gente = await cadastrar('Teste Sai Beltrano', '2026-01-05');
+
+      const saida = await app.inject({
+        method: 'POST',
+        url: `/funcionarios/${gente.id}/saida`,
+        payload: { day: '2026-08-20' },
+      });
+      expect(saida.statusCode).toBe(200);
+      expect(
+        (await grade(gente.id))?.find((each) => each.day === '2026-08-21')
+          ?.status,
+      ).toBe('AFTER_DEPARTURE');
+
+      const readmissao = await app.inject({
+        method: 'POST',
+        url: `/funcionarios/${gente.id}/readmissao`,
+        payload: { day: '2026-08-25' },
+      });
+      expect(readmissao.statusCode).toBe(200);
+      expect(
+        (readmissao.json() as { employments: unknown[] }).employments,
+      ).toEqual([
+        { start: '2026-01-05', end: '2026-08-20' },
+        { start: '2026-08-25', end: null },
+      ]);
+
+      const correcao = await app.inject({
+        method: 'PUT',
+        url: `/funcionarios/${gente.id}/vinculo`,
+        payload: { start: '2026-08-24', end: null },
+      });
+      expect(correcao.statusCode).toBe(200);
+      expect(
+        (await grade(gente.id))?.find((each) => each.day === '2026-08-24')
+          ?.status,
+      ).toBe('WORKED');
+    });
+
+    it('recusa datas que deixariam um lançamento fora do vínculo', async () => {
+      const gente = await cadastrar('Teste Lancado Sicrano', '2026-01-05');
+      await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/lancamentos`,
+        payload: { workerId: gente.id, day: '2026-08-24', kind: 'ABSENCE' },
+      });
+
+      const saida = await app.inject({
+        method: 'POST',
+        url: `/funcionarios/${gente.id}/saida`,
+        payload: { day: '2026-08-21' },
+      });
+      expect(saida.statusCode).toBe(400);
+      expect((saida.json() as { erro: string }).erro).toMatch(
+        /Há lançamento em 24\/08\/2026, fora do vínculo que ficaria/,
+      );
+      await prisma.dailyEntry.deleteMany({ where: { workerId: gente.id } });
+    });
+
+    it('recusa mover um dia de quinzena fechada', async () => {
+      // A quinzena fechada congelou a base de quem já estava: mudar a saída
+      // para dentro dela mudaria o que ela paga.
+      const response = await app.inject({
+        method: 'POST',
+        url: `/funcionarios/${WORKER}/saida`,
+        payload: { day: '2026-08-10' },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /do fechamento de 01\/08\/2026 a 15\/08\/2026, que está fechado: reabra-o para corrigir/,
+      );
     });
   });
 

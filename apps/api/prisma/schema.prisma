@@ -96,11 +96,29 @@ model Worker {
   /// resposta, e ausente é o cadastro nunca ter tido o valor.
   dailyWageCents Int?
   allowanceCents Int        @default(0)
-  entries  DailyEntry[]
-  bases    PeriodWageBase[]
-  advances Advance[]
+  entries     DailyEntry[]
+  bases       PeriodWageBase[]
+  advances    Advance[]
+  employments Employment[]
 
   @@index([siteId])
+}
+
+/// One stretch of a person's tie with the company, both days included.
+///
+/// A history, and not a pair of dates on the worker: a closed fortnight is
+/// tallied again from these dates every time it is read, so readmitting
+/// somebody opens a new row instead of overwriting the old one. Only the last
+/// stretch may be open. See ADR 0015.
+model Employment {
+  id       String    @id
+  workerId String
+  worker   Worker    @relation(fields: [workerId], references: [id])
+  startsOn DateTime  @db.Date
+  /// The last day the person belonged, or nothing while the tie is open.
+  endsOn   DateTime? @db.Date
+
+  @@index([workerId])
 }
 
 /// A closing period, and it belongs to the **company**.

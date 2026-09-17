@@ -25,6 +25,9 @@ export type { Bond, Worker, WorkerRegistration } from './worker.js';
 export * as Workers from './worker.js';
 export { worker } from './worker.js';
 
+export type { Employment, EmploymentHistory, Standing } from './employment.js';
+export * as Employments from './employment.js';
+
 export type { HalfDays, DayAmount } from './worked-days.js';
 export * as WorkedDays from './worked-days.js';
 

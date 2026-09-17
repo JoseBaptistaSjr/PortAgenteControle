@@ -33,6 +33,10 @@ main {
   padding: 1.5rem 1rem 4rem;
 }
 
+main.larga {
+  max-width: 1400px;
+}
+
 header {
   display: flex;
   align-items: baseline;
@@ -171,6 +175,12 @@ tbody th {
 
 .dia-weekend button {
   color: var(--pendente);
+}
+
+/* Fora do vínculo não é dia de ninguém: fica apagado, e não se clica. */
+.dia-before_admission,
+.dia-after_departure {
+  background: color-mix(in srgb, var(--linha) 45%, transparent);
 }
 
 .dia-pending {
@@ -358,13 +368,19 @@ tbody th {
 /* O cadastro cabe sem rolagem horizontal: os campos de dinheiro são estreitos
    porque o valor é curto, e o botão precisa estar à vista para ser apertado. */
 .cadastro input[type='text'] {
-  width: 6rem;
+  width: 5rem;
 }
 
 /* Nome, função e observação são texto de verdade, e não cabem na largura de um
    valor em reais. */
 .cadastro input.texto {
-  width: 11rem;
+  width: 8.5rem;
+}
+
+.readmitir {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
 }
 
 .cadastro select {

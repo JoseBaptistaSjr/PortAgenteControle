@@ -1,6 +1,7 @@
 import type {
   AdvanceCharge,
   DailyEntry,
+  EmploymentHistory,
   Period,
   Site,
   SiteDetails,
@@ -14,6 +15,7 @@ import {
   Advances,
   BONUS_PER_DAY,
   DomainError,
+  Employments,
   Entries,
   Money,
   Periods,
@@ -49,11 +51,15 @@ export interface SitePeriodRecord {
 export interface RegistrationRecord extends WorkerRegistration {
   readonly id: string;
   readonly siteId: string;
+  /** O vínculo, do mais antigo ao mais recente. */
+  readonly history: EmploymentHistory;
 }
 
 export interface WorkerTallyInput {
   readonly worker: Worker;
   readonly entries: readonly DailyEntry[];
+  /** Os dias em que a pessoa pertencia — antes e depois disso ninguém a paga. */
+  readonly history: EmploymentHistory;
   /**
    * What this person is priced by in this period.
    *
@@ -137,18 +143,23 @@ export class Repository {
    * A closed period holds the people it was closed with — the ones whose base
    * it froze. Somebody registered afterwards was not there to be settled, and
    * does not show up in a fortnight that was already reviewed.
+   *
+   * An open one holds whoever belonged on any of its days: somebody admitted
+   * after it, or gone before it, is not in it at all.
    */
   async tallyInputs(
     record: SitePeriodRecord,
   ): Promise<readonly WorkerTallyInput[]> {
-    const closed = record.sitePeriod.period.status === 'CLOSED';
-    const workers = await this.prisma.worker.findMany({
+    const period = record.sitePeriod.period;
+    const closed = period.status === 'CLOSED';
+    const rows = await this.prisma.worker.findMany({
       where: {
         siteId: record.sitePeriod.siteId,
         ...(closed ? { bases: { some: { periodId: record.id } } } : {}),
       },
       orderBy: { name: 'asc' },
       include: {
+        employments: { orderBy: { startsOn: 'asc' } },
         entries: { where: { periodId: record.id }, orderBy: { onDay: 'asc' } },
         bases: { where: { periodId: record.id } },
         // O adiantamento inteiro, com todas as parcelas: o saldo é derivado
@@ -157,7 +168,11 @@ export class Repository {
       },
     });
 
-    const startsOn = toColumnDate(record.sitePeriod.period.start);
+    const startsOn = toColumnDate(period.start);
+    const workers = rows.filter(
+      (row) =>
+        closed || Employments.overlaps(historyOf(row.employments), period),
+    );
 
     return workers.map((row) => {
       const frozen = row.bases[0];
@@ -169,6 +184,7 @@ export class Repository {
       };
       return {
         worker: buildWorker(workerId(row.id), row.name, siteId(row.siteId)),
+        history: historyOf(row.employments),
         entries: row.entries.map((entry) => {
           const worker = workerId(entry.workerId);
           const onDay = toWorkDate(entry.onDay);
@@ -234,12 +250,16 @@ export class Repository {
     const rows = await this.prisma.worker.findMany({
       where: { siteId: site },
       orderBy: { name: 'asc' },
+      include: { employments: { orderBy: { startsOn: 'asc' } } },
     });
     return rows.map((row) => toRegistrationRecord(row));
   }
 
   async registrationOf(id: string): Promise<RegistrationRecord> {
-    const row = await this.prisma.worker.findUnique({ where: { id } });
+    const row = await this.prisma.worker.findUnique({
+      where: { id },
+      include: { employments: { orderBy: { startsOn: 'asc' } } },
+    });
     if (row === null) {
       throw new DomainError(`Funcionário ${id} não encontrado.`);
     }
@@ -256,10 +276,55 @@ export class Repository {
     id: string,
     site: string,
     values: WorkerRegistration,
+    history: EmploymentHistory,
   ): Promise<void> {
     await this.prisma.worker.create({
-      data: { id, siteId: site, ...toColumns(values) },
+      data: {
+        id,
+        siteId: site,
+        ...toColumns(values),
+        employments: { create: employmentRows(id, history) },
+      },
     });
+  }
+
+  /**
+   * Trocar o histórico de vínculo inteiro de uma vez.
+   *
+   * Apagar e escrever de novo, numa transação: o histórico é pequeno, e quem
+   * decide se a troca é válida — datas em ordem, quinzena fechada intocada — é
+   * o domínio, antes de chegar aqui.
+   */
+  async replaceHistory(
+    worker: string,
+    history: EmploymentHistory,
+  ): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.employment.deleteMany({ where: { workerId: worker } }),
+      this.prisma.employment.createMany({
+        data: employmentRows(worker, history).map((row) => ({
+          ...row,
+          workerId: worker,
+        })),
+      }),
+    ]);
+  }
+
+  /** Os dias em que há algo lançado para a pessoa, em qualquer fechamento. */
+  async recordedDaysOf(worker: string): Promise<readonly WorkDate[]> {
+    const rows = await this.prisma.dailyEntry.findMany({
+      where: { workerId: worker },
+      select: { onDay: true },
+    });
+    return rows.map((row) => toWorkDate(row.onDay));
+  }
+
+  /** Os fechamentos fechados que congelaram a base desta pessoa. */
+  async closedPeriodsOf(worker: string): Promise<readonly Period[]> {
+    const rows = await this.prisma.period.findMany({
+      where: { status: 'CLOSED', bases: { some: { workerId: worker } } },
+    });
+    return rows.map((row) => this.toPeriodRecord(row).period);
   }
 
   /**
@@ -431,9 +496,17 @@ export class Repository {
    * um aumento dado depois não entra numa quinzena antiga.
    */
   async closePeriod(id: string): Promise<void> {
-    const workers = await this.prisma.worker.findMany({
-      where: { bases: { none: { periodId: id } } },
-    });
+    const { period } = await this.period(id);
+    // Só quem pertencia em algum dia da quinzena: quem saiu antes dela, ou
+    // entrou depois, não tem o que congelar ali.
+    const workers = (
+      await this.prisma.worker.findMany({
+        where: { bases: { none: { periodId: id } } },
+        include: { employments: { orderBy: { startsOn: 'asc' } } },
+      })
+    ).filter((worker) =>
+      Employments.overlaps(historyOf(worker.employments), period),
+    );
 
     await this.prisma.$transaction([
       this.prisma.periodWageBase.createMany({
@@ -481,9 +554,30 @@ export class Repository {
   }
 }
 
+function historyOf(
+  rows: ReadonlyArray<{ startsOn: Date; endsOn: Date | null }>,
+): EmploymentHistory {
+  return rows.map((row) => ({
+    start: toWorkDate(row.startsOn),
+    end: row.endsOn === null ? undefined : toWorkDate(row.endsOn),
+  }));
+}
+
+function employmentRows(
+  worker: string,
+  history: EmploymentHistory,
+): Array<{ id: string; startsOn: Date; endsOn: Date | null }> {
+  return history.map((stretch, index) => ({
+    id: `${worker}-vinculo-${index + 1}`,
+    startsOn: toColumnDate(stretch.start),
+    endsOn: stretch.end === undefined ? null : toColumnDate(stretch.end),
+  }));
+}
+
 function toRegistrationRecord(row: {
   id: string;
   siteId: string;
+  employments: ReadonlyArray<{ startsOn: Date; endsOn: Date | null }>;
   name: string;
   role: string;
   bond: WorkerRegistration['bond'];
@@ -495,6 +589,7 @@ function toRegistrationRecord(row: {
   return {
     id: row.id,
     siteId: row.siteId,
+    history: historyOf(row.employments),
     name: row.name,
     role: row.role,
     bond: row.bond,

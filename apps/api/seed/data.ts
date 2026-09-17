@@ -1,5 +1,10 @@
 import type { WorkDate } from '@portagentecontrole/domain';
-import { BONUS_PER_DAY, WorkDates } from '@portagentecontrole/domain';
+import {
+  BONUS_PER_DAY,
+  Employments,
+  WorkDates,
+} from '@portagentecontrole/domain';
+import type { EmploymentHistory } from '@portagentecontrole/domain';
 import { random } from './random.js';
 import { SITE_NAMES, workerNames } from './names.js';
 
@@ -90,6 +95,40 @@ export interface SeedWageBase {
   readonly allowanceCents: number;
 }
 
+/** Um trecho do vínculo de alguém, os dois dias incluídos. */
+export interface SeedEmployment {
+  readonly workerId: string;
+  readonly start: WorkDate;
+  readonly end: WorkDate | undefined;
+}
+
+/**
+ * Quando todo mundo foi admitido, e as duas exceções que a demonstração
+ * precisa mostrar.
+ *
+ * Bravo sai no meio da quinzena fechada, e perde a gratificação dela. Quilo
+ * entra no meio da aberta, e ganha a dele pelos dias trabalhados. Os dois são
+ * do regime próprio — sem gratificação a diferença não apareceria —, da mesma
+ * obra, que não é a da captura da apuração, e nenhum tem adiantamento.
+ */
+export const ADMITTED_ON = WorkDates.workDate('2026-01-05');
+export const LEAVES = {
+  workerId: 'func-02',
+  on: WorkDates.workDate('2026-08-07'),
+};
+export const ARRIVES = {
+  workerId: 'func-11',
+  on: WorkDates.workDate('2026-08-19'),
+};
+
+function historyOf(worker: string): EmploymentHistory {
+  if (worker === ARRIVES.workerId) return Employments.hire(ARRIVES.on);
+  const hired = Employments.hire(ADMITTED_ON);
+  return worker === LEAVES.workerId
+    ? Employments.dismiss(hired, LEAVES.on)
+    : hired;
+}
+
 /** Um adiantamento, com o valor cheio. O saldo não existe como campo. */
 export interface SeedAdvance {
   readonly id: string;
@@ -113,6 +152,7 @@ export interface SeedData {
   readonly instalments: readonly SeedInstalment[];
   readonly entries: readonly SeedEntry[];
   readonly bases: readonly SeedWageBase[];
+  readonly employments: readonly SeedEmployment[];
 }
 
 export function buildSeedData(): SeedData {
@@ -272,20 +312,31 @@ export function buildSeedData(): SeedData {
       ? { ...worker, dailyWageCents: worker.dailyWageCents + 1500 }
       : worker,
   );
+  // O fechamento congela a base de quem pertencia em algum dia da quinzena.
   const bases: SeedWageBase[] = periods
     .filter((period) => period.status === 'CLOSED')
     .flatMap((period) =>
-      registered.map((worker) => ({
-        periodId: period.id,
-        workerId: worker.id,
-        regime: worker.regime,
-        dailyWageCents: worker.dailyWageCents,
-        // Valor único do projeto, congelado aqui como a diária. Ninguém
-        // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
-        bonusPerDayCents: BONUS_PER_DAY,
-        allowanceCents: worker.allowanceCents,
-      })),
+      registered
+        .filter((worker) => Employments.overlaps(historyOf(worker.id), period))
+        .map((worker) => ({
+          periodId: period.id,
+          workerId: worker.id,
+          regime: worker.regime,
+          dailyWageCents: worker.dailyWageCents,
+          // Valor único do projeto, congelado aqui como a diária. Ninguém
+          // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
+          bonusPerDayCents: BONUS_PER_DAY,
+          allowanceCents: worker.allowanceCents,
+        })),
     );
+
+  const employments: SeedEmployment[] = registered.flatMap((worker) =>
+    historyOf(worker.id).map((stretch) => ({
+      workerId: worker.id,
+      start: stretch.start,
+      end: stretch.end,
+    })),
+  );
 
   const advances: SeedAdvance[] = [];
   const instalments: SeedInstalment[] = [];
@@ -327,8 +378,15 @@ export function buildSeedData(): SeedData {
     periods,
     advances,
     instalments,
-    entries,
+    // O sorteio acima continua na mesma ordem; o que cai fora do vínculo é
+    // descartado aqui, porque um lançamento ali é o que a tela recusa.
+    entries: entries.filter(
+      (entry) =>
+        Employments.standingOn(historyOf(entry.workerId), entry.day) ===
+        'EMPLOYED',
+    ),
     bases,
+    employments,
   };
 }
 

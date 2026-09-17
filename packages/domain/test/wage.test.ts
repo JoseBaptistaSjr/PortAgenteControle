@@ -11,6 +11,10 @@ import type { PeriodStatus } from '../src/period.js';
 import * as WorkDates from '../src/work-date.js';
 import { BONUS_PER_DAY, wageBase } from '../src/wage-base.js';
 import * as Wages from '../src/wage.js';
+import * as Employments from '../src/employment.js';
+
+/** Vinculado desde muito antes de qualquer período daqui. */
+const ALWAYS = Employments.hire(WorkDates.workDate('2000-01-01'));
 
 const SITE = siteId('obra-1');
 const WORKER = workerId('func-1');
@@ -51,12 +55,12 @@ const windowOf = (start: string, end: string) =>
 const tallyIn = (
   period: ReturnType<typeof windowOf>,
   entries: readonly Entries.DailyEntry[] = [],
-) => Attendance.tallyPeriod(period, WORKER, entries, clock);
+) => Attendance.tallyPeriod(period, WORKER, entries, clock, ALWAYS);
 
 const tallyOf = (
   entries: readonly Entries.DailyEntry[],
   status: PeriodStatus = 'CLOSED',
-) => Attendance.tallyPeriod(fortnight(status), WORKER, entries, clock);
+) => Attendance.tallyPeriod(fortnight(status), WORKER, entries, clock, ALWAYS);
 
 describe('daily wage times the days tallied', () => {
   it('pays a whole day and half a day', () => {
@@ -266,7 +270,13 @@ describe('an absence and the bonus', () => {
       Periods.period(day('2026-08-17'), day('2026-08-28'), 'OPEN'),
       SITE,
     );
-    const tally = Attendance.tallyPeriod(stillRunning, WORKER, [], clock);
+    const tally = Attendance.tallyPeriod(
+      stillRunning,
+      WORKER,
+      [],
+      clock,
+      ALWAYS,
+    );
 
     const result = Wages.calculate(base, tally);
 

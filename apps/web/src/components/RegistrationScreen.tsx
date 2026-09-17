@@ -14,6 +14,9 @@ const REGIME_LABEL: Record<WageRegime, string> = {
 
 /** Uma linha do cadastro enquanto é editada: tudo texto, como foi digitado. */
 interface Draft {
+  /** Admissão e saída do último vínculo. Saída vazia é vínculo aberto. */
+  readonly admittedOn: string;
+  readonly leftOn: string;
   readonly name: string;
   readonly role: string;
   readonly bond: Bond;
@@ -24,6 +27,8 @@ interface Draft {
 }
 
 const EMPTY_DRAFT: Draft = {
+  admittedOn: '',
+  leftOn: '',
   name: '',
   role: '',
   bond: 'NAO_INFORMADO',
@@ -34,7 +39,10 @@ const EMPTY_DRAFT: Draft = {
 };
 
 function draftOf(person: RegistrationView): Draft {
+  const last = person.employments[person.employments.length - 1];
   return {
+    admittedOn: last?.start ?? '',
+    leftOn: last?.end ?? '',
     name: person.name,
     role: person.role,
     bond: person.bond,
@@ -155,6 +163,8 @@ export function RegistrationScreen({
           <thead>
             <tr>
               <th scope="col">Nome</th>
+              <th scope="col">Admissão</th>
+              <th scope="col">Saída</th>
               <th scope="col">Função</th>
               <th scope="col">Vínculo</th>
               <th scope="col">Observações</th>
@@ -173,9 +183,31 @@ export function RegistrationScreen({
                 action="Salvar"
                 busy={busy === person.id}
                 onSubmit={(draft) =>
-                  run(person.id, () =>
-                    api.updateRegistration(person.id, valuesOf(draft)),
-                  )
+                  run(person.id, async () => {
+                    // Tudo convertido antes de qualquer escrita: valor que não
+                    // se entende é recusado sem gravar metade.
+                    const values = valuesOf(draft);
+                    const last =
+                      person.employments[person.employments.length - 1];
+                    const leftOn = draft.leftOn === '' ? null : draft.leftOn;
+                    if (
+                      last !== undefined &&
+                      (draft.admittedOn !== last.start || leftOn !== last.end)
+                    ) {
+                      await api.correctEmployment(
+                        person.id,
+                        draft.admittedOn,
+                        leftOn,
+                      );
+                    }
+                    await api.updateRegistration(person.id, values);
+                  })
+                }
+                onReadmit={
+                  person.employments[person.employments.length - 1]?.end ===
+                  null
+                    ? undefined
+                    : (day) => run(person.id, () => api.readmit(person.id, day))
                 }
               />
             ))}
@@ -187,7 +219,13 @@ export function RegistrationScreen({
                 busy={busy === 'novo'}
                 clearOnSuccess
                 onSubmit={(draft) =>
-                  run('novo', () => api.createWorker(site.id, valuesOf(draft)))
+                  run('novo', () =>
+                    api.createWorker(
+                      site.id,
+                      valuesOf(draft),
+                      draft.admittedOn,
+                    ),
+                  )
                 }
               />
             )}
@@ -210,6 +248,7 @@ function Row({
   busy,
   clearOnSuccess = false,
   onSubmit,
+  onReadmit,
 }: {
   readonly initial: Draft;
   readonly labelOf: (field: string) => string;
@@ -217,8 +256,11 @@ function Row({
   readonly busy: boolean;
   readonly clearOnSuccess?: boolean;
   readonly onSubmit: (draft: Draft) => Promise<boolean>;
+  /** Só para quem já saiu: abre um vínculo novo. */
+  readonly onReadmit?: ((day: string) => Promise<boolean>) | undefined;
 }): React.JSX.Element {
   const [draft, setDraft] = useState<Draft>(initial);
+  const [readmitOn, setReadmitOn] = useState('');
   const set = (change: Partial<Draft>): void => {
     setDraft({ ...draft, ...change });
   };
@@ -243,6 +285,41 @@ function Row({
           value={draft.name}
           onChange={(e) => set({ name: e.target.value })}
         />
+      </td>
+      <td>
+        <input
+          type="date"
+          aria-label={labelOf('Admissão')}
+          value={draft.admittedOn}
+          onChange={(e) => set({ admittedOn: e.target.value })}
+        />
+      </td>
+      <td>
+        {!clearOnSuccess && (
+          <input
+            type="date"
+            aria-label={labelOf('Saída')}
+            value={draft.leftOn}
+            onChange={(e) => set({ leftOn: e.target.value })}
+          />
+        )}
+        {onReadmit !== undefined && (
+          <span className="readmitir">
+            <input
+              type="date"
+              aria-label={labelOf('Readmissão')}
+              value={readmitOn}
+              onChange={(e) => setReadmitOn(e.target.value)}
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void onReadmit(readmitOn)}
+            >
+              Readmitir
+            </button>
+          </span>
+        )}
       </td>
       <td>
         <input

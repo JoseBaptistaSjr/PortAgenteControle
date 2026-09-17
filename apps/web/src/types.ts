@@ -5,7 +5,14 @@ export interface Amount {
 }
 
 export type DayStatus =
-  'WORKED' | 'HALF_DAY' | 'SICK_NOTE' | 'ABSENT' | 'PENDING' | 'WEEKEND';
+  | 'WORKED'
+  | 'HALF_DAY'
+  | 'SICK_NOTE'
+  | 'ABSENT'
+  | 'PENDING'
+  | 'WEEKEND'
+  | 'BEFORE_ADMISSION'
+  | 'AFTER_DEPARTURE';
 
 export interface DayTally {
   readonly day: string;
@@ -31,6 +38,8 @@ export interface Tally {
   readonly forfeitingDays: number;
   readonly pendingDays: number;
   readonly weekendDays: number;
+  /** Dias antes da admissão ou depois da saída. */
+  readonly outsideDays: number;
 }
 
 export interface PeriodSummary {
@@ -166,4 +175,9 @@ export interface RegistrationView {
   /** Ausente atravessa como ausente: `null` não é R$ 0,00. */
   readonly dailyWage: Amount | null;
   readonly allowance: Amount;
+  /** O vínculo, do mais antigo ao mais recente. Saída `null` é vínculo aberto. */
+  readonly employments: ReadonlyArray<{
+    readonly start: string;
+    readonly end: string | null;
+  }>;
 }

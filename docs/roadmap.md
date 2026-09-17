@@ -240,14 +240,20 @@ item 6.
 > para as folhas de ponto, que são o único lugar onde ele aparece. Decidido com
 > o dono do produto em 2026-09-17.
 
-- [ ] **admissão e desligamento** — divergência 11.9. O dia vazio vale
-      presença, então quem saiu continua recebendo e quem entrou no meio da
-      quinzena recebe desde o primeiro dia. Junto, o **início e a saída no
-      fechamento**, que o relatório mostra, e **desativar, reativar e mover
-      funcionário entre obras** — todos com data.
-      **Pronto quando:** um teste do domínio afirma que dia antes da admissão e
-      depois do desligamento não é presença nem falta — é dia em que a pessoa
-      não pertencia à obra.
+- [x] **admissão, saída e readmissão** — divergência 11.9. O vínculo virou
+      histórico com datas, a admissão é obrigatória, dia fora do vínculo não
+      paga, e só a saída no meio da quinzena custa a gratificação. Mudança de
+      data não move quinzena fechada nem deixa lançamento solto
+      ([ADR 0015](adr/0015-vinculo-com-datas.md)). Desativar e reativar da
+      especificação são a saída e a readmissão. O início e a saída aparecem na
+      grade; no relatório de fechamento, quando ele existir.
+
+- [ ] **troca de obra com data** — o trecho do vínculo ganha obra. Quem troca no
+      meio da quinzena lança os dias em cada obra, e a conta sai num recibo só,
+      na obra onde a pessoa termina a quinzena (ADR 0015, "o que continua
+      fora").
+      **Pronto quando:** uma troca no meio da quinzena mostra cada dia na obra
+      em que a pessoa estava, e a quinzena dela é paga uma vez só.
 
 - [ ] **backup e restauração**.
       **Pronto quando:** existe um comando que gera o backup fora do

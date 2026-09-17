@@ -21,6 +21,37 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O vínculo passou a ter datas, e o sistema deixou de pagar quem não pertencia
+
+**Data:** 2026-09-18
+
+Até aqui o dia vazio valia presença para qualquer pessoa cadastrada: **quem
+saiu continuava recebendo diária, e quem entrou no meio da quinzena recebia
+desde o primeiro dia dela**. Agora cada pessoa tem **admissão**, e pode ter
+**saída** e **readmissão** — [ADR 0015](docs/adr/0015-vinculo-com-datas.md).
+
+**A admissão é obrigatória** ao cadastrar. Na tela de cadastro da obra, cada
+pessoa tem as datas de admissão e de saída do vínculo atual; preencher a saída
+e salvar registra que ela saiu, e quem já saiu ganha um campo para
+**readmitir**.
+
+**Dia fora do vínculo não paga**, e a grade mostra antes da admissão e depois
+da saída como dias de ninguém, sem clique. **Quem entra no meio da quinzena
+ganha a gratificação** pelos dias trabalhados; **quem sai no meio perde a da
+quinzena** — a não ser que saia no último dia útil.
+
+**A quinzena só mostra quem pertencia a ela**, e o fechamento só congela base
+de quem pertencia.
+
+**Datas não mexem no que já foi pago.** Uma saída ou correção que alcance dia
+de quinzena fechada é recusada — reabra a quinzena primeiro —, e uma data que
+deixaria um lançamento fora do vínculo também.
+
+Uma migração deu a todo funcionário que já existia um vínculo aberto desde o
+primeiro fechamento.
+
+---
+
 ## O funcionário passou a ser cadastrado pela tela, e o dinheiro digitado deixou de sumir
 
 **Data:** 2026-09-18

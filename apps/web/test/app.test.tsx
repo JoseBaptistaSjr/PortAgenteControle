@@ -170,6 +170,7 @@ const REGISTRATION = [
     role: 'Pedreiro',
     bond: 'COM_CARTEIRA',
     notes: '',
+    employments: [{ start: '2026-01-05', end: null }],
     regime: 'PROPRIO',
     dailyWage: { cents: 16350, formatted: 'R$ 163,50' },
     allowance: { cents: 0, formatted: 'R$ 0,00' },
@@ -180,6 +181,10 @@ const REGISTRATION = [
     role: 'Servente',
     bond: 'TERCEIRIZADO',
     notes: '',
+    employments: [
+      { start: '2026-01-05', end: '2026-03-10' },
+      { start: '2026-04-01', end: '2026-08-07' },
+    ],
     regime: 'FORA_DO_CALCULO',
     dailyWage: null,
     allowance: { cents: 5400, formatted: 'R$ 54,00' },
@@ -876,6 +881,9 @@ describe('o cadastro de funcionários', () => {
     fireEvent.change(screen.getByLabelText('Diária do novo funcionário'), {
       target: { value: '180,00' },
     });
+    fireEvent.change(screen.getByLabelText('Admissão do novo funcionário'), {
+      target: { value: '2026-09-14' },
+    });
     fireEvent.click(screen.getByText('Cadastrar'));
 
     await waitFor(() => {
@@ -884,12 +892,58 @@ describe('o cadastro de funcionários', () => {
     expect(posted[0]?.method).toBe('POST');
     expect(posted[0]?.url).toBe('/api/obras/obra-1/funcionarios');
     expect(posted[0]?.body).toMatchObject({
+      admittedOn: '2026-09-14',
       name: 'Bravo Sicrano',
       role: 'Carpinteiro',
       bond: 'NAO_INFORMADO',
       regime: 'PROPRIO',
       dailyWageCents: 18000,
       allowanceCents: 0,
+    });
+  });
+
+  it('registra a saída pela data, antes de salvar o resto', async () => {
+    await openRegistration();
+    fireEvent.change(screen.getByLabelText('Saída de Alfa Fulano'), {
+      target: { value: '2026-08-21' },
+    });
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(2);
+    });
+    expect(posted[0]).toMatchObject({
+      method: 'PUT',
+      url: '/api/funcionarios/func-01/vinculo',
+      body: { start: '2026-01-05', end: '2026-08-21' },
+    });
+    expect(posted[1]?.method).toBe('PATCH');
+  });
+
+  it('não mexe no vínculo quando as datas não mudaram', async () => {
+    await openRegistration();
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.method).toBe('PATCH');
+  });
+
+  it('oferece readmitir só a quem já saiu', async () => {
+    await openRegistration();
+    expect(screen.queryByLabelText('Readmissão de Alfa Fulano')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Readmissão de Delta Beltrano'), {
+      target: { value: '2026-09-01' },
+    });
+    fireEvent.click(screen.getByText('Readmitir'));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      method: 'POST',
+      url: '/api/funcionarios/func-02/readmissao',
+      body: { day: '2026-09-01' },
     });
   });
 

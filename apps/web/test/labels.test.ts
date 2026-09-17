@@ -131,6 +131,25 @@ describe('what the screen refuses to let anyone record', () => {
     );
   });
 
+  it('refuses a day the person did not belong', () => {
+    // Antes da admissão ou depois da saída, o dia não é de ninguém: um
+    // lançamento ali pagaria um dia que não era da pessoa.
+    expect(
+      canRecord(
+        'OPEN',
+        day({ status: 'BEFORE_ADMISSION', day: '2026-08-17' }),
+        today,
+      ),
+    ).toBe(false);
+    expect(
+      canRecord(
+        'OPEN',
+        day({ status: 'AFTER_DEPARTURE', day: '2026-08-17' }),
+        today,
+      ),
+    ).toBe(false);
+  });
+
   it('refuses a day that has not arrived', () => {
     // The screen must not offer what the tally would not accept: nobody looked
     // at tomorrow, so nobody records it either.
