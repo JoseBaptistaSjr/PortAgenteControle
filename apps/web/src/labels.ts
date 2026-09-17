@@ -1,5 +1,6 @@
 import type {
   AttendanceControl,
+  Bond,
   DayStatus,
   DayTally,
   SheetType,
@@ -127,4 +128,16 @@ export const ATTENDANCE_CONTROLS: ReadonlyArray<{
 }> = [
   { value: 'ENCARREGADO_PERIODICO', label: 'informada pelo encarregado' },
   { value: 'INTERNO_DIARIO', label: 'apurada no dia' },
+];
+
+/** O vínculo, na ordem em que o formulário o oferece. */
+export const BONDS: ReadonlyArray<{
+  readonly value: Bond;
+  readonly label: string;
+}> = [
+  { value: 'NAO_INFORMADO', label: 'não informado' },
+  { value: 'COM_CARTEIRA', label: 'com carteira' },
+  { value: 'SEM_CARTEIRA', label: 'sem carteira' },
+  { value: 'TERCEIRIZADO', label: 'terceirizado' },
+  { value: 'DIARISTA', label: 'diarista' },
 ];

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import { toCents } from '../money-field.js';
 import type { AdvanceView, WorkerTally } from '../types.js';
 
 /**
@@ -45,13 +46,12 @@ export function AdvancesPanel({
 
   const record = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
-    const reais = Number(total.replace(',', '.'));
-    if (!Number.isFinite(reais) || reais <= 0) {
-      onError('Informe o valor do adiantamento em reais.');
-      return;
-    }
     await run(async () => {
-      await api.recordAdvance(worker, Math.round(reais * 100));
+      const cents = toCents(total, 'O adiantamento');
+      if (cents === null || cents === 0) {
+        throw new Error('Informe o valor do adiantamento em reais.');
+      }
+      await api.recordAdvance(worker, cents);
       setWorker('');
       setTotal('');
     });
@@ -104,10 +104,11 @@ export function AdvancesPanel({
                         disabled={busy}
                         onClick={() =>
                           void run(async () => {
-                            const reais = Number(
-                              (amounts[advance.id] ?? '').replace(',', '.'),
+                            const cents = toCents(
+                              amounts[advance.id] ?? '',
+                              'A parcela',
                             );
-                            if (!Number.isFinite(reais) || reais <= 0) {
+                            if (cents === null || cents === 0) {
                               throw new Error(
                                 'Informe o valor da parcela em reais.',
                               );
@@ -115,7 +116,7 @@ export function AdvancesPanel({
                             await api.chargeInstalment(
                               periodId,
                               advance.id,
-                              Math.round(reais * 100),
+                              cents,
                             );
                           })
                         }

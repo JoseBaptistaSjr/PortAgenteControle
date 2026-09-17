@@ -69,13 +69,14 @@ async function main(): Promise<void> {
       prisma.site.deleteMany(),
 
       prisma.site.createMany({ data: [...data.sites] }),
-      // O regime não é coluna de Worker: ele é congelado na base do período,
-      // porque é lá que ele precisa parar de mudar.
       prisma.worker.createMany({
         data: data.workers.map((worker) => ({
           id: worker.id,
           name: worker.name,
           siteId: worker.siteId,
+          role: worker.role,
+          bond: worker.bond,
+          notes: worker.notes,
           regime: worker.regime,
           dailyWageCents: worker.dailyWageCents ?? null,
           allowanceCents: worker.allowanceCents,

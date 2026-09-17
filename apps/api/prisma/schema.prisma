@@ -67,6 +67,16 @@ model Site {
   workers           Worker[]
 }
 
+/// The tie a person has with the company. Not how they are paid — that is
+/// `WageRegime`, an axis of its own.
+enum Bond {
+  COM_CARTEIRA
+  SEM_CARTEIRA
+  TERCEIRIZADO
+  DIARISTA
+  NAO_INFORMADO
+}
+
 /// O cadastro da pessoa — os valores **vigentes**, que o fechamento copia.
 ///
 /// O cálculo nunca lê daqui: ele lê a cópia congelada no período. Quem recebe
@@ -76,6 +86,9 @@ model Worker {
   name    String
   siteId  String
   site    Site             @relation(fields: [siteId], references: [id])
+  role    String
+  bond    Bond             @default(NAO_INFORMADO)
+  notes   String           @default("")
 
   /// Como a pessoa é remunerada hoje.
   regime         WageRegime @default(PROPRIO)

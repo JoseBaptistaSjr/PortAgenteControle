@@ -227,10 +227,11 @@ item 6.
       dia vazio vale presença, e ela continuaria correndo numa obra fora do
       painel.
 
-- [ ] **cadastro de funcionário** — nome, função, vínculo (divergência 11.8)
-      e observações, pela tela. Hoje só o seed cria.
-      **Pronto quando:** um banco vazio, depois da migração, chega a um
-      fechamento fechado sem tocar em SQL.
+- [x] **cadastro de funcionário** — nome, função, vínculo (divergência 11.8)
+      e observações, pela tela, junto dos valores de remuneração. O nome não se
+      repete na obra, e obra inativa não recebe gente. Um banco vazio, depois
+      da migração, chega a uma quinzena fechada sem tocar em SQL — afirmado por
+      teste de integração e conferido num banco novo.
 
 > **O item "cadastro completo" foi dividido em dois, e perdeu duas partes.**
 > Desativar, reativar e mover funcionário foram para admissão e desligamento:

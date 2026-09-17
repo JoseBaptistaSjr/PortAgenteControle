@@ -21,7 +21,8 @@ export type {
 export * as Sites from './site.js';
 export { site } from './site.js';
 
-export type { Worker } from './worker.js';
+export type { Bond, Worker, WorkerRegistration } from './worker.js';
+export * as Workers from './worker.js';
 export { worker } from './worker.js';
 
 export type { HalfDays, DayAmount } from './worked-days.js';

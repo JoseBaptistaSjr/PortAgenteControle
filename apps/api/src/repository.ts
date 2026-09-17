@@ -7,6 +7,7 @@ import type {
   SitePeriod,
   WageBase,
   Worker,
+  WorkerRegistration,
   WorkDate,
 } from '@portagentecontrole/domain';
 import {
@@ -42,6 +43,12 @@ export interface SitePeriodRecord {
   readonly id: string;
   readonly siteName: string;
   readonly sitePeriod: SitePeriod;
+}
+
+/** O cadastro de uma pessoa, como está guardado. */
+export interface RegistrationRecord extends WorkerRegistration {
+  readonly id: string;
+  readonly siteId: string;
 }
 
 export interface WorkerTallyInput {
@@ -220,27 +227,39 @@ export class Repository {
     });
   }
 
-  /** O cadastro de remuneração de quem trabalha numa obra. */
-  async registrationOfSite(site: string): Promise<
-    ReadonlyArray<{
-      readonly id: string;
-      readonly name: string;
-      readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
-      readonly dailyWageCents: number | null;
-      readonly allowanceCents: number;
-    }>
-  > {
+  /** O cadastro de quem trabalha numa obra, por nome. */
+  async registrationOfSite(
+    site: string,
+  ): Promise<ReadonlyArray<RegistrationRecord>> {
     const rows = await this.prisma.worker.findMany({
       where: { siteId: site },
       orderBy: { name: 'asc' },
     });
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      regime: row.regime,
-      dailyWageCents: row.dailyWageCents,
-      allowanceCents: row.allowanceCents,
-    }));
+    return rows.map((row) => toRegistrationRecord(row));
+  }
+
+  async registrationOf(id: string): Promise<RegistrationRecord> {
+    const row = await this.prisma.worker.findUnique({ where: { id } });
+    if (row === null) {
+      throw new DomainError(`Funcionário ${id} não encontrado.`);
+    }
+    return toRegistrationRecord(row);
+  }
+
+  /** Todo identificador de funcionário já usado, para o novo não repetir. */
+  async workerIds(): Promise<ReadonlySet<string>> {
+    const rows = await this.prisma.worker.findMany({ select: { id: true } });
+    return new Set(rows.map((row) => row.id));
+  }
+
+  async createWorker(
+    id: string,
+    site: string,
+    values: WorkerRegistration,
+  ): Promise<void> {
+    await this.prisma.worker.create({
+      data: { id, siteId: site, ...toColumns(values) },
+    });
   }
 
   /**
@@ -252,17 +271,12 @@ export class Repository {
    */
   async updateRegistration(
     id: string,
-    values: {
-      readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
-      readonly dailyWageCents: number | null;
-      readonly allowanceCents: number;
-    },
+    values: WorkerRegistration,
   ): Promise<void> {
-    const found = await this.prisma.worker.findUnique({ where: { id } });
-    if (found === null) {
-      throw new DomainError(`Funcionário ${id} não encontrado.`);
-    }
-    await this.prisma.worker.update({ where: { id }, data: values });
+    await this.prisma.worker.update({
+      where: { id },
+      data: toColumns(values),
+    });
   }
 
   /** Os adiantamentos de uma obra, com o que cada fechamento já cobrou. */
@@ -465,6 +479,52 @@ export class Repository {
       ),
     };
   }
+}
+
+function toRegistrationRecord(row: {
+  id: string;
+  siteId: string;
+  name: string;
+  role: string;
+  bond: WorkerRegistration['bond'];
+  notes: string;
+  regime: WorkerRegistration['regime'];
+  dailyWageCents: number | null;
+  allowanceCents: number;
+}): RegistrationRecord {
+  return {
+    id: row.id,
+    siteId: row.siteId,
+    name: row.name,
+    role: row.role,
+    bond: row.bond,
+    notes: row.notes,
+    regime: row.regime,
+    // Ausente atravessa como ausente, e não como zero.
+    dailyWage:
+      row.dailyWageCents === null ? undefined : Money.cents(row.dailyWageCents),
+    allowance: Money.cents(row.allowanceCents),
+  };
+}
+
+function toColumns(values: WorkerRegistration): {
+  name: string;
+  role: string;
+  bond: WorkerRegistration['bond'];
+  notes: string;
+  regime: WorkerRegistration['regime'];
+  dailyWageCents: number | null;
+  allowanceCents: number;
+} {
+  return {
+    name: values.name,
+    role: values.role,
+    bond: values.bond,
+    notes: values.notes,
+    regime: values.regime,
+    dailyWageCents: values.dailyWage ?? null,
+    allowanceCents: values.allowance,
+  };
 }
 
 function toSite(row: {

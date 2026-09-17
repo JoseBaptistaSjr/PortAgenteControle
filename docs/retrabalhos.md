@@ -45,6 +45,34 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### O dinheiro digitado virava outro número, ou nenhum
+
+**Quando** · 2026-09-18, ao estender a tela de cadastro para o funcionário. O
+defeito estava na `main` desde que a diária e o adiantamento passaram a ser
+digitados pela tela (#37 e #38).
+
+**A causa** · as telas convertiam texto em centavos com
+`Number(texto.replace(',', '.'))`. Isso só entende `163,50`. O separador de
+milhar, que é como o próprio sistema escreve dinheiro, quebrava de dois jeitos:
+`1.200,00` virava `NaN`, que o cadastro tratava como diária **ausente** ou
+auxílio **zero**; e `1.200` virava `1.2`, que o painel de adiantamentos
+aceitava — um adiantamento de mil e duzentos reais gravado como **R$ 1,20**.
+Nenhum dos dois caminhos avisava.
+
+**Como apareceu** · lendo o código ao reaproveitar a conversão no cadastro de
+funcionário. Não houve dado errado gravado: o sistema ainda não tem uso real.
+
+**A correção** · uma conversão só, `apps/web/src/money-field.ts`, que entende o
+valor como o sistema o escreve (`1.234,56`, `1234,56`, `150`), lê vazio como
+ausente e **recusa** o resto com a frase que diz qual campo. O cadastro e o
+painel de adiantamentos passaram a usá-la.
+
+**O que impede de voltar** · `test/money-field.test.ts` afirma o separador de
+milhar, o vazio como ausente e a recusa; `app.test.tsx` afirma, pela tela, que
+`1.200` vira R$ 1.200,00 no adiantamento e que `mil` no auxílio é recusado sem
+chegar à API. Os dois testes da tela falham contra o código anterior. E a
+conversão existe num lugar só: campo de dinheiro novo usa `toCents`.
+
 ### A conferência travava a quinzena que ela deveria revisar
 
 **Quando** · 2026-09-17, com a conferência por obra entregue desde o

@@ -71,13 +71,18 @@ withDatabase('the API over a seeded database', () => {
     await prisma.advance.deleteMany({ where: { id: doTeste } });
 
     const criados = { periodId: { startsWith: 'fechamento-' } };
-    // Na ordem das chaves estrangeiras: sem apagar as bases primeiro, o
-    // período não sai, e a execução seguinte encontra o que esta deixou.
+    // Na ordem das chaves estrangeiras: sem apagar lançamentos e bases
+    // primeiro, o período não sai, e a execução seguinte encontra o que esta
+    // deixou.
+    await prisma.dailyEntry.deleteMany({ where: criados });
     await prisma.periodWageBase.deleteMany({ where: criados });
     await prisma.period.deleteMany({
       where: { id: { startsWith: 'fechamento-' } },
     });
-    // As obras que os testes cadastram, e só elas: o prefixo é do teste.
+    // Quem os testes cadastram, e só eles: o prefixo é do teste. As bases deles
+    // eram todas de fechamentos criados aqui, e já saíram acima.
+    await prisma.worker.deleteMany({ where: { id: doTeste } });
+    // As obras que os testes cadastram, e só elas.
     await prisma.site.deleteMany({
       where: { id: { startsWith: 'obra-teste-' } },
     });
@@ -891,6 +896,163 @@ withDatabase('the API over a seeded database', () => {
       expect((folha.json() as { erro: string }).erro).toMatch(
         /não é um tipo de folha/,
       );
+    });
+  });
+
+  describe('o cadastro de funcionário', () => {
+    const pessoa = {
+      name: 'Teste Cadastro Fulano',
+      role: 'Pedreiro',
+      bond: 'COM_CARTEIRA',
+      regime: 'PROPRIO',
+      dailyWageCents: 15000,
+      allowanceCents: 0,
+    };
+
+    it('cadastra numa obra, e edita só o que veio', async () => {
+      const criado = await app.inject({
+        method: 'POST',
+        url: `/obras/${SITE}/funcionarios`,
+        payload: pessoa,
+      });
+      expect(criado.statusCode).toBe(201);
+      const created = criado.json() as { id: string; notes: string };
+      expect(created.id).toBe('teste-cadastro-fulano');
+      expect(created.notes).toBe('');
+
+      // Só a função e a observação: o resto fica como estava.
+      const editado = await app.inject({
+        method: 'PATCH',
+        url: `/funcionarios/${created.id}`,
+        payload: { role: 'Mestre de obras', notes: 'Chega às 6h.' },
+      });
+      expect(editado.statusCode).toBe(200);
+
+      const lista = (
+        await app.inject({ method: 'GET', url: `/obras/${SITE}/funcionarios` })
+      ).json() as ReadonlyArray<{
+        id: string;
+        role: string;
+        bond: string;
+        notes: string;
+        dailyWage: { cents: number } | null;
+      }>;
+      expect(lista.find((each) => each.id === created.id)).toMatchObject({
+        role: 'Mestre de obras',
+        bond: 'COM_CARTEIRA',
+        notes: 'Chega às 6h.',
+        dailyWage: { cents: 15000 },
+      });
+    });
+
+    it('recusa o mesmo nome duas vezes na mesma obra', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/obras/${SITE}/funcionarios`,
+        payload: { ...pessoa, name: ' alfa FULANO ' },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /Já existe um funcionário com o nome "Alfa Fulano"/,
+      );
+    });
+
+    it('recusa cadastrar em obra inativa', async () => {
+      const obra = (
+        await app.inject({
+          method: 'POST',
+          url: '/obras',
+          payload: {
+            name: 'Obra Teste Parada',
+            location: 'Rua Inventada, 1',
+            sheetType: 'SEMANAL',
+            attendanceControl: 'INTERNO_DIARIO',
+          },
+        })
+      ).json() as { id: string };
+      await app.inject({
+        method: 'POST',
+        url: `/obras/${obra.id}/desativacao`,
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: `/obras/${obra.id}/funcionarios`,
+        payload: pessoa,
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /está inativa: reative-a antes/,
+      );
+    });
+
+    it('vai de obra nova a quinzena fechada e calculada, só pela API', async () => {
+      // O "pronto quando" do cadastro, sem SQL e sem nada do seed no caminho:
+      // obra, pessoa, fechamento, lançamento, fechamento e conta.
+      const obra = (
+        await app.inject({
+          method: 'POST',
+          url: '/obras',
+          payload: {
+            name: 'Obra Teste Do Caminho',
+            location: 'Travessa Fictícia, 7',
+            sheetType: 'DIARIA',
+            attendanceControl: 'ENCARREGADO_PERIODICO',
+          },
+        })
+      ).json() as { id: string };
+      const gente = (
+        await app.inject({
+          method: 'POST',
+          url: `/obras/${obra.id}/funcionarios`,
+          payload: { ...pessoa, name: 'Teste Caminho Beltrano' },
+        })
+      ).json() as { id: string };
+      const quinzena = (
+        await app.inject({
+          method: 'POST',
+          url: '/periodos',
+          payload: { start: '2026-06-01', end: '2026-06-12' },
+        })
+      ).json() as { id: string };
+      await app.inject({
+        method: 'POST',
+        url: `/periodos/${quinzena.id}/abertura`,
+      });
+      const falta = await app.inject({
+        method: 'POST',
+        url: `/periodos/${quinzena.id}/obras/${obra.id}/lancamentos`,
+        payload: { workerId: gente.id, day: '2026-06-03', kind: 'ABSENCE' },
+      });
+      expect(falta.statusCode).toBe(201);
+
+      const fechado = await app.inject({
+        method: 'POST',
+        url: `/periodos/${quinzena.id}/fechamento`,
+      });
+      expect(fechado.statusCode).toBe(200);
+
+      const conta = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${quinzena.id}/obras/${obra.id}/calculo`,
+        })
+      ).json() as {
+        period: { provisional: boolean };
+        workers: ReadonlyArray<{
+          id: string;
+          breakdown: {
+            wages: { formatted: string };
+            bonusForfeited: boolean;
+          };
+        }>;
+      };
+      expect(conta.period.provisional).toBe(false);
+      // Dez dias úteis, uma falta: nove diárias de R$ 150,00, e a gratificação
+      // da quinzena perdida.
+      expect(conta.workers).toHaveLength(1);
+      expect(conta.workers[0]?.breakdown.wages.formatted).toBe('R$ 1.350,00');
+      expect(conta.workers[0]?.breakdown.bonusForfeited).toBe(true);
     });
   });
 
