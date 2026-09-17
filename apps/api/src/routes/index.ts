@@ -2,6 +2,11 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
 import type { Receipt } from '@portagentecontrole/domain';
 import type { Cents } from '@portagentecontrole/domain';
+import type {
+  AttendanceControl,
+  SheetType,
+  SiteDetails,
+} from '@portagentecontrole/domain';
 import {
   Advances,
   Attendance,
@@ -9,11 +14,15 @@ import {
   Money,
   Periods,
   Receipts,
+  Sites,
   Wages,
   WorkDates,
+  site as buildSite,
+  siteId,
 } from '@portagentecontrole/domain';
 import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
+import { uniqueSlug } from '../slug.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 
 /**
@@ -44,7 +53,7 @@ export function registerRoutes(
     }));
   });
 
-  /** The sites, each carrying the same company periods. */
+  /** The sites, active or not, each carrying the same company periods. */
   app.get('/obras', async () => {
     const [sites, periods] = await Promise.all([
       repository.sites(),
@@ -52,14 +61,91 @@ export function registerRoutes(
     ]);
 
     return sites.map((site) => ({
-      id: site.id,
-      name: site.name,
+      ...site,
       periods: periods.map((record) => ({
         id: record.id,
         ...present.period(record.period),
       })),
     }));
   });
+
+  app.get<{ Params: { siteId: string } }>('/obras/:siteId', async (request) =>
+    repository.site(request.params.siteId),
+  );
+
+  /**
+   * Cadastrar uma obra. O identificador sai do nome, para o endereço ser
+   * legível, e não muda mais depois.
+   */
+  app.post<{ Body: Partial<Record<keyof SiteDetails, string>> }>(
+    '/obras',
+    async (request, reply) => {
+      const existing = await repository.sites();
+      const id = uniqueSlug(
+        request.body.name ?? '',
+        new Set(existing.map((each) => each.id)),
+      );
+      const created = buildSite(siteId(id), detailsOf(request.body));
+      Sites.refuseDuplicateName(created.name, existing);
+
+      await repository.createSite(created);
+      reply.code(201);
+      return created;
+    },
+  );
+
+  /** Mudar o que a obra é: nome, local, folha e controle. */
+  app.patch<{
+    Params: { siteId: string };
+    Body: Partial<Record<keyof SiteDetails, string>>;
+  }>('/obras/:siteId', async (request) => {
+    const current = await repository.site(request.params.siteId);
+    const changed = buildSite(
+      current.id,
+      detailsOf(request.body),
+      current.active,
+    );
+    Sites.refuseDuplicateName(
+      changed.name,
+      await repository.sites(),
+      current.id,
+    );
+
+    await repository.updateSite(current.id, {
+      name: changed.name,
+      location: changed.location,
+      sheetType: changed.sheetType,
+      attendanceControl: changed.attendanceControl,
+    });
+    return changed;
+  });
+
+  /**
+   * Desativar tira a obra do painel e não apaga nada. Obra com gente cadastrada
+   * não sai: a presença dessa gente continuaria correndo onde ninguém olha.
+   */
+  app.post<{ Params: { siteId: string } }>(
+    '/obras/:siteId/desativacao',
+    async (request) => {
+      const current = await repository.site(request.params.siteId);
+      Sites.refuseDeactivating(
+        current,
+        await repository.workersOnSite(current.id),
+      );
+      await repository.setSiteActive(current.id, false);
+      return { ...current, active: false };
+    },
+  );
+
+  app.post<{ Params: { siteId: string } }>(
+    '/obras/:siteId/reativacao',
+    async (request) => {
+      const current = await repository.site(request.params.siteId);
+      Sites.refuseReactivating(current);
+      await repository.setSiteActive(current.id, true);
+      return { ...current, active: true };
+    },
+  );
 
   /**
    * Criar um fechamento, com as datas que o operador escolheu.
@@ -646,6 +732,40 @@ function chargeOf(
     Money.cents(advance.totalCents),
     Money.cents(before),
     Money.cents(now),
+  );
+}
+
+/** O que veio do formulário da obra, no vocabulário do domínio. */
+function detailsOf(
+  body: Partial<Record<keyof SiteDetails, string>>,
+): SiteDetails {
+  return {
+    name: body.name ?? '',
+    location: body.location ?? '',
+    sheetType: sheetTypeOf(body.sheetType),
+    attendanceControl: attendanceControlOf(body.attendanceControl),
+  };
+}
+
+function sheetTypeOf(value: string | undefined): SheetType {
+  if (value === 'SEMANAL' || value === 'DIARIA' || value === 'NENHUMA') {
+    return value;
+  }
+  throw new DomainError(
+    value === undefined
+      ? 'Informe o tipo de folha da obra: semanal, diária ou sem folha.'
+      : `"${value}" não é um tipo de folha: são semanal, diária ou sem folha.`,
+  );
+}
+
+function attendanceControlOf(value: string | undefined): AttendanceControl {
+  if (value === 'INTERNO_DIARIO' || value === 'ENCARREGADO_PERIODICO') {
+    return value;
+  }
+  throw new DomainError(
+    value === undefined
+      ? 'Informe como a frequência da obra chega: apurada no dia ou informada pelo encarregado.'
+      : `"${value}" não é um controle de frequência: são apurada no dia ou informada pelo encarregado.`,
   );
 }
 

@@ -66,13 +66,22 @@ quinzena e precisam poder ser feitas no sistema
 |---|---|
 | nome | texto |
 | localização / endereço | texto |
-| tipo de folha | `semanal` · `diaria` |
+| tipo de folha | `semanal` · `diaria` · `nenhuma` |
 | tipo de controle de frequência | `interno_diario` · `encarregado_periodico` |
 | ativa | sim / não |
 
-O **tipo de folha** decide qual documento de ponto a obra gera. O **controle de
-frequência** descreve como a informação chega ao escritório: apurada
-diariamente ali, ou informada em bloco pelo encarregado.
+O **tipo de folha** decide qual documento de ponto a obra gera — e `nenhuma` é
+a obra que não imprime folha, porque a presença chega por outro caminho. O
+**controle de frequência** descreve como a informação chega ao escritório:
+apurada diariamente ali, ou informada em bloco pelo encarregado. Nenhum dos
+dois muda regra da apuração.
+
+**Duas obras não têm o mesmo nome**, comparado sem maiúsculas e sem espaços
+sobrando: o mesmo nome digitado duas vezes é a mesma obra cadastrada duas vezes.
+
+**Inativa sai do painel e não perde nada.** E **obra com funcionário cadastrado
+não se desativa**: o dia útil vazio vale presença, e a presença dessa gente
+continuaria correndo numa obra que ninguém mais vê.
 
 ### Funcionário
 

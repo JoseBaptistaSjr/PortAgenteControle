@@ -159,13 +159,15 @@ na aberta, a primeira linha avisa que é prévia.
 
 | | |
 |---|---|
-| ![Painel de obras: o formulário de criar fechamento e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
-| O painel: o fechamento nasce ali, com **as datas que você escolher** — e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
+| ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
+| O painel: a obra e o fechamento nascem ali — o fechamento com **as datas que você escolher**, e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
 
-O **cadastro** de cada obra fica no link ao lado do nome dela: regime, diária e
-auxílio vigentes.
+A obra se cadastra no próprio painel — nome, local, tipo de folha e como a
+frequência chega —, e o **cadastro** de cada uma fica no link ao lado do nome
+dela: os dados da obra, desativar e reativar, e o regime, a diária e o auxílio
+vigentes de quem trabalha nela.
 
-![O cadastro de remuneração de uma obra, com os três regimes e duas pessoas sem valor de diária](docs/imagens/cadastro.png)
+![O cadastro de uma obra: os dados dela em cima, e embaixo a remuneração de quem trabalha nela, com os três regimes e duas pessoas sem valor de diária](docs/imagens/cadastro.png)
 
 > Mexer aqui **alcança a quinzena aberta e não move nenhuma quinzena já
 > fechada** — é o que a base congelada no fechamento existe para garantir, e a

@@ -356,6 +356,7 @@ describe('the names are invented, and look it', () => {
   it('puts the sites on streets that do not exist', () => {
     for (const site of data.sites) {
       expect(site.name).toMatch(/Inventada|Fictícia|Exemplo/);
+      expect(site.location).toMatch(/Inventada|Fictícia|Exemplo/);
     }
   });
 });

@@ -41,9 +41,25 @@ export interface PeriodSummary {
   readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
 }
 
-export interface SiteSummary {
-  readonly id: string;
+export type SheetType = 'SEMANAL' | 'DIARIA' | 'NENHUMA';
+
+export type AttendanceControl = 'INTERNO_DIARIO' | 'ENCARREGADO_PERIODICO';
+
+/** O que o escritório preenche sobre uma obra. */
+export interface SiteDetails {
   readonly name: string;
+  readonly location: string;
+  readonly sheetType: SheetType;
+  readonly attendanceControl: AttendanceControl;
+}
+
+export interface SiteView extends SiteDetails {
+  readonly id: string;
+  /** Inativa sai do painel e não perde nada. */
+  readonly active: boolean;
+}
+
+export interface SiteSummary extends SiteView {
   readonly periods: readonly PeriodSummary[];
 }
 

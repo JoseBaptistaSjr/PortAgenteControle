@@ -4,7 +4,9 @@ import type {
   CalculationView,
   PeriodTallyView,
   ReceiptView,
+  SiteDetails,
   SiteSummary,
+  SiteView,
 } from './types.js';
 import type { EntryChoice } from './labels.js';
 
@@ -43,6 +45,28 @@ function kindOf(choice: EntryChoice): string {
 
 export const api = {
   sites: () => request<readonly SiteSummary[]>('/obras'),
+
+  site: (siteId: string) => request<SiteView>(`/obras/${siteId}`),
+
+  /** Cadastrar uma obra. O identificador sai do nome, na API. */
+  createSite: (details: SiteDetails) =>
+    request<SiteView>('/obras', {
+      method: 'POST',
+      body: JSON.stringify(details),
+    }),
+
+  updateSite: (siteId: string, details: SiteDetails) =>
+    request<SiteView>(`/obras/${siteId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(details),
+    }),
+
+  /** Tira a obra do painel sem apagar nada. Obra com gente cadastrada recusa. */
+  deactivateSite: (siteId: string) =>
+    request<SiteView>(`/obras/${siteId}/desativacao`, { method: 'POST' }),
+
+  reactivateSite: (siteId: string) =>
+    request<SiteView>(`/obras/${siteId}/reativacao`, { method: 'POST' }),
 
   tally: (periodId: string, siteId: string) =>
     request<PeriodTallyView>(`/periodos/${periodId}/obras/${siteId}/apuracao`),
