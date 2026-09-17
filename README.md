@@ -240,9 +240,40 @@ docker compose -f docker-compose.production.yml up -d --build
 # abra http://127.0.0.1:4173
 ```
 
-Atualizar é `git pull` e o mesmo `up -d --build`: a migração nova se aplica na
-partida. Parar é `docker compose -f docker-compose.production.yml down` —
-**nunca com `-v`**, que apaga o volume, e o volume é o banco inteiro.
+Atualizar é **backup primeiro**, e depois `git pull` e o mesmo `up -d --build`:
+a migração nova se aplica na partida. Parar é
+`docker compose -f docker-compose.production.yml down` — **nunca com `-v`**, que
+apaga o volume, e o volume é o banco inteiro.
+
+#### Backup e restauração
+
+```bash
+scripts/backup.sh                       # grava em ~/backups/portagentecontrole
+scripts/restore.sh <arquivo.dump>       # substitui o banco inteiro pelo backup
+```
+
+O backup vai para **fora do repositório** — `BACKUP_DIR` muda o destino, e um
+destino dentro dele é recusado: o arquivo é o dado real inteiro. Cada execução
+grava um arquivo com data e hora no nome, e só depois de conferir que ele se lê.
+
+A restauração para a API enquanto carrega, e o carregamento é uma transação só:
+se falhar, nada muda. Num banco vazio restaura direto; num banco com dados,
+exige `RESTAURAR_SUBSTITUI_TUDO="sim, eu sei"` e **guarda antes um backup do
+estado atual**.
+
+Nada disso roda sozinho. Para um backup por dia, uma linha no `crontab -e` da
+máquina da instância basta:
+
+```text
+0 19 * * * cd /caminho/do/repositorio && scripts/backup.sh >> ~/backups/portagentecontrole/backup.log 2>&1
+```
+
+E uma cópia dos arquivos fora da máquina — um pendrive, outro disco —, porque
+backup no mesmo disco não sobrevive ao disco.
+
+`scripts/test-backup.sh` faz a prova inteira numa instância descartável: backup,
+**volume apagado**, restauração e os dados comparados tabela por tabela. Roda
+no CI a cada PR.
 
 Ela só responde na própria máquina, e recusa subir com o que é da
 demonstração: sem senha, com `DEMO_TODAY`, com `SEED_APAGA_TUDO` ou sem fuso. O

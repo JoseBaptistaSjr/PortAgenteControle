@@ -254,10 +254,16 @@ item 6.
       nela, e a quinzena é paga uma vez só, na obra onde terminou
       ([ADR 0016](adr/0016-troca-de-obra.md)).
 
-- [ ] **backup e restauração**.
-      **Pronto quando:** existe um comando que gera o backup fora do
-      repositório, e a restauração dele num banco vazio foi feita e conferida,
-      não suposta.
+- [x] **backup e restauração** — `scripts/backup.sh` grava fora do
+      repositório e confere que o arquivo se lê; `scripts/restore.sh` substitui
+      o banco numa transação só, e num banco com dados exige autorização e
+      guarda o estado atual antes. `scripts/test-backup.sh` apaga o volume,
+      restaura e compara os dados tabela por tabela, no CI a cada PR.
+
+**Os quatro itens estão feitos: a instância real pode receber dado real.** O
+backup não é agendado pelo sistema — uma linha de `crontab` na máquina da
+instância, no README —, e uma cópia fora da máquina continua sendo
+responsabilidade de quem opera.
 
 **Autenticação não está nesta lista, e tem gatilho escrito:** vira
 pré-requisito no dia em que a instância for aberta para outro aparelho ou uma

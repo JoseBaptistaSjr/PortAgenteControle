@@ -21,6 +21,32 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A instância real ganhou backup e restauração, testados de verdade
+
+**Data:** 2026-09-19
+
+Era o último pré-requisito do uso real ([ADR 0013](docs/adr/0013-uso-real.md)):
+com ele, **a instância real pode receber dado real**.
+
+**`scripts/backup.sh`** grava o banco inteiro num arquivo com data e hora, fora
+do repositório — em `~/backups/portagentecontrole`, ou onde `BACKUP_DIR`
+disser; dentro do repositório é recusado. O arquivo só ganha o nome final depois
+de conferido que se lê.
+
+**`scripts/restore.sh`** substitui o banco pelo backup, com a API parada e numa
+transação só: se falhar, nada muda. O schema é recriado do zero, para uma tabela
+mais nova que o backup não impedir as migrações de subir. Num banco com dados,
+exige autorização por escrito e guarda antes um backup do estado atual.
+
+**A restauração foi feita, não suposta.** `scripts/test-backup.sh` sobe uma
+instância descartável, faz o backup, apaga o volume, restaura e compara os dados
+tabela por tabela — e roda no CI a cada PR.
+
+Nada é agendado pelo sistema: o README mostra a linha de `crontab` para um
+backup por dia.
+
+---
+
 ## A troca de obra passou a ter data, e a quinzena continua sendo paga uma vez
 
 **Data:** 2026-09-19

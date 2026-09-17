@@ -52,7 +52,8 @@ jobs:
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck@sha256:bb596a0d169b85ddd81d8b6d3a2ff6d5baf5fca10b97f575ebc647c3dff62b3d \
             -s sh .githooks/pre-commit .githooks/test-pre-commit.sh \
-            apps/api/docker-entrypoint.production.sh
+            apps/api/docker-entrypoint.production.sh \
+            scripts/backup.sh scripts/restore.sh scripts/test-backup.sh
 
       - name: Teste do pre-commit
         run: .githooks/test-pre-commit.sh
@@ -148,3 +149,16 @@ jobs:
       # continue rodando em segundos sem Docker. Aqui há banco, então ela roda.
       - name: API contra o banco semeado
         run: npm run test:integration
+
+  backup:
+    name: Backup e restauração de verdade
+    runs-on: ubuntu-latest
+
+    # Backup que nunca foi restaurado é suposição (ADR 0013). Este job sobe a
+    # configuração da instância real, faz o backup, apaga o volume, restaura e
+    # compara os dados tabela por tabela — a cada PR, e não uma vez na vida.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Backup, volume apagado e restauração
+        run: scripts/test-backup.sh

@@ -55,6 +55,7 @@ apps/api/            Fastify + Prisma
 apps/web/            Vite + React
   src/               tela, componentes e cliente da API
   test/
+scripts/             backup, restauração e o teste dos dois
 docs/                documentação e ADRs
 .githooks/           pre-commit e o teste dele
 docker-compose.yml   ambiente completo, com o banco semeado
