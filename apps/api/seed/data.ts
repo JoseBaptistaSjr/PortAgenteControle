@@ -46,6 +46,8 @@ export interface SeedSite {
   readonly location: string;
   readonly sheetType: 'SEMANAL' | 'DIARIA' | 'NENHUMA';
   readonly attendanceControl: 'INTERNO_DIARIO' | 'ENCARREGADO_PERIODICO';
+  /** O que a obra manda escrever no pé da folha de ponto. */
+  readonly footer: string;
   readonly active: boolean;
 }
 
@@ -188,12 +190,19 @@ export function buildSeedData(): SeedData {
     'ENCARREGADO_PERIODICO',
     'ENCARREGADO_PERIODICO',
   ] as const;
+  /** Só a primeira tem recado no pé da folha: vazio é o caso comum. */
+  const FOOTERS = [
+    'Entregar ao escritório toda segunda-feira, com todas as assinaturas.',
+    '',
+    '',
+  ] as const;
   const sites = SITE_NAMES.map((name, index) => ({
     id: `obra-${index + 1}`,
     name,
     location: `${name.replace(/^Obra /, '')}, ${(index + 1) * 120} — Bairro Exemplo`,
     sheetType: SHEETS[index % SHEETS.length] ?? 'SEMANAL',
     attendanceControl: CONTROLS[index % CONTROLS.length] ?? 'INTERNO_DIARIO',
+    footer: FOOTERS[index % FOOTERS.length] ?? '',
     active: true,
   }));
 

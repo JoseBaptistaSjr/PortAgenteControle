@@ -305,6 +305,22 @@ tbody th {
   color: var(--pendente);
 }
 
+/* As folhas saem de uma data escolhida uma vez, e valem para todos os links. */
+.folhas {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+  color: var(--pendente);
+}
+
+.folhas label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 /* A obra se cadastra e se edita com os mesmos quatro campos, na mesma forma. */
 .formulario-obra {
   display: flex;

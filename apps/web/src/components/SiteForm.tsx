@@ -8,6 +8,7 @@ const EMPTY: SiteDetails = {
   location: '',
   sheetType: 'SEMANAL',
   attendanceControl: 'ENCARREGADO_PERIODICO',
+  footer: '',
 };
 
 /**
@@ -58,6 +59,14 @@ function SiteFields({
             </option>
           ))}
         </select>
+      </label>
+      <label>
+        Rodapé da folha
+        <input
+          type="text"
+          value={values.footer}
+          onChange={(e) => onChange({ ...values, footer: e.target.value })}
+        />
       </label>
       <label>
         Frequência
@@ -141,6 +150,7 @@ export function SiteEditor({
     location: site.location,
     sheetType: site.sheetType,
     attendanceControl: site.attendanceControl,
+    footer: site.footer,
   });
   const [busy, setBusy] = useState(false);
 

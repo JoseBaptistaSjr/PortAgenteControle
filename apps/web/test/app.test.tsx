@@ -78,6 +78,7 @@ const SITE_FIELDS = {
   location: 'Rua Inventada, 120',
   sheetType: 'SEMANAL',
   attendanceControl: 'ENCARREGADO_PERIODICO',
+  footer: '',
   active: true,
 };
 
@@ -311,7 +312,47 @@ describe('o cadastro de obra', () => {
       location: 'Rua Inventada, 120',
       sheetType: 'DIARIA',
       attendanceControl: 'ENCARREGADO_PERIODICO',
+      footer: '',
     });
+  });
+
+  it('oferece a folha que cada obra usa, na data escolhida', async () => {
+    // O tipo de folha é do canteiro: a semanal não aparece na obra que assina
+    // por dia, e a obra sem folha não oferece nenhuma.
+    stubSites([
+      SITES[0],
+      { ...SITES[1], sheetType: 'DIARIA' },
+      {
+        ...SITES[1],
+        id: 'obra-3',
+        name: 'Obra Avenida do Exemplo',
+        sheetType: 'NENHUMA',
+      },
+    ]);
+    render(<App />);
+    await screen.findByText('Obra Rua Inventada');
+
+    fireEvent.change(screen.getByLabelText(/Folhas de ponto da semana de/), {
+      target: { value: '2026-08-24' },
+    });
+
+    const href = (label: string) =>
+      (screen.getByText(label) as HTMLAnchorElement).getAttribute('href');
+    expect(href('folha da semana')).toBe(
+      '/api/obras/obra-1/folha-semanal.pdf?semana=2026-08-24',
+    );
+    expect(href('folha do dia')).toBe(
+      '/api/obras/obra-2/folha-diaria.pdf?dia=2026-08-24',
+    );
+    expect(href('semana inteira')).toBe(
+      '/api/obras/obra-2/folhas-da-semana.pdf?semana=2026-08-24',
+    );
+    expect(href('todas as semanais')).toBe(
+      '/api/folhas-semanais.pdf?semana=2026-08-24',
+    );
+    // A obra sem folha não oferece link nenhum: são três obras e três links de
+    // obra, todos das outras duas.
+    expect(screen.getAllByText(/^folha/)).toHaveLength(2);
   });
 
   it('separa as obras inativas, sem os fechamentos delas no caminho', async () => {

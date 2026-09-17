@@ -31,6 +31,7 @@ const siteNamed = (id: ReturnType<typeof siteId>, name: string) =>
     location: 'Rua Inventada, 120',
     sheetType: 'SEMANAL',
     attendanceControl: 'ENCARREGADO_PERIODICO',
+    footer: '',
   });
 
 const SITE = siteNamed(SITE_ID, 'Obra Rua Inventada');

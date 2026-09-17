@@ -70,6 +70,46 @@ function NewPeriod({
   );
 }
 
+/**
+ * As folhas de ponto: o papel em branco que vai para a obra.
+ *
+ * Uma data escolhida uma vez vale para todos os links — o maço de todas as
+ * obras e o de cada uma. Vazia, a API usa a semana de hoje, ou hoje, que é o
+ * caso de quem imprime na segunda de manhã.
+ */
+function Sheets({
+  sites,
+  day,
+  onDay,
+}: {
+  readonly sites: readonly SiteSummary[];
+  readonly day: string;
+  readonly onDay: (day: string) => void;
+}): React.JSX.Element {
+  const pdf = (href: string, label: string): React.JSX.Element => (
+    <a href={href} target="_blank" rel="noreferrer">
+      {label}
+    </a>
+  );
+
+  return (
+    <section className="folhas" aria-label="Folhas de ponto">
+      <label>
+        Folhas de ponto da semana de
+        <input
+          type="date"
+          value={day}
+          onChange={(e) => onDay(e.target.value)}
+        />
+      </label>
+      {sites.some((site) => site.active && site.sheetType === 'SEMANAL') &&
+        pdf(api.allWeeklySheetsUrl(day), 'todas as semanais')}
+      {sites.some((site) => site.active && site.sheetType === 'DIARIA') &&
+        pdf(api.allDailySheetsUrl(day), 'todas as diárias do dia')}
+    </section>
+  );
+}
+
 export function SitesPanel({
   sites,
   onOpen,
@@ -83,6 +123,8 @@ export function SitesPanel({
   readonly onChanged: () => void;
   readonly onError: (message: string) => void;
 }): React.JSX.Element {
+  const [sheetDay, setSheetDay] = useState('');
+
   if (sites === undefined) {
     return <p>Carregando obras…</p>;
   }
@@ -105,6 +147,7 @@ export function SitesPanel({
           qualquer obra, senão não haveria como cadastrar a primeira. */}
       <NewSite onCreated={onChanged} onError={onError} />
       <NewPeriod onCreated={onChanged} onError={onError} />
+      <Sheets sites={sites} day={sheetDay} onDay={setSheetDay} />
       {sites.length === 0 && <p>Nenhuma obra cadastrada.</p>}
       {active.map((site) => (
         <article key={site.id} className="obra">
@@ -117,6 +160,36 @@ export function SitesPanel({
             >
               cadastro
             </button>
+            {site.sheetType === 'SEMANAL' && (
+              <a
+                className="ver-cadastro"
+                href={api.weeklySheetUrl(site.id, sheetDay)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                folha da semana
+              </a>
+            )}
+            {site.sheetType === 'DIARIA' && (
+              <>
+                <a
+                  className="ver-cadastro"
+                  href={api.dailySheetUrl(site.id, sheetDay)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  folha do dia
+                </a>
+                <a
+                  className="ver-cadastro"
+                  href={api.weekOfDailySheetsUrl(site.id, sheetDay)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  semana inteira
+                </a>
+              </>
+            )}
           </h2>
           <ul>
             {site.periods.map((period) => (

@@ -62,6 +62,8 @@ export interface SiteDetails {
   readonly location: string;
   readonly sheetType: SheetType;
   readonly attendanceControl: AttendanceControl;
+  /** O que a obra manda escrever no pé da folha de ponto. */
+  readonly footer: string;
 }
 
 export interface SiteView extends SiteDetails {

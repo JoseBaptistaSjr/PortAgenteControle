@@ -9,6 +9,7 @@ const details = (overrides: Partial<SiteDetails> = {}): SiteDetails => ({
   location: 'Rua Inventada, 120',
   sheetType: 'SEMANAL',
   attendanceControl: 'ENCARREGADO_PERIODICO',
+  footer: 'Confira com o encarregado antes de assinar.',
   ...overrides,
 });
 
@@ -31,6 +32,7 @@ describe('registering a site', () => {
       location: 'Rua Inventada, 120',
       sheetType: 'SEMANAL',
       attendanceControl: 'ENCARREGADO_PERIODICO',
+      footer: 'Confira com o encarregado antes de assinar.',
       active: true,
     });
   });

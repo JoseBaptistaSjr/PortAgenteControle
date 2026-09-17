@@ -28,6 +28,12 @@ export interface SiteDetails {
   readonly location: string;
   readonly sheetType: SheetType;
   readonly attendanceControl: AttendanceControl;
+  /**
+   * O que a obra manda escrever no pé da folha de ponto — um aviso, o nome de
+   * quem confere, o que for. Pode ser vazio, e não aparece em nenhum outro
+   * lugar do sistema.
+   */
+  readonly footer: string;
 }
 
 /** A construction site, as registered. */
@@ -55,6 +61,7 @@ export function site(id: SiteId, details: SiteDetails, active = true): Site {
     location,
     sheetType: details.sheetType,
     attendanceControl: details.attendanceControl,
+    footer: details.footer.trim(),
     active,
   };
 }

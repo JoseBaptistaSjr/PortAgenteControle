@@ -1350,6 +1350,77 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('as folhas de ponto', () => {
+    // A obra 1 é de folha semanal; a 2, diária; a 3 não usa folha.
+    const paginas = async (url: string): Promise<number> => {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-type']).toBe('application/pdf');
+      return (await PDFDocument.load(response.rawPayload)).getPageCount();
+    };
+
+    it('sai em PDF, da semana da obra semanal', async () => {
+      expect(
+        await paginas(`/obras/${SITE}/folha-semanal.pdf?semana=2026-08-24`),
+      ).toBeGreaterThan(0);
+    });
+
+    it('sai do dia, na obra que assina por dia', async () => {
+      expect(
+        await paginas(`/obras/${SPARE_SITE}/folha-diaria.pdf?dia=2026-08-24`),
+      ).toBe(1);
+    });
+
+    it('dá uma folha por dia útil, na semana inteira da obra diária', async () => {
+      // Segunda a sábado: seis folhas, uma por dia, num maço só.
+      expect(
+        await paginas(
+          `/obras/${SPARE_SITE}/folhas-da-semana.pdf?semana=2026-08-24`,
+        ),
+      ).toBe(6);
+    });
+
+    it('junta num maço as obras ativas de cada tipo', async () => {
+      expect(
+        await paginas('/folhas-semanais.pdf?semana=2026-08-24'),
+      ).toBeGreaterThan(0);
+      expect(
+        await paginas('/folhas-diarias.pdf?dia=2026-08-24'),
+      ).toBeGreaterThan(0);
+    });
+
+    it('recusa a folha do tipo que a obra não usa, e a da obra sem folha', async () => {
+      const trocada = await app.inject({
+        method: 'GET',
+        url: `/obras/${SITE}/folha-diaria.pdf?dia=2026-08-24`,
+      });
+      expect(trocada.statusCode).toBe(400);
+      expect((trocada.json() as { erro: string }).erro).toMatch(
+        /é de folha semanal: imprima a folha da semana/,
+      );
+
+      const semFolha = await app.inject({
+        method: 'GET',
+        url: '/obras/obra-3/folha-semanal.pdf?semana=2026-08-24',
+      });
+      expect(semFolha.statusCode).toBe(400);
+      expect((semFolha.json() as { erro: string }).erro).toMatch(
+        /não usa folha de ponto/,
+      );
+    });
+
+    it('recusa a folha de uma semana em que a obra não tinha ninguém', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/obras/${SITE}/folha-semanal.pdf?semana=2020-01-06`,
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /Ninguém está na obra Obra Rua Inventada na semana de 06\/01\/2020/,
+      );
+    });
+  });
+
   describe('what it refuses, in Portuguese and without a stack trace', () => {
     it('hands over a receipt from an open period, marked as a preview', async () => {
       const response = await app.inject({
