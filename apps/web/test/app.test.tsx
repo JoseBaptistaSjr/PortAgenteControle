@@ -74,15 +74,24 @@ const PERIOD = {
   status: 'OPEN',
 };
 
+const SITE_FIELDS = {
+  location: 'Rua Inventada, 120',
+  sheetType: 'SEMANAL',
+  attendanceControl: 'ENCARREGADO_PERIODICO',
+  active: true,
+};
+
 const SITES = [
   {
     id: 'obra-1',
     name: 'Obra Rua Inventada',
+    ...SITE_FIELDS,
     periods: [PERIOD],
   },
   {
     id: 'obra-2',
     name: 'Obra Travessa Fictícia',
+    ...SITE_FIELDS,
     periods: [PERIOD],
   },
 ];
@@ -195,13 +204,15 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
           ? SITES
           : url.endsWith('/apuracao')
             ? { ...TALLY, ...overrides }
-            : url.endsWith('/calculo')
-              ? CALCULATION
-              : url.endsWith('/adiantamentos')
-                ? ADVANCES
-                : url.endsWith('/funcionarios')
-                  ? REGISTRATION
-                  : {};
+            : url === '/api/obras/obra-1'
+              ? { ...SITES[0], periods: undefined }
+              : url.endsWith('/calculo')
+                ? CALCULATION
+                : url.endsWith('/adiantamentos')
+                  ? ADVANCES
+                  : url.endsWith('/funcionarios')
+                    ? REGISTRATION
+                    : {};
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -236,6 +247,97 @@ describe('the panel of sites', () => {
     await waitFor(() => {
       expect(window.location.hash).toBe('#/periodo/quinzena-2/obra/obra-1');
     });
+  });
+});
+
+describe('o cadastro de obra', () => {
+  const stubSites = (sites: readonly unknown[]): void => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        if (method !== 'GET') {
+          posted.push({
+            url,
+            method,
+            body:
+              init?.body === undefined
+                ? undefined
+                : JSON.parse(String(init.body)),
+          });
+          return new Response(JSON.stringify({ ok: true }), { status: 201 });
+        }
+        return new Response(JSON.stringify(url === '/api/obras' ? sites : []));
+      }),
+    );
+  };
+
+  it('oferece cadastrar a primeira obra num banco vazio', async () => {
+    // O banco real começa sem obra nenhuma: sem o formulário à vista, não
+    // haveria como cadastrar a primeira.
+    stubSites([]);
+    render(<App />);
+    expect(await screen.findByText('Nenhuma obra cadastrada.')).toBeDefined();
+
+    const form = screen.getByRole('form', { name: 'Nova obra' });
+    fireEvent.change(form.querySelectorAll('input')[0] as HTMLInputElement, {
+      target: { value: 'Obra Rua Inventada' },
+    });
+    fireEvent.change(form.querySelectorAll('input')[1] as HTMLInputElement, {
+      target: { value: 'Rua Inventada, 120' },
+    });
+    fireEvent.change(form.querySelectorAll('select')[0] as HTMLSelectElement, {
+      target: { value: 'DIARIA' },
+    });
+    fireEvent.click(screen.getByText('Cadastrar obra'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.url).toBe('/api/obras');
+    expect(posted[0]?.body).toEqual({
+      name: 'Obra Rua Inventada',
+      location: 'Rua Inventada, 120',
+      sheetType: 'DIARIA',
+      attendanceControl: 'ENCARREGADO_PERIODICO',
+    });
+  });
+
+  it('separa as obras inativas, sem os fechamentos delas no caminho', async () => {
+    stubSites([SITES[0], { ...SITES[1], active: false }]);
+    render(<App />);
+    await screen.findByText('Obra Rua Inventada');
+
+    const inativas = screen.getByRole('region', { name: 'Obras inativas' });
+    expect(inativas.textContent).toContain('Obra Travessa Fictícia');
+    // Só a obra ativa mostra a quinzena.
+    expect(screen.getAllByText('16/08/2026 a 31/08/2026')).toHaveLength(1);
+  });
+
+  it('edita os dados da obra na tela de cadastro, e desativa por lá', async () => {
+    window.location.hash = '#/obra/obra-1/cadastro';
+    render(<App />);
+    expect(await screen.findByText('Dados da obra')).toBeDefined();
+
+    const form = screen.getByText('Salvar obra').closest('form');
+    fireEvent.change(form?.querySelectorAll('input')[1] as HTMLInputElement, {
+      target: { value: 'Rua Inventada, 200' },
+    });
+    fireEvent.click(screen.getByText('Salvar obra'));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      url: '/api/obras/obra-1',
+      method: 'PATCH',
+      body: { name: 'Obra Rua Inventada', location: 'Rua Inventada, 200' },
+    });
+
+    fireEvent.click(await screen.findByText('Desativar obra'));
+    await waitFor(() => {
+      expect(posted).toHaveLength(2);
+    });
+    expect(posted[1]?.url).toBe('/api/obras/obra-1/desativacao');
   });
 });
 
@@ -278,6 +380,7 @@ describe('criar e abrir um fechamento', () => {
               {
                 id: 'obra-1',
                 name: 'Obra Rua Inventada',
+                ...SITE_FIELDS,
                 periods: [{ ...PERIOD, status: 'NOT_OPENED' }],
               },
             ]),

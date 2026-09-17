@@ -3,6 +3,7 @@ import type {
   DailyEntry,
   Period,
   Site,
+  SiteDetails,
   SitePeriod,
   WageBase,
   Worker,
@@ -61,9 +62,36 @@ export interface WorkerTallyInput {
 export class Repository {
   constructor(private readonly prisma: PrismaClient) {}
 
+  /** Every site, active or not, by name. */
   async sites(): Promise<readonly Site[]> {
     const rows = await this.prisma.site.findMany({ orderBy: { name: 'asc' } });
-    return rows.map((row) => buildSite(siteId(row.id), row.name));
+    return rows.map((row) => toSite(row));
+  }
+
+  async site(id: string): Promise<Site> {
+    const row = await this.prisma.site.findUnique({ where: { id } });
+    if (row === null) {
+      throw new DomainError(`Obra ${id} não encontrada.`);
+    }
+    return toSite(row);
+  }
+
+  async createSite(subject: Site): Promise<void> {
+    await this.prisma.site.create({ data: { ...subject } });
+  }
+
+  /** Muda o que a obra é. O identificador fica: endereço que muda quebra link. */
+  async updateSite(id: string, details: SiteDetails): Promise<void> {
+    await this.prisma.site.update({ where: { id }, data: { ...details } });
+  }
+
+  async setSiteActive(id: string, active: boolean): Promise<void> {
+    await this.prisma.site.update({ where: { id }, data: { active } });
+  }
+
+  /** Quantas pessoas estão cadastradas na obra. */
+  async workersOnSite(id: string): Promise<number> {
+    return this.prisma.worker.count({ where: { siteId: id } });
   }
 
   /** Every period of the company, oldest first. They are the same for all
@@ -437,6 +465,26 @@ export class Repository {
       ),
     };
   }
+}
+
+function toSite(row: {
+  id: string;
+  name: string;
+  location: string;
+  sheetType: 'SEMANAL' | 'DIARIA' | 'NENHUMA';
+  attendanceControl: 'INTERNO_DIARIO' | 'ENCARREGADO_PERIODICO';
+  active: boolean;
+}): Site {
+  return buildSite(
+    siteId(row.id),
+    {
+      name: row.name,
+      location: row.location,
+      sheetType: row.sheetType,
+      attendanceControl: row.attendanceControl,
+    },
+    row.active,
+  );
 }
 
 /**

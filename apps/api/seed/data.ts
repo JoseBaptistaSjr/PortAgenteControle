@@ -37,6 +37,10 @@ export const TALLIED_UNTIL = WorkDates.workDate('2026-08-25');
 export interface SeedSite {
   readonly id: string;
   readonly name: string;
+  readonly location: string;
+  readonly sheetType: 'SEMANAL' | 'DIARIA' | 'NENHUMA';
+  readonly attendanceControl: 'INTERNO_DIARIO' | 'ENCARREGADO_PERIODICO';
+  readonly active: boolean;
 }
 
 export interface SeedWorker {
@@ -106,9 +110,23 @@ export interface SeedData {
 export function buildSeedData(): SeedData {
   const dice = random(SEED);
 
+  /**
+   * As três obras, com os dois jeitos de a frequência chegar e os três tipos de
+   * folha — sem sorteio, para o resto da demonstração não mudar de valor.
+   */
+  const SHEETS = ['SEMANAL', 'DIARIA', 'NENHUMA'] as const;
+  const CONTROLS = [
+    'INTERNO_DIARIO',
+    'ENCARREGADO_PERIODICO',
+    'ENCARREGADO_PERIODICO',
+  ] as const;
   const sites = SITE_NAMES.map((name, index) => ({
     id: `obra-${index + 1}`,
     name,
+    location: `${name.replace(/^Obra /, '')}, ${(index + 1) * 120} — Bairro Exemplo`,
+    sheetType: SHEETS[index % SHEETS.length] ?? 'SEMANAL',
+    attendanceControl: CONTROLS[index % CONTROLS.length] ?? 'INTERNO_DIARIO',
+    active: true,
   }));
 
   /**

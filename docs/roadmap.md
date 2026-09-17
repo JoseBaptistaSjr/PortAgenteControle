@@ -221,17 +221,29 @@ item 6.
       **Pronto quando:** subir e descer a instância real não apaga nada, e um
       teste afirma que a configuração dela não autoriza o seed a apagar.
 
-- [ ] **cadastro completo de obra e funcionário** — hoje só o seed cria. Obra:
-      nome, local, rodapé, tipo de folha, controle de frequência, ativa.
-      Funcionário: nome, função, vínculo (divergência 11.8), observações,
-      ativo. Desativar, reativar e mover entre obras.
+- [x] **cadastro de obra** — nome, local, tipo de folha (semanal, diária ou
+      sem folha) e controle de frequência, pela tela; desativar e reativar. O
+      nome não se repete. Obra com funcionário cadastrado não se desativa: o
+      dia vazio vale presença, e ela continuaria correndo numa obra fora do
+      painel.
+
+- [ ] **cadastro de funcionário** — nome, função, vínculo (divergência 11.8)
+      e observações, pela tela. Hoje só o seed cria.
       **Pronto quando:** um banco vazio, depois da migração, chega a um
       fechamento fechado sem tocar em SQL.
+
+> **O item "cadastro completo" foi dividido em dois, e perdeu duas partes.**
+> Desativar, reativar e mover funcionário foram para admissão e desligamento:
+> sem data, desativar no meio da quinzena some com os dias já trabalhados, e
+> mover leva a quinzena inteira para a outra obra. E o **rodapé** da obra foi
+> para as folhas de ponto, que são o único lugar onde ele aparece. Decidido com
+> o dono do produto em 2026-09-17.
 
 - [ ] **admissão e desligamento** — divergência 11.9. O dia vazio vale
       presença, então quem saiu continua recebendo e quem entrou no meio da
       quinzena recebe desde o primeiro dia. Junto, o **início e a saída no
-      fechamento**, que o relatório mostra.
+      fechamento**, que o relatório mostra, e **desativar, reativar e mover
+      funcionário entre obras** — todos com data.
       **Pronto quando:** um teste do domínio afirma que dia antes da admissão e
       depois do desligamento não é presença nem falta — é dia em que a pessoa
       não pertencia à obra.
@@ -259,7 +271,7 @@ possível, mas obriga a manter o original aberto ao lado.
 
 - [ ] **folhas de ponto** — `dominio.md` §8: semanal para obra de tipo
       semanal, diária para obra de tipo diária; de uma obra, de todas as
-      ativas, e a semana diária inteira.
+      ativas, e a semana diária inteira. O **rodapé** da obra entra aqui.
       **Pronto quando:** a folha sai em PDF pronta para imprimir, com a lista
       de ativos da obra no dia em que é gerada.
 

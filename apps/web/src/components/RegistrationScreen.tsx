@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import type { RegistrationView, WageRegime } from '../types.js';
+import type { RegistrationView, SiteView, WageRegime } from '../types.js';
+import { SiteEditor } from './SiteForm.js';
 
 const REGIME_LABEL: Record<WageRegime, string> = {
   PROPRIO: 'próprio',
@@ -30,11 +31,15 @@ function toField(amount: { readonly formatted: string }): string {
  */
 export function RegistrationScreen({
   siteId,
+  onChanged,
   onError,
 }: {
   readonly siteId: string;
+  /** A obra mudou: o painel precisa saber, porque é lá que ela aparece. */
+  readonly onChanged: () => void;
   readonly onError: (message: string) => void;
 }): React.JSX.Element {
+  const [site, setSite] = useState<SiteView | undefined>();
   const [people, setPeople] = useState<
     readonly RegistrationView[] | undefined
   >();
@@ -42,6 +47,7 @@ export function RegistrationScreen({
 
   const load = useCallback(async () => {
     try {
+      setSite(await api.site(siteId));
       setPeople(await api.registration(siteId));
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
@@ -52,7 +58,9 @@ export function RegistrationScreen({
     void load();
   }, [load]);
 
-  if (people === undefined) return <p>Carregando cadastro…</p>;
+  if (site === undefined || people === undefined) {
+    return <p>Carregando cadastro…</p>;
+  }
 
   const save = async (
     person: RegistrationView,
@@ -87,6 +95,17 @@ export function RegistrationScreen({
 
   return (
     <section className="cadastro" aria-label="Cadastro">
+      <SiteEditor
+        // O formulário começa do que a API devolveu; salvar recarrega e o
+        // remonta, para ele não guardar o que o domínio acabou de ajustar.
+        key={JSON.stringify(site)}
+        site={site}
+        onChanged={() => {
+          void load();
+          onChanged();
+        }}
+        onError={onError}
+      />
       <h2>Cadastro de remuneração</h2>
       <p className="ajuda">
         Estes são os valores <strong>vigentes</strong>. Mudar aqui vale para a

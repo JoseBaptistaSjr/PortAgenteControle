@@ -18,7 +18,15 @@ import { worker } from '../src/worker.js';
 const SITE_ID = siteId('obra-1');
 const WORKER_ID = workerId('func-1');
 
-const SITE = site(SITE_ID, 'Obra Rua Inventada');
+const siteNamed = (id: ReturnType<typeof siteId>, name: string) =>
+  site(id, {
+    name,
+    location: 'Rua Inventada, 120',
+    sheetType: 'SEMANAL',
+    attendanceControl: 'ENCARREGADO_PERIODICO',
+  });
+
+const SITE = siteNamed(SITE_ID, 'Obra Rua Inventada');
 const WORKER = worker(WORKER_ID, 'Fulano de Tal', SITE_ID);
 
 const day = (text: string) => WorkDates.workDate(text);
@@ -201,7 +209,7 @@ describe('what the receipt refuses to be', () => {
   });
 
   it('refuses a worker from another site', () => {
-    const other = site(siteId('obra-2'), 'Outra Obra');
+    const other = siteNamed(siteId('obra-2'), 'Outra Obra');
     const period = fortnight();
     const base = wageBase(Money.brl(137, 55));
     const breakdown = Wages.calculate(

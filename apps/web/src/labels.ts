@@ -1,4 +1,9 @@
-import type { DayStatus, DayTally } from './types.js';
+import type {
+  AttendanceControl,
+  DayStatus,
+  DayTally,
+  SheetType,
+} from './types.js';
 
 /**
  * What each state of a day is called on screen, and how it is written short.
@@ -104,3 +109,22 @@ export function canRecord(
   if (periodStatus !== 'OPEN') return false;
   return day.day <= today;
 }
+
+/** Os tipos de folha, na ordem em que o formulário os oferece. */
+export const SHEET_TYPES: ReadonlyArray<{
+  readonly value: SheetType;
+  readonly label: string;
+}> = [
+  { value: 'SEMANAL', label: 'semanal' },
+  { value: 'DIARIA', label: 'diária' },
+  { value: 'NENHUMA', label: 'sem folha' },
+];
+
+/** Como a frequência chega ao escritório. */
+export const ATTENDANCE_CONTROLS: ReadonlyArray<{
+  readonly value: AttendanceControl;
+  readonly label: string;
+}> = [
+  { value: 'ENCARREGADO_PERIODICO', label: 'informada pelo encarregado' },
+  { value: 'INTERNO_DIARIO', label: 'apurada no dia' },
+];

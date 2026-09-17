@@ -2,6 +2,7 @@ import type { SiteSummary } from '../types.js';
 
 import { useState } from 'react';
 import { api } from '../api.js';
+import { NewSite } from './SiteForm.js';
 
 const PERIOD_LABEL: Record<string, string> = {
   NOT_OPENED: 'não aberta',
@@ -85,9 +86,9 @@ export function SitesPanel({
   if (sites === undefined) {
     return <p>Carregando obras…</p>;
   }
-  if (sites.length === 0) {
-    return <p>Nenhuma obra cadastrada.</p>;
-  }
+
+  const active = sites.filter((site) => site.active);
+  const inactive = sites.filter((site) => !site.active);
 
   const open = async (periodId: string): Promise<void> => {
     try {
@@ -100,8 +101,12 @@ export function SitesPanel({
 
   return (
     <section aria-label="Obras">
+      {/* O banco real começa vazio: os formulários aparecem antes de haver
+          qualquer obra, senão não haveria como cadastrar a primeira. */}
+      <NewSite onCreated={onChanged} onError={onError} />
       <NewPeriod onCreated={onChanged} onError={onError} />
-      {sites.map((site) => (
+      {sites.length === 0 && <p>Nenhuma obra cadastrada.</p>}
+      {active.map((site) => (
         <article key={site.id} className="obra">
           <h2>
             {site.name}
@@ -135,6 +140,25 @@ export function SitesPanel({
           </ul>
         </article>
       ))}
+      {inactive.length > 0 && (
+        <section className="inativas" aria-label="Obras inativas">
+          <h3>Obras inativas</h3>
+          <ul>
+            {inactive.map((site) => (
+              <li key={site.id}>
+                {site.name}
+                <button
+                  type="button"
+                  className="ver-cadastro"
+                  onClick={() => onRegistration(site.id)}
+                >
+                  cadastro
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }

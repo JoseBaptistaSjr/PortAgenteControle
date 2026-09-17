@@ -77,6 +77,10 @@ withDatabase('the API over a seeded database', () => {
     await prisma.period.deleteMany({
       where: { id: { startsWith: 'fechamento-' } },
     });
+    // As obras que os testes cadastram, e só elas: o prefixo é do teste.
+    await prisma.site.deleteMany({
+      where: { id: { startsWith: 'obra-teste-' } },
+    });
     await app.close();
     await prisma.$disconnect();
   });
@@ -774,6 +778,120 @@ withDatabase('the API over a seeded database', () => {
     );
     const document = await PDFDocument.load(response.rawPayload);
     expect(document.getPageCount()).toBe(1);
+  });
+
+  describe('o cadastro de obra', () => {
+    const nova = {
+      name: 'Obra Teste Inventada',
+      location: 'Rua Inventada, 999',
+      sheetType: 'DIARIA',
+      attendanceControl: 'INTERNO_DIARIO',
+    };
+
+    it('cadastra, lista, edita, desativa e reativa uma obra', async () => {
+      const criada = await app.inject({
+        method: 'POST',
+        url: '/obras',
+        payload: nova,
+      });
+      expect(criada.statusCode).toBe(201);
+      const created = criada.json() as { id: string; active: boolean };
+      // O identificador sai do nome, para o endereço ser legível.
+      expect(created.id).toBe('obra-teste-inventada');
+      expect(created.active).toBe(true);
+
+      const listadas = (
+        await app.inject({ method: 'GET', url: '/obras' })
+      ).json() as ReadonlyArray<{ id: string; sheetType: string }>;
+      expect(listadas.find((each) => each.id === created.id)?.sheetType).toBe(
+        'DIARIA',
+      );
+
+      const editada = await app.inject({
+        method: 'PATCH',
+        url: `/obras/${created.id}`,
+        payload: {
+          ...nova,
+          name: 'Obra Teste Renomeada',
+          sheetType: 'SEMANAL',
+        },
+      });
+      expect(editada.statusCode).toBe(200);
+      const detalhe = (
+        await app.inject({ method: 'GET', url: `/obras/${created.id}` })
+      ).json() as { id: string; name: string; sheetType: string };
+      // Renomear não muda o endereço: link enviado continua valendo.
+      expect(detalhe).toMatchObject({
+        id: created.id,
+        name: 'Obra Teste Renomeada',
+        sheetType: 'SEMANAL',
+      });
+
+      const desativada = await app.inject({
+        method: 'POST',
+        url: `/obras/${created.id}/desativacao`,
+      });
+      expect(desativada.statusCode).toBe(200);
+      expect(
+        (
+          (
+            await app.inject({ method: 'GET', url: `/obras/${created.id}` })
+          ).json() as {
+            active: boolean;
+          }
+        ).active,
+      ).toBe(false);
+
+      const reativada = await app.inject({
+        method: 'POST',
+        url: `/obras/${created.id}/reativacao`,
+      });
+      expect(reativada.statusCode).toBe(200);
+    });
+
+    it('recusa duas obras com o mesmo nome, sem ligar para maiúsculas', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/obras',
+        payload: { ...nova, name: '  obra rua INVENTADA ' },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toBe(
+        'Já existe uma obra com o nome "Obra Rua Inventada".',
+      );
+    });
+
+    it('recusa desativar obra que ainda tem gente cadastrada', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/obras/${SITE}/desativacao`,
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /ainda tem \d+ funcionários cadastrados/,
+      );
+    });
+
+    it('recusa obra sem local, e tipo de folha que não existe', async () => {
+      const semLocal = await app.inject({
+        method: 'POST',
+        url: '/obras',
+        payload: { ...nova, name: 'Obra Teste Sem Local', location: ' ' },
+      });
+      expect((semLocal.json() as { erro: string }).erro).toBe(
+        'Local da obra não pode ser vazio.',
+      );
+
+      const folha = await app.inject({
+        method: 'POST',
+        url: '/obras',
+        payload: { ...nova, name: 'Obra Teste Folha', sheetType: 'MENSAL' },
+      });
+      expect(folha.statusCode).toBe(400);
+      expect((folha.json() as { erro: string }).erro).toMatch(
+        /não é um tipo de folha/,
+      );
+    });
   });
 
   describe('what it refuses, in Portuguese and without a stack trace', () => {

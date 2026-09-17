@@ -21,6 +21,30 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A obra passou a ser cadastrada pela tela
+
+**Data:** 2026-09-17
+
+Até aqui, só o seed criava obra: um banco que começasse vazio ficaria vazio.
+Agora o painel oferece **cadastrar obra** — nome, local, tipo de folha e como a
+frequência chega — inclusive quando não há obra nenhuma ainda, que é o estado
+do banco real no primeiro dia.
+
+Na tela de cadastro de cada obra, os **dados da obra** se editam, e a obra se
+**desativa e reativa**. Inativa, ela sai do painel e vai para uma lista
+separada, sem perder fechamento, recibo ou histórico.
+
+**Duas obras não têm o mesmo nome**, sem ligar para maiúsculas ou espaços.
+
+**Obra com funcionário cadastrado não se desativa.** O dia vazio vale presença,
+e desativar com gente cadastrada deixaria essa presença correndo numa obra que
+saiu do painel.
+
+O identificador da obra sai do nome — `obra-rua-inventada` — e não muda quando
+ela é renomeada: link enviado continua abrindo a mesma obra.
+
+---
+
 ## Fechar a quinzena passou a ser a revisão, e a conferência por obra saiu
 
 **Data:** 2026-09-17

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { DomainError } from '../src/errors.js';
 import { siteId, workerId } from '../src/ids.js';
 import * as Periods from '../src/period.js';
-import { site } from '../src/site.js';
 import * as WorkDates from '../src/work-date.js';
 import { worker } from '../src/worker.js';
 
@@ -36,13 +35,11 @@ describe('a period', () => {
 });
 
 describe('registration', () => {
-  it('keeps a site and a worker with their names trimmed', () => {
-    expect(site(SITE, '  Rua Inventada  ').name).toBe('Rua Inventada');
+  it('keeps a worker with the name trimmed', () => {
     expect(worker(workerId('func-1'), ' Fulano ', SITE).name).toBe('Fulano');
   });
 
   it('refuses an empty name or an empty identifier', () => {
-    expect(() => site(SITE, '   ')).toThrow(DomainError);
     expect(() => worker(workerId('func-1'), '', SITE)).toThrow(DomainError);
     expect(() => siteId('  ')).toThrow(
       'Identificador de obra não pode ser vazio.',

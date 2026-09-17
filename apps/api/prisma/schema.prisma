@@ -39,10 +39,32 @@ enum EntryKind {
   ABSENCE
 }
 
+/// Which attendance sheet a site prints.
+enum SheetType {
+  SEMANAL
+  DIARIA
+  NENHUMA
+}
+
+/// How attendance reaches the office. It describes the source and changes no
+/// rule of the tally.
+enum AttendanceControl {
+  INTERNO_DIARIO
+  ENCARREGADO_PERIODICO
+}
+
+/// A construction site. Two sites never share a name — compared without case
+/// and surrounding spaces, which the domain refuses before anything is written.
 model Site {
-  id      String   @id
-  name    String
-  workers Worker[]
+  id                String            @id
+  name              String
+  location          String
+  sheetType         SheetType
+  attendanceControl AttendanceControl @default(ENCARREGADO_PERIODICO)
+  /// Inactive leaves the panel and deletes nothing. A site with people on it
+  /// cannot be deactivated: their presence would keep running unseen.
+  active            Boolean           @default(true)
+  workers           Worker[]
 }
 
 /// O cadastro da pessoa — os valores **vigentes**, que o fechamento copia.

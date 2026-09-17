@@ -94,7 +94,11 @@ export function App(): React.JSX.Element {
       )}
 
       {route.name === 'registration' && (
-        <RegistrationScreen siteId={route.siteId} onError={setError} />
+        <RegistrationScreen
+          siteId={route.siteId}
+          onChanged={loadSites}
+          onError={setError}
+        />
       )}
 
       {route.name === 'receipt' && (
