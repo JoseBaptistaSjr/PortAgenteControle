@@ -337,11 +337,11 @@ possível, mas obriga a manter o original aberto ao lado.
 
 ### Apoio
 
-- [ ] **abonar a coluna inteira de uma vez** — gesto de tela em cima da marca
-      que já existe. Feriado vale para todo mundo no mesmo dia. O modelo não
-      muda.
-      **Pronto quando:** der para abonar o dia de uma obra inteira num gesto, e
-      desfazer do mesmo jeito.
+- [x] **abonar a coluna inteira de uma vez** — o feriado de uma obra num
+      gesto, na linha "Feriado" da grade, e desfeito do mesmo jeito. O modelo
+      mudou, ao contrário do que este item previa: o lançamento guarda o que o
+      gesto fez com ele, porque sem isso desfazer transformava uma falta de
+      verdade em dia pago ([ADR 0007](adr/0007-o-abono.md), revisto).
 
 - [ ] **histórico de alterações** — quem mudou o quê e quando, consultável
       pela tela.

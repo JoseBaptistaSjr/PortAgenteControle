@@ -1462,6 +1462,130 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('abonar o dia da obra inteira', () => {
+    interface Cell {
+      status: string;
+      waived: boolean;
+      forfeits: boolean;
+    }
+    const DAY = '2026-08-20';
+    const columnOf = async (): Promise<ReadonlyMap<string, Cell>> => {
+      const apuracao = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/apuracao`,
+        })
+      ).json() as {
+        workers: ReadonlyArray<{
+          id: string;
+          tally: {
+            days: ReadonlyArray<Cell & { day: string; elsewhere: boolean }>;
+          };
+        }>;
+      };
+      const column = new Map<string, Cell>();
+      for (const worker of apuracao.workers) {
+        const cell = worker.tally.days.find((each) => each.day === DAY);
+        if (
+          cell !== undefined &&
+          !cell.elsewhere &&
+          cell.status !== 'BEFORE_ADMISSION' &&
+          cell.status !== 'AFTER_DEPARTURE'
+        ) {
+          column.set(worker.id, {
+            status: cell.status,
+            waived: cell.waived,
+            forfeits: cell.forfeits,
+          });
+        }
+      }
+      return column;
+    };
+
+    it('abona o dia de todo mundo num gesto, e desfaz do mesmo jeito', async () => {
+      const antes = await columnOf();
+      expect(antes.size).toBeGreaterThan(1);
+
+      const abonar = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia`,
+        payload: { day: DAY },
+      });
+      expect(abonar.statusCode).toBe(200);
+      expect((abonar.json() as { changed: number }).changed).toBeGreaterThan(0);
+
+      // Ninguém da coluna perde a gratificação por este dia, e quem estava
+      // presente passa a ter o dia abonado.
+      const abonado = await columnOf();
+      for (const [id, cell] of abonado) {
+        expect(cell.forfeits, id).toBe(false);
+        if (antes.get(id)?.status === 'WORKED' && !antes.get(id)?.waived) {
+          // Presença sem lançamento, ou trabalho lançado à mão: o segundo
+          // fica como está, e o primeiro vira falta abonada.
+          expect(['ABSENT', 'WORKED'], id).toContain(cell.status);
+        }
+      }
+
+      const desfazer = await app.inject({
+        method: 'DELETE',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia/${DAY}`,
+      });
+      expect(desfazer.statusCode).toBe(200);
+
+      // Volta exatamente ao que era — a falta de verdade que havia no dia
+      // inclusive, que um desfazer sem memória teria virado presença paga.
+      expect(await columnOf()).toEqual(antes);
+    });
+
+    it('o que foi clicado à mão depois do gesto é de quem clicou, e o desfazer não toca', async () => {
+      await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia`,
+        payload: { day: DAY },
+      });
+      // Alguém trabalhou no feriado, e isso foi lançado depois.
+      await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
+        payload: { workerId: WORKER, day: DAY, kind: 'WORKED' },
+      });
+      await app.inject({
+        method: 'DELETE',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia/${DAY}`,
+      });
+      expect((await columnOf()).get(WORKER)?.status).toBe('WORKED');
+      expect(
+        await prisma.dailyEntry.count({
+          where: { workerId: WORKER, onDay: new Date(`${DAY}T00:00:00.000Z`) },
+        }),
+      ).toBe(1);
+      // Devolve o dia como o seed o tem — uma falta — para os testes seguintes.
+      await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
+        payload: { workerId: WORKER, day: DAY, kind: 'ABSENCE' },
+      });
+    });
+
+    it('recusa o fim de semana e a quinzena fechada', async () => {
+      const sabado = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia`,
+        payload: { day: '2026-08-22' },
+      });
+      expect(sabado.statusCode).toBe(400);
+      expect((sabado.json() as { erro: string }).erro).toMatch(/fim de semana/);
+
+      const fechada = await app.inject({
+        method: 'POST',
+        url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/abono-do-dia`,
+        payload: { day: '2026-08-05' },
+      });
+      expect(fechada.statusCode).toBe(400);
+      expect((fechada.json() as { erro: string }).erro).toMatch(/fechado/);
+    });
+  });
+
   describe('arquivar um fechamento', () => {
     const post = (url: string) => app.inject({ method: 'POST', url });
 

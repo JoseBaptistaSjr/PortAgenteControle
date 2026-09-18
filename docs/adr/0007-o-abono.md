@@ -107,7 +107,26 @@ acredita que existe.
 zera, como a falta. Quando passar a zerar, ele também precisa poder ser
 abonado — a marca já está no lugar certo para isso.
 
-## Revisto em 2026-09-18
+## Revisto em 2026-09-18 — abonar a coluna inteira
+
+A alternativa **adiada** acima — abonar a coluna inteira de uma vez — foi feita,
+e a previsão de que ela se construiria **sem mudar o modelo** estava errada.
+
+Abonar a coluna cabe na marca que existe. **Desfazer, não.** A primeira versão
+desfazia pela marca: falta abonada voltava a presença, meia abonada a meia. O
+teste de integração, abonando e desfazendo um dia do seed, pegou o que isso
+fazia: uma **falta de verdade**, que já estava no dia antes do feriado, voltava
+como **presença** — um dia de salário pago a quem faltou. Com uma falta abonada
+à mão, o mesmo: ela não paga o dia, a presença paga. A marca não sabe quem a
+pôs, e um desfazer que não sabe o que desfaz muda dinheiro.
+
+Por isso o lançamento ganhou uma marca opcional, `columnMark`: **CREATED** quando
+o gesto escreveu num dia vazio, **WAIVED** quando abonou uma falta ou meia diária
+que já estava lá. Desfazer apaga o que ele criou e tira o abono do que ele
+abonou; o resto não é dele. Um clique à mão apaga a marca, e o lançamento passa
+a ser de quem clicou. O efeito do abono sobre a conta não muda em nada.
+
+## Revisto em 2026-09-18 — a cesta
 
 O abono passou a fazer **duas** coisas: poupa a gratificação, como antes, e
 **poupa a cesta básica** — falta e meia diária abonadas não a tiram. O motivo é

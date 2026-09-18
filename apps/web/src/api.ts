@@ -250,6 +250,20 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ amountCents }) },
     ),
 
+  /** Abonar o dia de uma obra inteira — o feriado. */
+  waiveDay: (periodId: string, siteId: string, day: string) =>
+    request<{ changed: number }>(
+      `/periodos/${periodId}/obras/${siteId}/abono-do-dia`,
+      { method: 'POST', body: JSON.stringify({ day }) },
+    ),
+
+  /** Desfazer o abono do dia: volta exatamente o que havia antes do gesto. */
+  unwaiveDay: (periodId: string, siteId: string, day: string) =>
+    request<{ changed: number }>(
+      `/periodos/${periodId}/obras/${siteId}/abono-do-dia/${day}`,
+      { method: 'DELETE' },
+    ),
+
   /** Descobrar: este fechamento volta a não descontar nada. */
   dropInstalment: (periodId: string, advanceId: string) =>
     request<{ ok: boolean }>(

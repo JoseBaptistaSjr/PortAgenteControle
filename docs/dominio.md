@@ -187,10 +187,19 @@ base de remuneração** (seção 4).
 ### Abono
 
 Um dia de `FALTA` ou `MEIO_DIA` pode ser marcado como **abonado**. O abono tem
-**um único efeito**: impede aquele dia de zerar a gratificação do período.
+**dois efeitos**, e os dois pelo mesmo motivo — ele é quase sempre feriado:
+impede aquele dia de zerar a gratificação do período, e impede aquele dia de
+tirar a cesta básica (seção 7, [ADR 0017](adr/0017-cesta-basica.md)).
 
 Ele **não** transforma o dia em `OK`, **não** acrescenta dia ao salário e
 **não** altera nenhum outro valor. É deliberadamente estreito.
+
+**O feriado se abona de uma vez.** Na quinzena aberta, um dia útil de uma obra
+inteira se abona num gesto: quem não tem lançamento fica com falta abonada, e
+falta ou meia diária ficam abonadas; atestado e trabalho lançado não mudam.
+**Desfazer devolve exatamente o que havia**, porque cada lançamento guarda o
+que o gesto fez com ele — criou, ou abonou. O que foi clicado à mão, antes ou
+depois, não é do gesto, e o desfazer não toca.
 
 ---
 

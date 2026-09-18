@@ -1,5 +1,7 @@
 import type {
   AdvanceCharge,
+  ColumnChange,
+  ColumnMark,
   DailyEntry,
   EmploymentHistory,
   Period,
@@ -349,7 +351,9 @@ export class Repository {
         kind: input.kind,
         waived: input.waived,
       },
-      update: { kind: input.kind, waived: input.waived },
+      // Um clique à mão toma o lançamento para si: a marca do abono da coluna
+      // sai, e o desfazer da coluna deixa de tocar nele.
+      update: { kind: input.kind, waived: input.waived, columnMark: null },
     });
   }
 
@@ -379,6 +383,60 @@ export class Repository {
 
   /** Apagar um lançamento é desfazer, não esconder: o dia volta a não ter nada
    * registrado, que é um estado com significado próprio. */
+  /**
+   * O dia de uma obra inteira, de uma vez: tudo ou nada.
+   *
+   * Metade da coluna abonada seria um feriado que valeu para uns e não para
+   * outros — e ninguém saberia dizer onde parou.
+   */
+  async applyColumn(
+    periodId: string,
+    day: WorkDate,
+    changes: readonly ColumnChange[],
+  ): Promise<void> {
+    const onDay = toColumnDate(day);
+    await this.prisma.$transaction(
+      changes.map((change) =>
+        'remove' in change
+          ? this.prisma.dailyEntry.deleteMany({
+              where: { workerId: change.workerId, onDay },
+            })
+          : this.prisma.dailyEntry.upsert({
+              where: { workerId_onDay: { workerId: change.workerId, onDay } },
+              create: {
+                id: `${periodId}-${change.workerId}-${day}`,
+                periodId,
+                workerId: change.workerId,
+                onDay,
+                kind: change.record.kind,
+                waived: waivedOf(change.record),
+                columnMark: change.mark ?? null,
+              },
+              update: {
+                kind: change.record.kind,
+                waived: waivedOf(change.record),
+                columnMark: change.mark ?? null,
+              },
+            }),
+      ),
+    );
+  }
+
+  /** O que o abono da coluna fez em cada lançamento do dia, quando fez. */
+  async columnMarks(day: WorkDate): Promise<ReadonlyMap<string, ColumnMark>> {
+    const rows = await this.prisma.dailyEntry.findMany({
+      where: { onDay: toColumnDate(day), columnMark: { not: null } },
+      select: { workerId: true, columnMark: true },
+    });
+    return new Map(
+      rows.flatMap((row) =>
+        row.columnMark === null
+          ? []
+          : [[row.workerId, row.columnMark] as const],
+      ),
+    );
+  }
+
   async removeEntry(worker: string, day: WorkDate): Promise<void> {
     await this.prisma.dailyEntry.deleteMany({
       where: { workerId: worker, onDay: toColumnDate(day) },
@@ -747,6 +805,13 @@ export class Repository {
         row.archivedOn === null ? undefined : toWorkDate(row.archivedOn),
     };
   }
+}
+
+/** Só falta e meia diária carregam o abono; o resto nunca é abonado. */
+function waivedOf(entry: DailyEntry): boolean {
+  return entry.kind === 'ABSENCE' || entry.kind === 'HALF_DAY'
+    ? entry.waived
+    : false;
 }
 
 function historyOf(

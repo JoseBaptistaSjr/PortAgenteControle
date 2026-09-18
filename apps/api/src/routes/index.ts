@@ -18,6 +18,7 @@ import {
   Advances,
   Attendance,
   ClosingReports,
+  ColumnWaivers,
   DomainError,
   Employments,
   FoodBaskets,
@@ -577,6 +578,78 @@ export function registerRoutes(
       reply.code(201);
       return { ok: true };
     },
+  );
+
+  /**
+   * Abonar o dia de uma obra inteira — o feriado —, e desfazer do mesmo jeito.
+   *
+   * A coluna é de quem estava nesta obra naquele dia, com vínculo. O que muda
+   * em cada pessoa é o domínio que decide; aqui se busca a coluna e se grava
+   * tudo de uma vez.
+   */
+  const changeColumn = async (
+    periodId: string,
+    siteId: string,
+    dayText: string | undefined,
+    decide: typeof ColumnWaivers.waiveColumn,
+  ): Promise<{ changed: number }> => {
+    const record = await repository.sitePeriod(periodId, siteId);
+    if (record.sitePeriod.period.status !== 'OPEN') {
+      throw new DomainError(
+        record.sitePeriod.period.status === 'CLOSED'
+          ? 'O período está fechado: reabra-o para abonar um dia.'
+          : 'O fechamento ainda não foi aberto: abra-o antes de abonar.',
+      );
+    }
+    if (dayText === undefined) {
+      throw new DomainError('Informe o dia a abonar.');
+    }
+    const day = WorkDates.workDate(dayText);
+    if (!Periods.covers(record.sitePeriod.period, day)) {
+      throw new DomainError(
+        `O dia ${WorkDates.format(day)} está fora do período.`,
+      );
+    }
+
+    const marks = await repository.columnMarks(day);
+    const cells = (await repository.tallyInputs(record))
+      .filter(
+        (input) =>
+          Employments.standingOn(input.history, day) === 'EMPLOYED' &&
+          Employments.siteOn(input.history, day) === record.sitePeriod.siteId,
+      )
+      .map((input) => ({
+        workerId: input.worker.id,
+        entry: input.entries.find((entry) => entry.date === day),
+        mark: marks.get(input.worker.id),
+      }));
+
+    const changes = decide(day, cells);
+    await repository.applyColumn(record.id, day, changes);
+    return { changed: changes.length };
+  };
+
+  app.post<{
+    Params: { periodId: string; siteId: string };
+    Body: { day?: string };
+  }>('/periodos/:periodId/obras/:siteId/abono-do-dia', async (request) =>
+    changeColumn(
+      request.params.periodId,
+      request.params.siteId,
+      request.body.day,
+      ColumnWaivers.waiveColumn,
+    ),
+  );
+
+  app.delete<{
+    Params: { periodId: string; siteId: string; day: string };
+  }>('/periodos/:periodId/obras/:siteId/abono-do-dia/:day', async (request) =>
+    changeColumn(
+      request.params.periodId,
+      request.params.siteId,
+      request.params.day,
+      ColumnWaivers.unwaiveColumn,
+    ),
   );
 
   app.delete<{

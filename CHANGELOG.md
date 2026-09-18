@@ -21,6 +21,24 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O feriado passou a ser abonado de uma vez
+
+**Data:** 2026-09-18
+
+Na grade da quinzena aberta, a linha **Feriado** tem um botão por dia útil que
+abona o dia da obra inteira: quem não tem lançamento fica com falta abonada, e
+falta ou meia diária ficam abonadas. Atestado e trabalho lançado não mudam. O
+aviso diz isso antes.
+
+**Desfazer devolve exatamente o que havia.** Cada lançamento guarda o que o
+gesto fez com ele, e o desfazer (↺) só mexe nisso: uma falta de verdade que já
+estava no dia volta a ser falta, e não presença paga; e o que foi clicado à mão
+depois do gesto fica como está. O porquê está no
+[ADR 0007](docs/adr/0007-o-abono.md) e em
+[`retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## Fechamento antigo passou a poder sair da frente
 
 **Data:** 2026-09-18

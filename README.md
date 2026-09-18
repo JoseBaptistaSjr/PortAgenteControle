@@ -9,7 +9,7 @@ cálculo de remuneração bruta e emissão de recibo.
 > [`docs/roadmap.md`](docs/roadmap.md) — este README descreve o alvo, não o
 > andamento.
 
-![A apuração de uma quinzena em aberto, com a grade de dias, a coluna de observação e o painel de adiantamentos embaixo](docs/imagens/apuracao.png)
+![A apuração de uma quinzena em aberto, com a linha de abonar o feriado sobre a grade de dias, a coluna de observação e o painel de adiantamentos embaixo](docs/imagens/apuracao.png)
 
 > A quinzena em apuração: o dia útil sem lançamento vale presença (`●`) desde o
 > primeiro dia, e só a exceção foi escrita — falta (`—`), falta abonada (`⊘`),
@@ -148,7 +148,8 @@ presença em todo dia útil que passou, e o valor a receber de cada pessoa como
 
 Lance as exceções — um clique num dia percorre falta → falta abonada →
 atestado → meia diária → meia abonada → volta a presente — e a prévia
-acompanha. Mudar a diária no cadastro também alcança a quinzena aberta. Quando
+acompanha. O feriado se abona de uma vez, na linha **Feriado** da grade, e se
+desfaz do mesmo jeito, devolvendo exatamente o que havia no dia. Mudar a diária no cadastro também alcança a quinzena aberta. Quando
 a quinzena termina, **Fechar quinzena** congela os valores; antes do último dia,
 o sistema recusa e diz quantos faltam. Fechada, ela reabre para correção, com
 um aviso antes — ou é **arquivada**, e sai da lista das obras sem deixar de ser

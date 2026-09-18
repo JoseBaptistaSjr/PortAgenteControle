@@ -12,6 +12,7 @@ import type {
   AdvanceView,
   Breakdown,
   CalculationView,
+  DayTally,
   PeriodTallyView,
 } from '../types.js';
 
@@ -23,6 +24,25 @@ import type {
  * makes them final. Every day of the period is a cell, and a click records it.
  */
 /** O aviso de antes de reabrir: reabrir é para corrigir, e tem consequência. */
+/** O que abonar o dia muda, dito antes de mudar. */
+function waiveWarning(day: string): string {
+  return `Abonar ${day} para toda a obra? Quem não tem lançamento fica com falta abonada, e falta ou meia diária ficam abonadas. Atestado e trabalho lançado não mudam. Dá para desfazer depois.`;
+}
+
+function unwaiveWarning(day: string): string {
+  return `Desfazer o abono de ${day}? Volta exatamente o que havia antes do gesto. O que foi lançado à mão depois fica como está.`;
+}
+
+/**
+ * Se alguém da coluna tem o dia abonado. Só então o desfazer aparece — o que
+ * ele desfaz de fato é decidido pela API, que sabe o que foi do gesto.
+ */
+function columnHasWaiver(view: PeriodTallyView, day: string): boolean {
+  return view.workers.some((worker) =>
+    worker.tally.days.some((each) => each.day === day && each.waived),
+  );
+}
+
 const REOPEN_WARNING =
   'Reabrir a quinzena permite corrigir lançamentos e cobranças. Os recibos já emitidos podem deixar de bater com o sistema. A diária congelada no fechamento continua valendo. Reabrir?';
 
@@ -101,6 +121,41 @@ export function PeriodBoard({
     try {
       await api.saveNote(periodId, workerId, text);
       await load();
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * O feriado: abonar o dia da obra inteira num gesto, e desfazer do mesmo
+   * jeito. O aviso diz o que muda antes de mudar.
+   */
+  const waiveDay = async (day: DayTally): Promise<void> => {
+    if (!window.confirm(waiveWarning(day.formatted))) return;
+    setBusy(true);
+    try {
+      await api.waiveDay(periodId, siteId, day.day);
+      await load();
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unwaiveDay = async (day: DayTally): Promise<void> => {
+    if (!window.confirm(unwaiveWarning(day.formatted))) return;
+    setBusy(true);
+    try {
+      const { changed } = await api.unwaiveDay(periodId, siteId, day.day);
+      await load();
+      if (changed === 0) {
+        window.alert(
+          `Nada a desfazer em ${day.formatted}: os abonos deste dia foram lançados um a um, e desfazem-se um a um.`,
+        );
+      }
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -205,6 +260,40 @@ export function PeriodBoard({
                 </th>
               )}
             </tr>
+            {open && (
+              <tr className="abono-do-dia">
+                <th scope="row">Feriado</th>
+                {days.map((day) => (
+                  <td key={day.day}>
+                    {!day.weekend && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          title={`Abonar ${day.formatted} para toda a obra`}
+                          aria-label={`Abonar ${day.formatted} para toda a obra`}
+                          onClick={() => void waiveDay(day)}
+                        >
+                          ab
+                        </button>
+                        {columnHasWaiver(view, day.day) && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            title={`Desfazer o abono de ${day.formatted}`}
+                            aria-label={`Desfazer o abono de ${day.formatted}`}
+                            onClick={() => void unwaiveDay(day)}
+                          >
+                            ↺
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </td>
+                ))}
+                <td colSpan={calculation !== undefined ? 5 : 4} />
+              </tr>
+            )}
           </thead>
           <tbody>
             {view.workers.map((worker) => {
