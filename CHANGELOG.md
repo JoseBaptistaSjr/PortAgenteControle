@@ -21,6 +21,31 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O fechamento passou a sair impresso, com o que merece atenção separado
+
+**Data:** 2026-09-18
+
+Fechar uma quinzena é conferir se ela está certa, e até agora essa conferência
+era feita rolando a grade obra por obra. Agora sai um **relatório de
+fechamento** em PDF — `dominio.md` §8 —, com o resumo da quinzena inteira, uma
+tabela por obra (diárias, faltas, abonos, atestados, meias diárias e a
+observação do período) e o total de cada obra no pé.
+
+**O quadro de atenção é derivado dos fatos, não marcado à mão**: gratificação
+perdida, entrada ou saída no meio da quinzena, troca de obra, pessoa sem valor
+de diária, fora do cálculo e adiantamento em aberto. Nada disso é um campo que
+alguém possa esquecer de preencher — é leitura do que já está lançado, então o
+papel não pode discordar da tela.
+
+**Sai de quinzena aberta também**, com os números do momento: o relatório é para
+conferir *antes* de fechar, e exigir o fechamento para imprimi-lo inverteria a
+ordem.
+
+A observação do período aparece inteira, na linha da pessoa, e repetida embaixo
+do nome dela no quadro de atenção.
+
+---
+
 ## A quinzena ganhou espaço para o que o sistema não modela
 
 **Data:** 2026-09-20

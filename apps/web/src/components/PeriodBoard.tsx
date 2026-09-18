@@ -320,7 +320,16 @@ export function PeriodBoard({
               o maço de recibos da obra em PDF
             </a>{' '}
             — os dois saem marcados como prévia enquanto a quinzena estiver
-            aberta.
+            aberta. Antes de fechar, vale olhar{' '}
+            <a
+              href={api.closingReportUrl(periodId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              o relatório do fechamento
+            </a>
+            : ele mostra a quinzena inteira, obra por obra, com um quadro de
+            atenção.
           </p>
           <button
             type="button"
@@ -343,6 +352,14 @@ export function PeriodBoard({
               rel="noreferrer"
             >
               o maço de recibos da obra em PDF
+            </a>{' '}
+            e{' '}
+            <a
+              href={api.closingReportUrl(periodId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              o relatório do fechamento
             </a>
             .
           </p>

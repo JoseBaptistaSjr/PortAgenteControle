@@ -1350,6 +1350,90 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('o relatório de fechamento', () => {
+    it('sai em PDF, e os números batem com a apuração da mesma quinzena', async () => {
+      const relatorio = await app.inject({
+        method: 'GET',
+        url: `/periodos/${CLOSED_PERIOD}/relatorio-fechamento.pdf`,
+      });
+      expect(relatorio.statusCode).toBe(200);
+      expect(relatorio.headers['content-type']).toBe('application/pdf');
+      expect(
+        (await PDFDocument.load(relatorio.rawPayload)).getPageCount(),
+      ).toBeGreaterThan(0);
+
+      // O relatório é da empresa inteira: a soma das obras tem de bater com o
+      // que cada apuração mostra, uma a uma.
+      const somaDasObras = { faltas: 0, atestados: 0, meias: 0 };
+      for (const site of ['obra-1', 'obra-2', 'obra-3']) {
+        const body = (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${CLOSED_PERIOD}/obras/${site}/apuracao`,
+          })
+        ).json() as {
+          workers: ReadonlyArray<{
+            tally: {
+              absentDays: number;
+              sickNoteDays: number;
+              partialDays: number;
+            };
+          }>;
+        };
+        for (const worker of body.workers) {
+          somaDasObras.faltas += worker.tally.absentDays;
+          somaDasObras.atestados += worker.tally.sickNoteDays;
+          somaDasObras.meias += worker.tally.partialDays;
+        }
+      }
+      expect(somaDasObras.faltas).toBeGreaterThan(0);
+
+      const report = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${CLOSED_PERIOD}/relatorio-fechamento`,
+        })
+      ).json() as {
+        totals: {
+          absentDays: number;
+          sickNoteDays: number;
+          partialDays: number;
+        };
+        sections: ReadonlyArray<{ siteName: string }>;
+        attention: ReadonlyArray<{ workerName: string; reasons: string[] }>;
+      };
+      expect({
+        faltas: report.totals.absentDays,
+        atestados: report.totals.sickNoteDays,
+        meias: report.totals.partialDays,
+      }).toEqual(somaDasObras);
+      expect(report.sections).toHaveLength(3);
+      // O quadro de atenção sai de fato: alguém saiu no meio desta quinzena.
+      expect(
+        report.attention.some((each) => each.reasons.includes('SAIU_NO_MEIO')),
+      ).toBe(true);
+    });
+
+    it('recusa o fechamento em que nenhuma obra tem gente', async () => {
+      const criado = (
+        await app.inject({
+          method: 'POST',
+          url: '/periodos',
+          payload: { start: '2020-01-06', end: '2020-01-17' },
+        })
+      ).json() as { id: string };
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/periodos/${criado.id}/relatorio-fechamento.pdf`,
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /não há relatório a imprimir/,
+      );
+    });
+  });
+
   describe('a observação do período', () => {
     const noteOf = async (worker: string): Promise<string | undefined> => {
       const body = (
