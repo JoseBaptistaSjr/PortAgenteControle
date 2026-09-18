@@ -185,6 +185,18 @@ que ela mandar.
 > caminho contrário do resto do sistema — sai em branco e volta preenchida à
 > mão. No pé, o recado que a obra mandou escrever.
 
+Antes de fechar, o **relatório de fechamento** sai em PDF pelo link da quinzena:
+o resumo do período, uma tabela por obra — diárias, faltas, abonos, atestados,
+meias diárias e a observação — e, no fim, o quadro de atenção.
+
+![O relatório de fechamento em PDF: o resumo da quinzena, as três obras com suas tabelas e totais, e o quadro de atenção com o motivo de cada pessoa](docs/imagens/relatorio.png)
+
+> O quadro de atenção é **derivado**: gratificação perdida, entrada ou saída no
+> meio da quinzena, troca de obra, sem valor de diária, fora do cálculo,
+> adiantamento em aberto. Ninguém marca ninguém à mão — é leitura do que já está
+> lançado, e por isso o papel não consegue discordar da tela. Ele sai de
+> quinzena aberta também: serve para conferir *antes* de fechar.
+
 A obra se cadastra no próprio painel — nome, local, tipo de folha e como a
 frequência chega —, e o **cadastro** de cada uma fica no link ao lado do nome
 dela: os dados da obra, desativar e reativar, e quem trabalha nela — nome,

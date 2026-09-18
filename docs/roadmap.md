@@ -246,7 +246,7 @@ item 6.
       data não move quinzena fechada nem deixa lançamento solto
       ([ADR 0015](adr/0015-vinculo-com-datas.md)). Desativar e reativar da
       especificação são a saída e a readmissão. O início e a saída aparecem na
-      grade; no relatório de fechamento, quando ele existir.
+      grade e no quadro de atenção do relatório de fechamento.
 
 - [x] **troca de obra com data** — o trecho do vínculo ganhou obra, e a coluna
       de obra do funcionário saiu. Transferir não é sair: sem dia no meio, sem
@@ -297,12 +297,14 @@ possível, mas obriga a manter o original aberto ao lado.
 - [x] **observação de período** — texto livre por funcionário e fechamento
       (`dominio.md` §9), como coluna editável na apuração. Grava ao sair do
       campo, e só quando mudou; texto vazio apaga o recado em vez de guardar um
-      em branco. No relatório de fechamento, quando ele existir.
+      em branco. Sai no relatório de fechamento, na linha da pessoa.
 
-- [ ] **relatório de fechamento** — faltas, atestados e observações por obra,
-      com resumo e quadro de atenção.
-      **Pronto quando:** sai impresso de um fechamento, e os números batem com
-      a apuração da mesma quinzena.
+- [x] **relatório de fechamento** — faltas, atestados e observações por obra,
+      com resumo e quadro de atenção. Sai em PDF de qualquer fechamento, aberto
+      ou fechado, e o quadro de atenção é **derivado dos fatos** — gratificação
+      perdida, entrada ou saída no meio, troca de obra, falta de diária, fora do
+      cálculo, adiantamento em aberto —, nunca de uma marcação à mão. A
+      observação do período sai inteira, na linha da pessoa.
 
 - [ ] **relatório de remuneração impresso** — a fórmula do §5, por
       funcionário.

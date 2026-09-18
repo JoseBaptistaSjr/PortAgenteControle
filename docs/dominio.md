@@ -295,6 +295,22 @@ lançamento — e leva o **rodapé** da obra no pé.
 | Relatório de remuneração | a fórmula da seção 5, por funcionário |
 | **Recibo** | um por funcionário, em PDF, agrupado por obra |
 
+### O relatório de fechamento
+
+Uma folha por empresa e fechamento, não por obra: o resumo do período inteiro em
+cima, uma tabela por obra — diárias, faltas, abonos, atestados, meias diárias e
+a observação do período —, o total de cada obra no pé dela, e o **quadro de
+atenção** no fim.
+
+O quadro reúne quem precisa de um olhar antes de o dinheiro sair, e cada motivo
+é **derivado do que está lançado**: gratificação perdida, entrada ou saída no
+meio da quinzena, troca de obra, pessoa sem valor de diária, fora do cálculo e
+adiantamento em aberto. Não existe marcação manual — um campo que alguém
+preenche é um campo que alguém esquece, e aí o papel discorda da tela.
+
+Sai de fechamento **aberto** também, com os números do momento: ele existe para
+conferir antes de fechar.
+
 ### O recibo
 
 Esqueleto fixo com três cláusulas opcionais:
@@ -465,13 +481,14 @@ junto saiu depois, e o fechamento passou a ser a revisão da empresa inteira
 
 ### 11.6 Os documentos da seção 8 que o código ainda não gera
 
-Cesta básica (seção 7), relatório de fechamento, relatório mensal e relatório de
-remuneração impresso. Estavam fora do escopo por decisão; com o
+Cesta básica (seção 7), relatório mensal e relatório de remuneração impresso.
+Estavam fora do escopo por decisão; com o
 [ADR 0013](adr/0013-uso-real.md) entraram, e o estado de cada um está no
 roadmap.
 
 As **folhas de ponto** saíram desta lista: semanal e diária são impressas em
-PDF, com quem estava na obra em cada dia.
+PDF, com quem estava na obra em cada dia. O **relatório de fechamento** também
+saiu: está impresso, com o quadro de atenção descrito na seção 8.
 
 Continuam fora: distinção entre primeira e segunda quinzena, empréstimo e
 salário-família.

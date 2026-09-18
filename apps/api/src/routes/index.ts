@@ -14,6 +14,7 @@ import type {
 import {
   Advances,
   Attendance,
+  ClosingReports,
   DomainError,
   Employments,
   Money,
@@ -32,6 +33,7 @@ import {
 import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
 import { uniqueSlug } from '../slug.js';
+import { closingReportPdf } from '../pdf/closing-report-pdf.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 import { timesheetsPdf } from '../pdf/timesheet-pdf.js';
 
@@ -580,6 +582,80 @@ export function registerRoutes(
         WorkDates.workDate(request.params.day),
       );
       return { ok: true };
+    },
+  );
+
+  /**
+   * O relatório do fechamento: a quinzena inteira numa folha, obra por obra.
+   *
+   * Não traz dinheiro — para isso existem o cálculo e o recibo. Traz o que
+   * aconteceu, e um quadro de atenção montado a partir de fato: quem perdeu a
+   * gratificação, quem entrou ou saiu no meio, quem trocou de obra, quem está
+   * sem diária, e quem tem adiantamento em aberto.
+   */
+  const reportOf = async (
+    periodId: string,
+  ): Promise<ReturnType<typeof ClosingReports.closingReport>> => {
+    const record = await repository.period(periodId);
+    const sites = await repository.sites();
+    const sections = [];
+
+    for (const site of sites) {
+      const sitePeriod = await repository.sitePeriod(record.id, site.id);
+      const inputs = await repository.tallyInputs(sitePeriod);
+      if (inputs.length === 0) continue;
+
+      sections.push({
+        siteId: site.id,
+        siteName: site.name,
+        people: inputs.map((input) => ({
+          name: input.worker.name,
+          tally: Attendance.tallyPeriod(
+            sitePeriod.sitePeriod,
+            input.worker.id,
+            input.entries,
+            clock,
+            input.history,
+          ),
+          base: input.base,
+          history: input.history,
+          advanceBalance: Advances.balance(input.advance),
+          note: input.note,
+        })),
+      });
+    }
+
+    if (sections.length === 0) {
+      throw new DomainError(
+        'Nenhuma obra tem gente neste fechamento: não há relatório a imprimir.',
+      );
+    }
+
+    return ClosingReports.closingReport(record.period, sections);
+  };
+
+  /** O mesmo relatório que vira PDF, em número: é por ele que se confere. */
+  app.get<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/relatorio-fechamento',
+    async (request) => reportOf(request.params.periodId),
+  );
+
+  app.get<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/relatorio-fechamento.pdf',
+    async (request, reply) => {
+      const report = await reportOf(request.params.periodId);
+      const issuer = await repository.company();
+      const bytes = await closingReportPdf(
+        report,
+        issuer?.company.name ?? 'Empresa não cadastrada',
+      );
+      void reply
+        .type('application/pdf')
+        .header(
+          'Content-Disposition',
+          `inline; filename="fechamento-${request.params.periodId}.pdf"`,
+        );
+      return Buffer.from(bytes);
     },
   );
 

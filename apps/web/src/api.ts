@@ -241,6 +241,10 @@ export const api = {
       { method: 'DELETE' },
     ),
 
+  /** O relatório do fechamento, da empresa inteira, em PDF. */
+  closingReportUrl: (periodId: string) =>
+    `/api/periodos/${periodId}/relatorio-fechamento.pdf`,
+
   /** A observação do período. Texto vazio apaga o recado. */
   saveNote: (periodId: string, workerId: string, text: string) =>
     request<{ text: string }>(

@@ -49,6 +49,18 @@ export type { DailyEntry } from './entry.js';
 export * as Entries from './entry.js';
 
 export type { DayStatus, DayTally, PeriodTally } from './attendance.js';
+
+export type {
+  Attention,
+  AttentionItem,
+  ClosingReport,
+  ReportLine,
+  ReportPerson,
+  ReportSection,
+  ReportSite,
+  ReportTotals,
+} from './closing-report.js';
+export * as ClosingReports from './closing-report.js';
 export * as Attendance from './attendance.js';
 
 export type { WageBase, WageRegime } from './wage-base.js';
