@@ -21,6 +21,23 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A tela inicial ganhou uma agenda
+
+**Data:** 2026-09-18
+
+No fim do painel de obras, um calendário do mês — começando no domingo, com o
+hoje destacado e um ponto por lembrete — e a lista do que foi anotado. Um clique
+num dia escolhe o dia da anotação; as setas andam de mês em mês.
+
+É para o que o sistema **não** sabe sozinho: reunião, vencimento, entrega
+combinada — `dominio.md` §9. Vários lembretes por dia, até 200 caracteres cada.
+**Concluir não apaga**: o compromisso cumprido fica na agenda, riscado. Apagar
+pede confirmação, porque é para o que foi anotado errado.
+
+A agenda não mostra falta, atestado nem fechamento: isso já tem tela própria.
+
+---
+
 ## O sistema passou a lembrar o que mudou, e quando
 
 **Data:** 2026-09-18

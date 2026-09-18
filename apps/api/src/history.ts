@@ -48,6 +48,9 @@ export const ACTIONS: Readonly<Record<string, string>> = {
     'Cobrou uma parcela de adiantamento',
   'DELETE /periodos/:periodId/adiantamentos/:advanceId/parcela':
     'Deixou de cobrar a parcela de adiantamento',
+  'POST /lembretes': 'Anotou um lembrete',
+  'PUT /lembretes/:reminderId/concluido': 'Marcou um lembrete',
+  'DELETE /lembretes/:reminderId': 'Apagou um lembrete',
 };
 
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -121,6 +124,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   siteId: 'obra',
   workerId: 'funcionário',
   advanceId: 'adiantamento',
+  reminderId: 'lembrete',
   day: 'dia',
   kind: 'tipo',
   waived: 'abonado',
@@ -144,6 +148,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   end: 'fim',
   id: 'identificador',
   text: 'texto',
+  done: 'concluído',
 };
 
 const KINDS: Readonly<Record<string, string>> = {

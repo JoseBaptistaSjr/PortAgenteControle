@@ -9,6 +9,8 @@ import type {
   SiteSummary,
   CompanyPeriod,
   HistoryLine,
+  AgendaView,
+  ReminderView,
   SiteView,
 } from './types.js';
 import type { EntryChoice } from './labels.js';
@@ -64,6 +66,26 @@ function kindOf(choice: EntryChoice): string {
 
 export const api = {
   sites: () => request<readonly SiteSummary[]>('/obras'),
+
+  /** A agenda de um mês; sem mês, o de hoje. */
+  agenda: (month?: string) =>
+    request<AgendaView>(`/lembretes${query('mes', month ?? '')}`),
+
+  addReminder: (day: string, text: string) =>
+    request<ReminderView>('/lembretes', {
+      method: 'POST',
+      body: JSON.stringify({ day, text }),
+    }),
+
+  /** Concluir, ou voltar atrás: concluir não apaga. */
+  markReminder: (id: string, done: boolean) =>
+    request<{ id: string; done: boolean }>(`/lembretes/${id}/concluido`, {
+      method: 'PUT',
+      body: JSON.stringify({ done }),
+    }),
+
+  deleteReminder: (id: string) =>
+    request<{ ok: boolean }>(`/lembretes/${id}`, { method: 'DELETE' }),
 
   /** O histórico, do mais recente; `before` é o id da última linha já lida. */
   history: (limit: number, before?: number) =>

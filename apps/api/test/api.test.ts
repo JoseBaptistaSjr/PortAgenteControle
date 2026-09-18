@@ -1465,6 +1465,91 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('os lembretes da agenda', () => {
+    interface Agenda {
+      month: string;
+      today: string;
+      reminders: ReadonlyArray<{
+        id: string;
+        day: string;
+        formatted: string;
+        text: string;
+        done: boolean;
+      }>;
+    }
+    const agendaOf = async (query = ''): Promise<Agenda> =>
+      (
+        await app.inject({ method: 'GET', url: `/lembretes${query}` })
+      ).json() as Agenda;
+
+    it('sem mês, abre no mês de hoje, só com o que foi anotado nele', async () => {
+      const agenda = await agendaOf();
+      expect(agenda.month).toBe('2026-08');
+      expect(agenda.today).toBe('2026-08-26');
+      // O de setembro fica para setembro.
+      expect(
+        agenda.reminders.every((each) => each.day.startsWith('2026-08')),
+      ).toBe(true);
+      expect(agenda.reminders.length).toBeGreaterThan(0);
+      expect((await agendaOf('?mes=2026-09')).reminders.length).toBeGreaterThan(
+        0,
+      );
+    });
+
+    it('anota, conclui sem apagar, e apaga o que foi anotado errado', async () => {
+      const anotado = await app.inject({
+        method: 'POST',
+        url: '/lembretes',
+        payload: { day: '2026-08-27', text: '  Ligar para o   fornecedor ' },
+      });
+      expect(anotado.statusCode).toBe(201);
+      const { id } = anotado.json() as { id: string };
+      const doDia = async () =>
+        (await agendaOf()).reminders.find((each) => each.id === id);
+      expect(await doDia()).toMatchObject({
+        day: '2026-08-27',
+        formatted: '27/08/2026',
+        text: 'Ligar para o fornecedor',
+        done: false,
+      });
+
+      const concluido = await app.inject({
+        method: 'PUT',
+        url: `/lembretes/${id}/concluido`,
+        payload: { done: true },
+      });
+      expect(concluido.statusCode).toBe(200);
+      // Concluir não apaga: continua na agenda, marcado.
+      expect((await doDia())?.done).toBe(true);
+
+      expect(
+        (await app.inject({ method: 'DELETE', url: `/lembretes/${id}` }))
+          .statusCode,
+      ).toBe(200);
+      expect(await doDia()).toBeUndefined();
+      const deNovo = await app.inject({
+        method: 'DELETE',
+        url: `/lembretes/${id}`,
+      });
+      expect(deNovo.statusCode).toBe(400);
+    });
+
+    it('recusa lembrete vazio, longo demais ou sem dia', async () => {
+      for (const payload of [
+        { day: '2026-08-27', text: '   ' },
+        { day: '2026-08-27', text: 'a'.repeat(201) },
+        { text: 'Sem dia' },
+      ]) {
+        const response = await app.inject({
+          method: 'POST',
+          url: '/lembretes',
+          payload,
+        });
+        expect(response.statusCode).toBe(400);
+      }
+    });
+  });
+
   describe('o histórico de alterações', () => {
     interface Line {
       id: number;

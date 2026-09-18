@@ -108,6 +108,14 @@ export interface SeedNote {
   readonly text: string;
 }
 
+/** Uma linha da agenda do escritório. */
+export interface SeedReminder {
+  readonly id: string;
+  readonly day: WorkDate;
+  readonly text: string;
+  readonly done: boolean;
+}
+
 export interface SeedEmployment {
   readonly workerId: string;
   readonly siteId: string;
@@ -193,6 +201,7 @@ export interface SeedData {
   readonly bases: readonly SeedWageBase[];
   readonly employments: readonly SeedEmployment[];
   readonly notes: readonly SeedNote[];
+  readonly reminders: readonly SeedReminder[];
 }
 
 export function buildSeedData(): SeedData {
@@ -462,6 +471,28 @@ export function buildSeedData(): SeedData {
         periodId: 'quinzena-2',
         workerId: 'func-03',
         text: 'Empréstimo em folha: descontar a partir da próxima quinzena.',
+      },
+    ],
+    // A agenda do fim de agosto: um compromisso já cumprido e dois por vir,
+    // do tipo que não sai de cadastro nenhum.
+    reminders: [
+      {
+        id: 'lembrete-2026-08-24-1',
+        day: WorkDates.workDate('2026-08-24'),
+        text: 'Levar as folhas assinadas da semana para o escritório.',
+        done: true,
+      },
+      {
+        id: 'lembrete-2026-08-28-1',
+        day: WorkDates.workDate('2026-08-28'),
+        text: 'Reunião com o encarregado da Obra Rua Inventada.',
+        done: false,
+      },
+      {
+        id: 'lembrete-2026-09-01-1',
+        day: WorkDates.workDate('2026-09-01'),
+        text: 'Vencimento do contrato de aluguel do andaime.',
+        done: false,
       },
     ],
   };

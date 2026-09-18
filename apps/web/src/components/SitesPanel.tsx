@@ -3,6 +3,7 @@ import type { CompanyPeriod, SiteSummary } from '../types.js';
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { defaultMonth } from '../basket-month.js';
+import { Agenda } from './Agenda.js';
 import { NewSite } from './SiteForm.js';
 
 const PERIOD_LABEL: Record<string, string> = {
@@ -362,6 +363,7 @@ export function SitesPanel({
         </section>
       )}
       <Archived sites={sites} onOpen={onOpen} onError={onError} />
+      <Agenda onError={onError} />
     </section>
   );
 }

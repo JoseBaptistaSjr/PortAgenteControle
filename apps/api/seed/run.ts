@@ -63,6 +63,7 @@ async function main(): Promise<void> {
       // O histórico da demonstração é de quem mexeu nela; semear de novo é
       // voltar ao começo, e o começo não tem alteração nenhuma.
       prisma.historyEntry.deleteMany(),
+      prisma.reminder.deleteMany(),
       prisma.advanceInstalment.deleteMany(),
       prisma.advance.deleteMany(),
       prisma.dailyEntry.deleteMany(),
@@ -122,6 +123,14 @@ async function main(): Promise<void> {
       prisma.advance.createMany({ data: [...data.advances] }),
       prisma.advanceInstalment.createMany({ data: [...data.instalments] }),
       prisma.periodNote.createMany({ data: [...data.notes] }),
+      prisma.reminder.createMany({
+        data: data.reminders.map((reminder) => ({
+          id: reminder.id,
+          onDay: toColumnDate(reminder.day),
+          text: reminder.text,
+          done: reminder.done,
+        })),
+      }),
       prisma.dailyEntry.createMany({
         data: data.entries.map((entry) => ({
           id: entry.id,

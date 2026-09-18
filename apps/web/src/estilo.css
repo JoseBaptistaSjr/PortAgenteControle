@@ -494,3 +494,73 @@ tbody th {
   color: var(--pendente);
   font-size: 0.85rem;
 }
+
+/* A agenda: um calendário de parede, pequeno, com um ponto por lembrete. O
+   hoje e o dia escolhido se destacam; o dia de outro mês fica apagado. */
+.agenda {
+  margin-top: 2.5rem;
+}
+
+.agenda h2 button {
+  font-size: 0.9rem;
+}
+
+.calendario {
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.calendario th {
+  font-size: 0.75rem;
+  color: var(--pendente);
+  padding: 0.2rem 0.6rem;
+}
+
+.calendario td {
+  padding: 0;
+  text-align: center;
+}
+
+.calendario td button {
+  width: 3rem;
+  height: 2.6rem;
+  border: 1px solid transparent;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendario td.hoje button {
+  border-color: var(--pendente);
+  font-weight: bold;
+}
+
+.calendario td.escolhido button {
+  background: #efe9dc;
+}
+
+.calendario .pontos {
+  font-size: 0.7rem;
+  line-height: 1;
+  min-height: 0.7rem;
+}
+
+.lembretes {
+  list-style: none;
+  padding: 0;
+}
+
+.lembretes li {
+  margin: 0.35rem 0;
+}
+
+.lembretes .quando {
+  color: var(--pendente);
+}
+
+.lembretes li.feito .texto {
+  text-decoration: line-through;
+  color: var(--pendente);
+}

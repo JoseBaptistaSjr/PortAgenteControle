@@ -290,3 +290,16 @@ model HistoryEntry {
 
   @@index([at])
 }
+
+/// A line in the office diary: what the system does not know on its own.
+///
+/// Several per day. Concluding keeps it — a kept appointment is history —, and
+/// deleting is only for what was written by mistake.
+model Reminder {
+  id    String   @id
+  onDay DateTime @db.Date
+  text  String
+  done  Boolean  @default(false)
+
+  @@index([onDay])
+}

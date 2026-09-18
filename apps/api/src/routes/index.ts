@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
 import type { Receipt } from '@portagentecontrole/domain';
@@ -29,6 +30,7 @@ import {
   Sites,
   Timesheets,
   periodNote,
+  reminderText,
   company as buildCompany,
   Wages,
   WageReports,
@@ -105,6 +107,70 @@ export function registerRoutes(
     void reply.type(issuer.logo.type);
     return Buffer.from(issuer.logo.bytes);
   });
+
+  /**
+   * A agenda do escritório: os lembretes de um mês, anotados à mão.
+   *
+   * Sem mês, é o de hoje — o relógio é o da instância, o mesmo da apuração.
+   * O calendário não mostra dado do sistema: só o que alguém escreveu aqui.
+   */
+  app.get<{ Querystring: { mes?: string } }>('/lembretes', async (request) => {
+    const today = clock.today();
+    const month =
+      request.query.mes === undefined
+        ? FoodBaskets.month(
+            WorkDates.partsOf(today).year,
+            WorkDates.partsOf(today).month,
+          )
+        : monthFrom(request.query.mes);
+    const range = FoodBaskets.periodOf(month);
+    const reminders = await repository.reminders(range.start, range.end);
+    return {
+      month: `${month.year}-${String(month.month).padStart(2, '0')}`,
+      today,
+      reminders: reminders.map((each) => ({
+        ...each,
+        formatted: WorkDates.format(each.day),
+      })),
+    };
+  });
+
+  app.post<{ Body: { day?: string; text?: string } }>(
+    '/lembretes',
+    async (request, reply) => {
+      if (request.body.day === undefined) {
+        throw new DomainError('Informe o dia do lembrete.');
+      }
+      const day = WorkDates.workDate(request.body.day);
+      const text = reminderText(request.body.text ?? '');
+      const id = `lembrete-${day}-${randomUUID().slice(0, 8)}`;
+      await repository.createReminder({ id, day, text });
+      reply.code(201);
+      return { id, day, text, done: false };
+    },
+  );
+
+  app.put<{ Params: { reminderId: string }; Body: { done?: boolean } }>(
+    '/lembretes/:reminderId/concluido',
+    async (request) => {
+      if (typeof request.body.done !== 'boolean') {
+        throw new DomainError('Diga se o lembrete está concluído ou não.');
+      }
+      await repository.setReminderDone(
+        request.params.reminderId,
+        request.body.done,
+      );
+      return { id: request.params.reminderId, done: request.body.done };
+    },
+  );
+
+  app.delete<{ Params: { reminderId: string } }>(
+    '/lembretes/:reminderId',
+    async (request) => {
+      await repository.deleteReminder(request.params.reminderId);
+      return { ok: true };
+    },
+  );
 
   /**
    * O histórico de alterações, do mais recente para o mais antigo, uma página
@@ -887,11 +953,7 @@ export function registerRoutes(
     sites: readonly { siteId: string; siteName: string }[];
     people: readonly MonthlyPerson[];
   }> => {
-    const match = /^(\d{4})-(\d{2})$/.exec(monthText ?? '');
-    if (match === null) {
-      throw new DomainError('Informe o mês no formato AAAA-MM, como 2026-08.');
-    }
-    const month = FoodBaskets.month(Number(match[1]), Number(match[2]));
+    const month = monthFrom(monthText);
     const range = FoodBaskets.periodOf(month);
 
     const sites = await repository.sites();
@@ -1794,4 +1856,15 @@ async function sendPdf(
     .type('application/pdf')
     .header('Content-Disposition', `inline; filename="${filename}"`);
   return Buffer.from(bytes);
+}
+
+/** O mês escrito como AAAA-MM, validado pelo calendário do domínio. */
+function monthFrom(
+  text: string | undefined,
+): ReturnType<typeof FoodBaskets.month> {
+  const match = /^(\d{4})-(\d{2})$/.exec(text ?? '');
+  if (match === null) {
+    throw new DomainError('Informe o mês no formato AAAA-MM, como 2026-08.');
+  }
+  return FoodBaskets.month(Number(match[1]), Number(match[2]));
 }
