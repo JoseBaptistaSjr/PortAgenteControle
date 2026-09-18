@@ -25,6 +25,7 @@ import {
   FoodBaskets,
   Money,
   MonthlyReports,
+  Nicknames,
   Periods,
   Receipts,
   Sites,
@@ -234,9 +235,81 @@ export function registerRoutes(
     }));
   });
 
-  app.get<{ Params: { siteId: string } }>('/obras/:siteId', async (request) =>
-    repository.site(request.params.siteId),
+  app.get<{ Params: { siteId: string } }>(
+    '/obras/:siteId',
+    async (request) => ({
+      ...(await repository.site(request.params.siteId)),
+      nicknames: await repository.siteNicknames(request.params.siteId),
+    }),
   );
+
+  /**
+   * Os apelidos de uma obra ou de uma pessoa, trocados de uma vez.
+   *
+   * Quem confere é o domínio, contra todos os cadastros: dois não podem ter o
+   * mesmo, e um apelido não pode ser o nome de outro.
+   */
+  const changeNicknames = async (
+    kind: 'SITE' | 'WORKER',
+    id: string,
+    wanted: unknown,
+  ): Promise<{ nicknames: readonly string[] }> => {
+    if (
+      !Array.isArray(wanted) ||
+      !wanted.every((each) => typeof each === 'string')
+    ) {
+      throw new DomainError('Informe os apelidos como uma lista de textos.');
+    }
+    const everyone = await repository.findables();
+    const owner = everyone.find((each) => each.kind === kind && each.id === id);
+    if (owner === undefined) {
+      throw new DomainError(
+        kind === 'SITE'
+          ? `Obra ${id} não encontrada.`
+          : `Funcionário ${id} não encontrado.`,
+      );
+    }
+    const nicknames = Nicknames.nicknames(owner, wanted, everyone);
+    await repository.setNicknames(kind, id, nicknames);
+    return { nicknames };
+  };
+
+  app.put<{ Params: { siteId: string }; Body: { nicknames?: unknown } }>(
+    '/obras/:siteId/apelidos',
+    async (request) =>
+      changeNicknames('SITE', request.params.siteId, request.body.nicknames),
+  );
+
+  app.put<{ Params: { workerId: string }; Body: { nicknames?: unknown } }>(
+    '/funcionarios/:workerId/apelidos',
+    async (request) =>
+      changeNicknames(
+        'WORKER',
+        request.params.workerId,
+        request.body.nicknames,
+      ),
+  );
+
+  /**
+   * Achar obra ou pessoa pelo nome, ou como ela é chamada. A pessoa leva a
+   * obra de agora, que é onde o cadastro dela está.
+   */
+  app.get<{ Querystring: { q?: string } }>('/busca', async (request) => {
+    const everyone = await repository.findables();
+    const found = Nicknames.search(request.query.q ?? '', everyone);
+    const people = new Map(
+      (await repository.registrations()).map(
+        (person) => [person.id, person.siteId] as const,
+      ),
+    );
+    return found.map((each) => ({
+      kind: each.kind,
+      id: each.id,
+      name: each.name,
+      matchedBy: each.matchedBy ?? null,
+      siteId: each.kind === 'SITE' ? each.id : (people.get(each.id) ?? ''),
+    }));
+  });
 
   /**
    * Cadastrar uma obra. O identificador sai do nome, para o endereço ser
@@ -1355,6 +1428,7 @@ export function registerRoutes(
       id,
       siteId: site.id,
       history,
+      nicknames: [],
       ...values,
     });
   });

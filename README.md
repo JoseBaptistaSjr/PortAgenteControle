@@ -149,14 +149,18 @@ presença em todo dia útil que passou, e o valor a receber de cada pessoa como
 Lance as exceções — um clique num dia percorre falta → falta abonada →
 atestado → meia diária → meia abonada → volta a presente — e a prévia
 acompanha. O feriado se abona de uma vez, na linha **Feriado** da grade, e se
-desfaz do mesmo jeito, devolvendo exatamente o que havia no dia. E toda
-alteração fica no **histórico**, um botão no alto de toda tela: o que mudou, e
-quando. No fim do painel de obras fica a **agenda** do escritório — um
-calendário do mês com o que foi anotado à mão: reunião, vencimento, entrega. Mudar a diária no cadastro também alcança a quinzena aberta. Quando
-a quinzena termina, **Fechar quinzena** congela os valores; antes do último dia,
-o sistema recusa e diz quantos faltam. Fechada, ela reabre para correção, com
-um aviso antes — ou é **arquivada**, e sai da lista das obras sem deixar de ser
-fechada nem de estar a um clique, em "Fechamentos arquivados".
+desfaz do mesmo jeito, devolvendo exatamente o que havia no dia. Mudar a diária
+no cadastro também alcança a quinzena aberta. Quando a quinzena termina,
+**Fechar quinzena** congela os valores; antes do último dia, o sistema recusa e
+diz quantos faltam. Fechada, ela reabre para correção, com um aviso antes — ou
+é **arquivada**, e sai da lista das obras sem deixar de ser fechada nem de estar
+a um clique, em "Fechamentos arquivados".
+
+Em toda tela, no alto, ficam o **histórico** — cada alteração feita no sistema,
+o que mudou e quando — e a **busca**, que acha obra e pessoa pelo nome ou pelo
+apelido: "tiao" acha o Tião. No fim do painel de obras fica a **agenda** do
+escritório, um calendário do mês com o que foi anotado à mão: reunião,
+vencimento, entrega.
 
 Abaixo da grade ficam os **adiantamentos** da obra: cada um mostra o total, o
 que já foi cobrado e o que ainda falta, e você decide quanto cobrar nesta
@@ -241,7 +245,7 @@ linhas que você alterou — dizendo quantas são —, e embaixo dela se transfe
 alguém para outra obra a partir de um dia — cada obra lança os dias em que a pessoa
 esteve nela, e a quinzena é paga uma vez só, na obra onde terminou.
 
-![O cadastro de uma obra: os dados dela em cima, e embaixo quem trabalha nela — nome, admissão, saída, função, vínculo, observações e remuneração, com uma pessoa que já saiu, outra admitida no meio da quinzena, a linha de cadastrar alguém novo e o formulário de transferir para outra obra](docs/imagens/cadastro.png)
+![O cadastro de uma obra: os dados dela em cima, com os apelidos, e embaixo quem trabalha nela — nome e apelidos, admissão, saída, função, vínculo, observações e remuneração, com uma pessoa que já saiu, outra admitida no meio da quinzena, a linha de cadastrar alguém novo e o formulário de transferir para outra obra](docs/imagens/cadastro.png)
 
 > Mexer aqui **alcança a quinzena aberta e não move nenhuma quinzena já
 > fechada** — é o que a base congelada no fechamento existe para garantir, e a

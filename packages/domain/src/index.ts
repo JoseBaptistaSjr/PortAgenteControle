@@ -40,6 +40,9 @@ export * as WorkedDays from './worked-days.js';
 export { NOTE_LIMIT, periodNote } from './period-note.js';
 export { REMINDER_LIMIT, reminderText } from './reminder.js';
 
+export type { Findable, Found } from './nickname.js';
+export * as Nicknames from './nickname.js';
+
 export type { Period, PeriodStatus, SitePeriod } from './period.js';
 export * as Periods from './period.js';
 

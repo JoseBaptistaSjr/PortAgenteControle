@@ -564,3 +564,51 @@ tbody th {
   text-decoration: line-through;
   color: var(--pendente);
 }
+
+/* A busca mora no cabeçalho, em toda tela; o que ela acha abre por cima do
+   conteúdo, sem empurrá-lo. */
+.busca {
+  position: relative;
+  margin-left: auto;
+}
+
+.busca input {
+  width: 14rem;
+}
+
+.busca .achados {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  min-width: 18rem;
+  margin: 0.2rem 0 0;
+  padding: 0.3rem 0;
+  list-style: none;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+}
+
+.busca .achados button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 0.3rem 0.6rem;
+}
+
+.busca .tipo,
+.busca .nada {
+  color: var(--pendente);
+  font-size: 0.85rem;
+}
+
+.busca .nada {
+  padding: 0.3rem 0.6rem;
+}
+
+/* O apelido embaixo do nome, menor: é complemento, não outro campo principal. */
+.cadastro input.apelidos {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+}

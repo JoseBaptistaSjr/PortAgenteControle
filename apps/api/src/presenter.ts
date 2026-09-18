@@ -249,6 +249,7 @@ export function registration(subject: RegistrationRecord): {
   readonly regime: RegistrationRecord['regime'];
   readonly dailyWage: ReturnType<typeof amount> | null;
   readonly allowance: ReturnType<typeof amount>;
+  readonly nicknames: readonly string[];
   readonly employments: ReadonlyArray<{
     readonly siteId: string;
     readonly start: string;
@@ -266,6 +267,7 @@ export function registration(subject: RegistrationRecord): {
     dailyWage:
       subject.dailyWage === undefined ? null : amount(subject.dailyWage),
     allowance: amount(subject.allowance),
+    nicknames: subject.nicknames,
     employments: subject.history.map((stretch) => ({
       siteId: stretch.siteId,
       start: stretch.start,

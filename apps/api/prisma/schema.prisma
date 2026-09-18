@@ -89,6 +89,9 @@ model Site {
   /// Inactive leaves the panel and deletes nothing. A site with people on it
   /// cannot be deactivated: their presence would keep running unseen.
   active            Boolean           @default(true)
+  /// Como a obra é chamada no dia a dia. Únicos entre obras e pessoas — a
+  /// regra é do domínio, que compara sem acento e sem caixa.
+  nicknames         String[]          @default([])
   employments       Employment[]
 }
 
@@ -107,11 +110,13 @@ enum Bond {
 /// O cálculo nunca lê daqui: ele lê a cópia congelada no período. Quem recebe
 /// aumento não pode ver a quinzena passada mudar de valor.
 model Worker {
-  id    String @id
-  name  String
-  role  String
-  bond  Bond   @default(NAO_INFORMADO)
-  notes String @default("")
+  id        String   @id
+  name      String
+  role      String
+  bond      Bond     @default(NAO_INFORMADO)
+  notes     String   @default("")
+  /// Como a pessoa é chamada na obra. Únicos entre obras e pessoas.
+  nicknames String[] @default([])
 
   /// Como a pessoa é remunerada hoje.
   regime         WageRegime       @default(PROPRIO)

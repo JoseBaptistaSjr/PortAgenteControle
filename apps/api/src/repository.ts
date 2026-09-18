@@ -4,6 +4,7 @@ import type {
   ColumnMark,
   DailyEntry,
   EmploymentHistory,
+  Findable,
   Period,
   SheetCandidate,
   Company,
@@ -93,6 +94,8 @@ export interface RegistrationRecord extends WorkerRegistration {
   readonly siteId: string;
   /** O vínculo, do mais antigo ao mais recente. */
   readonly history: EmploymentHistory;
+  /** Como a pessoa é chamada na obra. */
+  readonly nicknames: readonly string[];
 }
 
 export interface WorkerTallyInput {
@@ -182,6 +185,50 @@ export class Repository {
       throw new DomainError(`Obra ${id} não encontrada.`);
     }
     return toSite(row);
+  }
+
+  /** Os apelidos de uma obra. */
+  async siteNicknames(id: string): Promise<readonly string[]> {
+    const row = await this.prisma.site.findUnique({
+      where: { id },
+      select: { nicknames: true },
+    });
+    if (row === null) {
+      throw new DomainError(`Obra ${id} não encontrada.`);
+    }
+    return row.nicknames;
+  }
+
+  /**
+   * Tudo o que se busca pelo nome ou pelo apelido: obras e pessoas juntas,
+   * porque dividem a mesma busca e a mesma regra de apelido único.
+   */
+  async findables(): Promise<readonly Findable[]> {
+    const [sites, workers] = await Promise.all([
+      this.prisma.site.findMany({
+        select: { id: true, name: true, nicknames: true },
+      }),
+      this.prisma.worker.findMany({
+        select: { id: true, name: true, nicknames: true },
+      }),
+    ]);
+    return [
+      ...sites.map((row) => ({ kind: 'SITE' as const, ...row })),
+      ...workers.map((row) => ({ kind: 'WORKER' as const, ...row })),
+    ];
+  }
+
+  async setNicknames(
+    kind: Findable['kind'],
+    id: string,
+    nicknames: readonly string[],
+  ): Promise<void> {
+    const data = { nicknames: [...nicknames] };
+    if (kind === 'SITE') {
+      await this.prisma.site.update({ where: { id }, data });
+    } else {
+      await this.prisma.worker.update({ where: { id }, data });
+    }
   }
 
   async createSite(subject: Site): Promise<void> {
@@ -959,10 +1006,12 @@ function toRegistrationRecord(row: {
   regime: WorkerRegistration['regime'];
   dailyWageCents: number | null;
   allowanceCents: number;
+  nicknames: readonly string[];
 }): RegistrationRecord {
   const history = historyOf(row.employments);
   return {
     id: row.id,
+    nicknames: row.nicknames,
     // A obra de agora é a do último trecho, e não uma coluna à parte.
     siteId: Employments.currentSite(history) ?? '',
     history,

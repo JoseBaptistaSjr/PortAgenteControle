@@ -52,6 +52,21 @@ export interface PeriodSummary {
   readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
 }
 
+/** Uma obra aberta no cadastro: os dados dela, com os apelidos. */
+export interface SiteDetailView extends SiteView {
+  readonly nicknames: readonly string[];
+}
+
+/** O que a busca achou: uma obra, ou uma pessoa com a obra de agora. */
+export interface FoundView {
+  readonly kind: 'SITE' | 'WORKER';
+  readonly id: string;
+  readonly name: string;
+  /** O apelido pelo qual achou, quando foi por apelido. */
+  readonly matchedBy: string | null;
+  readonly siteId: string;
+}
+
 /** Um lembrete da agenda. */
 export interface ReminderView {
   readonly id: string;
@@ -230,6 +245,8 @@ export interface RegistrationView {
   /** Ausente atravessa como ausente: `null` não é R$ 0,00. */
   readonly dailyWage: Amount | null;
   readonly allowance: Amount;
+  /** Como a pessoa é chamada na obra. */
+  readonly nicknames: readonly string[];
   /** O vínculo, do mais antigo ao mais recente. Saída `null` é vínculo aberto. */
   readonly employments: ReadonlyArray<{
     readonly siteId: string;

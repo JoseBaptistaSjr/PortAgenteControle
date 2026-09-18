@@ -1465,6 +1465,99 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('os apelidos e a busca', () => {
+    interface Found {
+      kind: string;
+      id: string;
+      name: string;
+      matchedBy: string | null;
+      siteId: string;
+    }
+    const find = async (q: string): Promise<readonly Found[]> =>
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/busca?q=${encodeURIComponent(q)}`,
+        })
+      ).json() as readonly Found[];
+    const nicknames = (
+      kind: 'obras' | 'funcionarios',
+      id: string,
+      list: unknown,
+    ) =>
+      app.inject({
+        method: 'PUT',
+        url: `/${kind}/${id}/apelidos`,
+        payload: { nicknames: list },
+      });
+
+    it('acha pessoa e obra pelo apelido, sem acento e sem caixa', async () => {
+      const [pessoa] = await find('ALFINHA');
+      expect(pessoa).toMatchObject({
+        kind: 'WORKER',
+        id: 'func-01',
+        matchedBy: 'Alfinha',
+      });
+      // A pessoa leva a obra de agora, que é onde está o cadastro dela.
+      expect(pessoa?.siteId).not.toBe('');
+
+      const [obra] = await find('esquina');
+      expect(obra).toMatchObject({ kind: 'SITE', id: SITE, siteId: SITE });
+      expect(
+        (
+          (
+            await app.inject({ method: 'GET', url: `/obras/${SITE}` })
+          ).json() as { nicknames: string[] }
+        ).nicknames,
+      ).toEqual(['a da esquina']);
+    });
+
+    it('troca os apelidos de alguém, e dois cadastros não ficam com o mesmo', async () => {
+      const outro = 'func-02';
+      const repetido = await nicknames('funcionarios', outro, ['alfinha']);
+      expect(repetido.statusCode).toBe(400);
+      expect((repetido.json() as { erro: string }).erro).toMatch(
+        /já é apelido de/,
+      );
+      // Nem o apelido de uma obra, que divide a mesma busca.
+      expect(
+        (await nicknames('funcionarios', outro, ['A da Esquina'])).statusCode,
+      ).toBe(400);
+
+      const trocado = await nicknames('funcionarios', outro, [
+        ' Bravinho ',
+        'bravinho',
+      ]);
+      expect(trocado.statusCode).toBe(200);
+      expect(trocado.json()).toEqual({ nicknames: ['Bravinho'] });
+      const [achado] = await find('bravinho');
+      expect(achado?.id).toBe(outro);
+
+      // O cadastro da obra dela mostra o apelido novo.
+      const registration = (
+        await app.inject({
+          method: 'GET',
+          url: `/obras/${achado?.siteId ?? ''}/funcionarios`,
+        })
+      ).json() as ReadonlyArray<{ id: string; nicknames: string[] }>;
+      expect(registration.find((each) => each.id === outro)?.nicknames).toEqual(
+        ['Bravinho'],
+      );
+
+      // Devolve o cadastro como o seed o tem.
+      expect((await nicknames('funcionarios', outro, [])).statusCode).toBe(200);
+    });
+
+    it('recusa o que não é lista, e cadastro que não existe', async () => {
+      expect(
+        (await nicknames('funcionarios', 'func-01', 'Alfinha')).statusCode,
+      ).toBe(400);
+      expect(
+        (await nicknames('obras', 'obra-que-nao-existe', [])).statusCode,
+      ).toBe(400);
+    });
+  });
+
   describe('os lembretes da agenda', () => {
     interface Agenda {
       month: string;

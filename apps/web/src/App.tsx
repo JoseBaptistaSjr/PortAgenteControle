@@ -5,6 +5,7 @@ import { RegistrationScreen } from './components/RegistrationScreen.js';
 import { CompanyScreen } from './components/CompanyScreen.js';
 import { HistoryScreen } from './components/HistoryScreen.js';
 import { ReceiptScreen } from './components/ReceiptScreen.js';
+import { Search } from './components/Search.js';
 import { SitesPanel } from './components/SitesPanel.js';
 import { parseRoute, toHash } from './route.js';
 import type { Route } from './route.js';
@@ -83,6 +84,10 @@ export function App(): React.JSX.Element {
             histórico
           </button>
         )}
+        <Search
+          onPick={(siteId) => go({ name: 'registration', siteId })}
+          onError={setError}
+        />
       </header>
 
       {error !== undefined && (

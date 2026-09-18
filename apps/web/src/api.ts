@@ -10,6 +10,8 @@ import type {
   CompanyPeriod,
   HistoryLine,
   AgendaView,
+  FoundView,
+  SiteDetailView,
   ReminderView,
   SiteView,
 } from './types.js';
@@ -113,7 +115,24 @@ export const api = {
   /** O logo, por endereço — é imagem, e quem exibe é o navegador. */
   companyLogoUrl: () => '/api/empresa/logo',
 
-  site: (siteId: string) => request<SiteView>(`/obras/${siteId}`),
+  site: (siteId: string) => request<SiteDetailView>(`/obras/${siteId}`),
+
+  /** Trocar os apelidos de uma obra ou de uma pessoa, de uma vez. */
+  setSiteNicknames: (siteId: string, nicknames: readonly string[]) =>
+    request<{ nicknames: readonly string[] }>(`/obras/${siteId}/apelidos`, {
+      method: 'PUT',
+      body: JSON.stringify({ nicknames }),
+    }),
+
+  setWorkerNicknames: (workerId: string, nicknames: readonly string[]) =>
+    request<{ nicknames: readonly string[] }>(
+      `/funcionarios/${workerId}/apelidos`,
+      { method: 'PUT', body: JSON.stringify({ nicknames }) },
+    ),
+
+  /** Obra ou pessoa pelo nome, ou como é chamada. */
+  search: (text: string) =>
+    request<readonly FoundView[]>(`/busca?q=${encodeURIComponent(text)}`),
 
   /** Cadastrar uma obra. O identificador sai do nome, na API. */
   createSite: (details: SiteDetails) =>
