@@ -31,6 +31,14 @@ export { worker } from './worker.js';
 export type { Employment, EmploymentHistory, Standing } from './employment.js';
 export * as Employments from './employment.js';
 
+export type {
+  Movement,
+  MovementRequest,
+  MovementSource,
+  Whereabout,
+} from './movement.js';
+export * as Movements from './movement.js';
+
 export type { SheetCandidate, Timesheet, TimesheetLine } from './timesheet.js';
 export * as Timesheets from './timesheet.js';
 

@@ -67,6 +67,40 @@ export interface FoundView {
   readonly siteId: string;
 }
 
+/** Um pedaço de onde a pessoa esteve: um trecho do vínculo, ou uns dias fora. */
+export type WhereaboutView =
+  | {
+      readonly kind: 'VINCULO';
+      readonly site: string;
+      readonly start: string;
+      readonly end: string | null;
+      readonly formatted: string;
+    }
+  | {
+      readonly kind: 'TEMPORARIA';
+      readonly id: string;
+      readonly from: string;
+      readonly site: string;
+      readonly start: string;
+      readonly end: string;
+      readonly formatted: string;
+      readonly reason: string;
+      readonly reportedBy: string;
+      readonly source: MovementSource;
+    };
+
+export type MovementSource =
+  'MANUAL' | 'FOLHA_ASSINADA' | 'ENCARREGADO' | 'AJUSTE';
+
+export interface WhereaboutsView {
+  readonly worker: {
+    readonly id: string;
+    readonly name: string;
+    readonly siteId: string;
+  };
+  readonly whereabouts: readonly WhereaboutView[];
+}
+
 /** Um lembrete da agenda. */
 export interface ReminderView {
   readonly id: string;

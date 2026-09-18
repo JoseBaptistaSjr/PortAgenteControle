@@ -112,6 +112,19 @@ export interface SeedNote {
   readonly text: string;
 }
 
+/** Uns dias em outra obra, e de volta: registro, sem mexer no vínculo. */
+export interface SeedMovement {
+  readonly id: string;
+  readonly workerId: string;
+  readonly fromSiteId: string;
+  readonly toSiteId: string;
+  readonly start: WorkDate;
+  readonly end: WorkDate;
+  readonly reason: string;
+  readonly reportedBy: string;
+  readonly source: 'MANUAL' | 'FOLHA_ASSINADA' | 'ENCARREGADO' | 'AJUSTE';
+}
+
 /** Uma linha da agenda do escritório. */
 export interface SeedReminder {
   readonly id: string;
@@ -206,6 +219,7 @@ export interface SeedData {
   readonly employments: readonly SeedEmployment[];
   readonly notes: readonly SeedNote[];
   readonly reminders: readonly SeedReminder[];
+  readonly movements: readonly SeedMovement[];
 }
 
 export function buildSeedData(): SeedData {
@@ -482,6 +496,21 @@ export function buildSeedData(): SeedData {
     ],
     // A agenda do fim de agosto: um compromisso já cumprido e dois por vir,
     // do tipo que não sai de cadastro nenhum.
+    // Uma movimentação temporária, do tipo que o encarregado avisa: dois dias
+    // emprestado a outra obra, e de volta. O vínculo não muda.
+    movements: [
+      {
+        id: 'movimentacao-2026-08-10-1',
+        workerId: 'func-07',
+        fromSiteId: 'obra-1',
+        toSiteId: 'obra-2',
+        start: WorkDates.workDate('2026-08-10'),
+        end: WorkDates.workDate('2026-08-11'),
+        reason: 'Reforço na concretagem da laje.',
+        reportedBy: 'Encarregado da Obra Rua Inventada',
+        source: 'ENCARREGADO',
+      },
+    ],
     reminders: [
       {
         id: 'lembrete-2026-08-24-1',

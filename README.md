@@ -243,7 +243,10 @@ função, vínculo e observações, com o regime, a diária e o auxílio vigente
 última linha da tabela cadastra alguém novo, um botão salva de uma vez as
 linhas que você alterou — dizendo quantas são —, e embaixo dela se transfere
 alguém para outra obra a partir de um dia — cada obra lança os dias em que a pessoa
-esteve nela, e a quinzena é paga uma vez só, na obra onde terminou.
+esteve nela, e a quinzena é paga uma vez só, na obra onde terminou. O link
+**onde esteve**, em cada linha, mostra a história da pessoa — vínculo e
+**movimentações temporárias**, uns dias emprestada a outra obra, que ficam
+registradas sem mudar a obra do cadastro nem o pagamento.
 
 ![O cadastro de uma obra: os dados dela em cima, com os apelidos, e embaixo quem trabalha nela — nome e apelidos, admissão, saída, função, vínculo, observações e remuneração, com uma pessoa que já saiu, outra admitida no meio da quinzena, a linha de cadastrar alguém novo e o formulário de transferir para outra obra](docs/imagens/cadastro.png)
 

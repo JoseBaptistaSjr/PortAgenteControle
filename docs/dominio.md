@@ -137,6 +137,25 @@ também pode.
 deliberada, e quem está assim aparece no relatório marcado, nunca omitido.
 Sumir com alguém seria o sistema esquecendo uma pessoa.
 
+### Movimentação temporária
+
+Uns dias em **outra obra, e de volta**: a pessoa foi emprestada para uma
+concretagem e voltou. Fica registrado de quando a quando, para onde, por quê,
+quem informou e a fonte — manual, folha assinada, encarregado ou ajuste.
+
+É **registro, e só registro** — decisão do dono do produto, como no sistema
+original. A obra do cadastro não muda, a grade não muda e a quinzena é paga onde
+sempre foi. Quando a mudança é para valer, existe a **troca de obra**, que muda
+o vínculo ([ADR 0016](adr/0016-troca-de-obra.md)).
+
+A origem não se digita: é a obra em que o vínculo põe a pessoa, e ela precisa
+estar lá em todos os dias da movimentação — uma movimentação que atravessa uma
+saída ou uma troca de obra não descreve nada que tenha acontecido. Duas da
+mesma pessoa não se sobrepõem.
+
+**Onde a pessoa esteve** se consulta numa tela só: os trechos do vínculo e as
+movimentações temporárias, pela data.
+
 ### Apelidos
 
 Obra e funcionário podem ter **apelidos** — o nome como ele é falado: "Tião",

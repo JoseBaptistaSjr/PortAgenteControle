@@ -37,6 +37,16 @@ describe('reading the address', () => {
     });
   });
 
+  it('abre onde a pessoa esteve pelo endereço, e o endereço volta igual', () => {
+    expect(parseRoute('#/funcionario/func-01/onde-esteve')).toEqual({
+      name: 'whereabouts',
+      workerId: 'func-01',
+    });
+    expect(toHash({ name: 'whereabouts', workerId: 'func-01' })).toBe(
+      '#/funcionario/func-01/onde-esteve',
+    );
+  });
+
   it('abre o histórico pelo endereço, e o endereço volta igual', () => {
     expect(parseRoute('#/historico')).toEqual({ name: 'history' });
     expect(toHash({ name: 'history' })).toBe('#/historico');

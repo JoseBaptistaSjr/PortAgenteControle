@@ -136,6 +136,32 @@ const HISTORY = [
   },
 ];
 
+/** Onde a Alfa esteve: o vínculo, e dois dias emprestada à outra obra. */
+const WHEREABOUTS = {
+  worker: { id: 'func-01', name: 'Alfa Fulano', siteId: 'obra-1' },
+  whereabouts: [
+    {
+      kind: 'VINCULO',
+      site: 'Obra Rua Inventada',
+      start: '2026-01-05',
+      end: null,
+      formatted: '05/01/2026 a hoje',
+    },
+    {
+      kind: 'TEMPORARIA',
+      id: 'movimentacao-1',
+      from: 'Obra Rua Inventada',
+      site: 'Obra Travessa Fictícia',
+      start: '2026-08-10',
+      end: '2026-08-11',
+      formatted: '10/08/2026 a 11/08/2026',
+      reason: 'Reforço na concretagem.',
+      reportedBy: 'Encarregado',
+      source: 'ENCARREGADO',
+    },
+  ],
+};
+
 /** O que a busca acha para "alf": a pessoa, pelo apelido. */
 const FOUND = [
   {
@@ -275,7 +301,9 @@ function shared(url: string): Response | undefined {
         ? HISTORY
         : url.startsWith('/api/busca')
           ? FOUND
-          : undefined;
+          : url.endsWith('/onde-esteve')
+            ? WHEREABOUTS
+            : undefined;
   return body === undefined ? undefined : new Response(JSON.stringify(body));
 }
 
@@ -848,6 +876,77 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
     screen.getByRole('button', { name: 'Desarquivar' }).click();
     await waitFor(() => {
       expect(posted[0]?.url).toBe('/api/periodos/quinzena-2/desarquivamento');
+    });
+  });
+});
+
+describe('onde a pessoa esteve', () => {
+  it('mostra o vínculo e a temporária, com de onde saiu e a fonte', async () => {
+    window.location.hash = '#/funcionario/func-01/onde-esteve';
+    render(<App />);
+    await screen.findByText('Onde Alfa Fulano esteve');
+    expect(screen.getByText('onde está hoje')).toBeDefined();
+    expect(
+      screen.getByText(
+        'saiu de Obra Rua Inventada · Reforço na concretagem. · informado por Encarregado · fonte: encarregado',
+      ),
+    ).toBeDefined();
+  });
+
+  it('registra uma temporária, e só apaga depois de avisar', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    window.location.hash = '#/funcionario/func-01/onde-esteve';
+    render(<App />);
+    const form = await screen.findByRole('form', {
+      name: 'Registrar movimentação temporária',
+    });
+    const [para, fonte] = Array.from(form.querySelectorAll('select'));
+    const [de, ate, motivo] = Array.from(form.querySelectorAll('input'));
+    await waitFor(() => {
+      expect(para?.textContent).toContain('Obra Travessa Fictícia');
+    });
+    fireEvent.change(para as HTMLSelectElement, {
+      target: { value: 'obra-2' },
+    });
+    fireEvent.change(de as HTMLInputElement, {
+      target: { value: '2026-08-18' },
+    });
+    fireEvent.change(ate as HTMLInputElement, {
+      target: { value: '2026-08-19' },
+    });
+    fireEvent.change(motivo as HTMLInputElement, {
+      target: { value: 'Concretagem' },
+    });
+    fireEvent.change(fonte as HTMLSelectElement, {
+      target: { value: 'FOLHA_ASSINADA' },
+    });
+    screen.getByRole('button', { name: 'Registrar' }).click();
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/funcionarios/func-01/movimentacoes',
+        method: 'POST',
+        body: {
+          toSiteId: 'obra-2',
+          start: '2026-08-18',
+          end: '2026-08-19',
+          reason: 'Concretagem',
+          source: 'FOLHA_ASSINADA',
+        },
+      });
+    });
+
+    screen.getByRole('button', { name: 'apagar' }).click();
+    expect(String(confirm.mock.calls[0])).toMatch(/registrado errado/);
+    expect(posted).toHaveLength(1);
+  });
+
+  it('abre a partir do cadastro da obra', async () => {
+    window.location.hash = '#/obra/obra-1/cadastro';
+    render(<App />);
+    (await screen.findAllByRole('button', { name: 'onde esteve' }))[0]?.click();
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/funcionario/func-01/onde-esteve');
     });
   });
 });

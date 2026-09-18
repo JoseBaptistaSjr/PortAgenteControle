@@ -21,6 +21,27 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Dá para ver onde a pessoa esteve, e registrar uns dias em outra obra
+
+**Data:** 2026-09-18
+
+Cada linha do cadastro da obra tem um link **onde esteve**, que abre a história
+da pessoa numa linha só: os trechos do vínculo — admissão, troca de obra,
+saída — e as **movimentações temporárias**, pela data.
+
+A movimentação temporária é nova: uns dias emprestado a outra obra, e de volta,
+com o motivo, quem informou e a fonte — manual, folha assinada, encarregado ou
+ajuste. `dominio.md` §2.
+
+**É registro, e só registro**, por decisão do dono do produto, como no sistema
+original: a obra do cadastro, a grade e quem paga a quinzena não mudam — o
+teste confere que a apuração e o cálculo ficam idênticos. A origem é a que o
+vínculo diz, a movimentação cabe dentro de um trecho dele, e duas da mesma
+pessoa não se sobrepõem. Para mudar de obra de verdade, continua a troca de
+obra.
+
+---
+
 ## Obra e pessoa passaram a ser achadas pelo nome como são chamadas
 
 **Data:** 2026-09-18

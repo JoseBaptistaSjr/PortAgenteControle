@@ -3,6 +3,7 @@ import {
   Attendance,
   Employments,
   Entries,
+  Movements,
   Periods,
   WorkedDays,
   fixedClock,
@@ -493,6 +494,36 @@ describe('the names are invented, and look it', () => {
     for (const site of data.sites) {
       expect(site.name).toMatch(/Inventada|Fictícia|Exemplo/);
       expect(site.location).toMatch(/Inventada|Fictícia|Exemplo/);
+    }
+  });
+});
+
+describe('as movimentações temporárias do seed', () => {
+  it('são as que o sistema aceitaria pelo próprio caminho', () => {
+    expect(data.movements.length).toBeGreaterThan(0);
+    for (const each of data.movements) {
+      const history = historyOf(each.workerId);
+      const others = data.movements
+        .filter((other) => other.workerId === each.workerId && other !== each)
+        .map((other) => ({
+          ...other,
+          from: siteId(other.fromSiteId),
+          to: siteId(other.toSiteId),
+        }));
+      // A mesma regra da rota: a origem é o vínculo que diz, e não o seed.
+      const accepted = Movements.movement(
+        {
+          to: siteId(each.toSiteId),
+          start: each.start,
+          end: each.end,
+          reason: each.reason,
+          reportedBy: each.reportedBy,
+          source: each.source,
+        },
+        history,
+        others,
+      );
+      expect(accepted.from).toBe(each.fromSiteId);
     }
   });
 });

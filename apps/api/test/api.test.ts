@@ -1465,6 +1465,117 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('a movimentação temporária', () => {
+    interface Where {
+      kind: string;
+      id?: string;
+      site: string;
+      from?: string;
+      formatted: string;
+      reason?: string;
+      source?: string;
+    }
+    const whereOf = async (): Promise<{
+      worker: { siteId: string };
+      whereabouts: readonly Where[];
+    }> =>
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/funcionarios/${WORKER}/onde-esteve`,
+        })
+      ).json() as { worker: { siteId: string }; whereabouts: readonly Where[] };
+    const move = (payload: Record<string, string>) =>
+      app.inject({
+        method: 'POST',
+        url: `/funcionarios/${WORKER}/movimentacoes`,
+        payload,
+      });
+    const snapshot = async (): Promise<string> =>
+      JSON.stringify([
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/apuracao`,
+          })
+        ).json(),
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/calculo`,
+          })
+        ).json(),
+      ]);
+
+    it('fica registrada em onde a pessoa esteve, e não mexe em mais nada', async () => {
+      const antes = await snapshot();
+      const obraAntes = (await whereOf()).worker.siteId;
+
+      const registrada = await move({
+        toSiteId: SPARE_SITE,
+        start: '2026-08-18',
+        end: '2026-08-19',
+        reason: 'Ajudar na concretagem',
+        reportedBy: 'Encarregado',
+        source: 'ENCARREGADO',
+      });
+      expect(registrada.statusCode).toBe(201);
+      const { id } = registrada.json() as { id: string };
+
+      const onde = await whereOf();
+      const temporaria = onde.whereabouts.find((each) => each.id === id);
+      expect(temporaria).toMatchObject({
+        kind: 'TEMPORARIA',
+        formatted: '18/08/2026 a 19/08/2026',
+        reason: 'Ajudar na concretagem',
+        source: 'ENCARREGADO',
+      });
+      expect(temporaria?.from).not.toBe(temporaria?.site);
+      expect(onde.whereabouts[0]?.kind).toBe('VINCULO');
+
+      // Registro, e só registro: a obra do cadastro, a grade e a conta ficam
+      // exatamente como estavam.
+      expect(onde.worker.siteId).toBe(obraAntes);
+      expect(await snapshot()).toBe(antes);
+
+      // Não se sobrepõe a outra da mesma pessoa.
+      const sobreposta = await move({
+        toSiteId: SPARE_SITE,
+        start: '2026-08-19',
+        end: '2026-08-20',
+      });
+      expect(sobreposta.statusCode).toBe(400);
+
+      expect(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/funcionarios/${WORKER}/movimentacoes/${id}`,
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect((await whereOf()).whereabouts.some((each) => each.id === id)).toBe(
+        false,
+      );
+    });
+
+    it('recusa fonte que não existe, destino igual à origem e dado faltando', async () => {
+      const origem = (await whereOf()).worker.siteId;
+      for (const payload of [
+        {
+          toSiteId: SPARE_SITE,
+          start: '2026-08-18',
+          end: '2026-08-19',
+          source: 'PLANILHA',
+        },
+        { toSiteId: origem, start: '2026-08-18', end: '2026-08-19' },
+        { toSiteId: SPARE_SITE, start: '2026-08-18' },
+      ]) {
+        expect((await move(payload)).statusCode).toBe(400);
+      }
+    });
+  });
+
   describe('os apelidos e a busca', () => {
     interface Found {
       kind: string;

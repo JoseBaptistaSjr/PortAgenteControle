@@ -95,9 +95,12 @@ function valuesOf(draft: Draft): RegistrationValues {
 export function RegistrationScreen({
   siteId,
   onChanged,
+  onWhereabouts,
   onError,
 }: {
   readonly siteId: string;
+  /** Abrir onde a pessoa esteve. */
+  readonly onWhereabouts: (workerId: string) => void;
   /** A obra mudou: o painel precisa saber, porque é lá que ela aparece. */
   readonly onChanged: () => void;
   readonly onError: (message: string) => void;
@@ -298,6 +301,7 @@ export function RegistrationScreen({
                     : (day) =>
                         void run(person.id, () => api.readmit(person.id, day))
                 }
+                onWhereabouts={() => onWhereabouts(person.id)}
               />
             ))}
             {site.active && (
@@ -367,6 +371,7 @@ function Row({
   isNew = false,
   onSubmit,
   onReadmit,
+  onWhereabouts,
 }: {
   readonly draft: Draft;
   readonly onChange: (draft: Draft) => void;
@@ -378,6 +383,8 @@ function Row({
   readonly onSubmit: (draft: Draft) => void;
   /** Só para quem já saiu: abre um vínculo novo. */
   readonly onReadmit?: ((day: string) => void) | undefined;
+  /** Onde a pessoa esteve: vínculo e movimentações temporárias. */
+  readonly onWhereabouts?: (() => void) | undefined;
 }): React.JSX.Element {
   const [readmitOn, setReadmitOn] = useState('');
   const set = (change: Partial<Draft>): void => {
@@ -508,6 +515,15 @@ function Row({
         <button type="button" disabled={busy} onClick={() => onSubmit(draft)}>
           {action}
         </button>
+        {onWhereabouts !== undefined && (
+          <button
+            type="button"
+            className="ver-cadastro"
+            onClick={onWhereabouts}
+          >
+            onde esteve
+          </button>
+        )}
       </td>
     </tr>
   );
