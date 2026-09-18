@@ -156,6 +156,23 @@ mesma pessoa não se sobrepõem.
 **Onde a pessoa esteve** se consulta numa tela só: os trechos do vínculo e as
 movimentações temporárias, pela data.
 
+### Checkpoints de encarregado
+
+Nas obras em que a frequência chega pelo encarregado, a informação vem de
+terceiros, em momentos certos da quinzena — a quinta da primeira semana, a da
+segunda, o fechamento —, e pode chegar atrasada ou corrigida. Cada coleta fica
+registrada na obra: a data, o tipo, os dias que cobre, **quem informou**, **quem
+recebeu**, o resumo e observações.
+
+A situação diz o que se fez com a informação: **pendente** quando chega,
+**conferido** ou **descartado** depois. O "usado no fechamento" do sistema
+original não veio: era da conferência por obra, que saiu no
+[ADR 0014](adr/0014-fechar-e-a-revisao.md). Descartar é para o que não serviu;
+apagar, para o que foi registrado errado.
+
+É **registro**, como no original: um checkpoint não lança dia, não calcula valor
+e não fecha nada.
+
 ### Apelidos
 
 Obra e funcionário podem ter **apelidos** — o nome como ele é falado: "Tião",

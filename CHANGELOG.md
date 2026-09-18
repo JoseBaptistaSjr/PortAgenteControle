@@ -21,6 +21,25 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Cada coleta do encarregado passou a ficar registrada na obra
+
+**Data:** 2026-09-18
+
+No fim do cadastro de cada obra, os **checkpoints do encarregado**: cada coleta
+de informação — a quinta da primeira semana, a da segunda, o fechamento, um
+ajuste —, com os dias que cobre, quem informou, quem recebeu, o resumo e
+observações. A mais recente vem primeiro. `dominio.md` §2.
+
+A situação começa **pendente** e passa a **conferido** ou **descartado**, na
+própria lista. O "usado no fechamento" do sistema original não veio: pertencia à
+conferência por obra, que saiu no
+[ADR 0014](docs/adr/0014-fechar-e-a-revisao.md).
+
+É registro: um checkpoint não lança dia nem calcula valor — o teste confere que
+a grade da obra fica como estava.
+
+---
+
 ## Dá para ver onde a pessoa esteve, e registrar uns dias em outra obra
 
 **Data:** 2026-09-18

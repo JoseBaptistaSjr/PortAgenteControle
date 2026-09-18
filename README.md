@@ -246,7 +246,9 @@ alguém para outra obra a partir de um dia — cada obra lança os dias em que a
 esteve nela, e a quinzena é paga uma vez só, na obra onde terminou. O link
 **onde esteve**, em cada linha, mostra a história da pessoa — vínculo e
 **movimentações temporárias**, uns dias emprestada a outra obra, que ficam
-registradas sem mudar a obra do cadastro nem o pagamento.
+registradas sem mudar a obra do cadastro nem o pagamento. E no fim do cadastro
+ficam os **checkpoints do encarregado**: cada coleta de informação da obra, com
+quem informou, quem recebeu, os dias que cobre e se já foi conferida.
 
 ![O cadastro de uma obra: os dados dela em cima, com os apelidos, e embaixo quem trabalha nela — nome e apelidos, admissão, saída, função, vínculo, observações e remuneração, com uma pessoa que já saiu, outra admitida no meio da quinzena, a linha de cadastrar alguém novo e o formulário de transferir para outra obra](docs/imagens/cadastro.png)
 

@@ -55,6 +55,11 @@ export const ACTIONS: Readonly<Record<string, string>> = {
     'Registrou uma movimentação temporária',
   'DELETE /funcionarios/:workerId/movimentacoes/:movementId':
     'Apagou uma movimentação temporária',
+  'POST /obras/:siteId/checkpoints': 'Registrou um checkpoint de encarregado',
+  'PUT /obras/:siteId/checkpoints/:checkpointId/situacao':
+    'Mudou a situação de um checkpoint',
+  'DELETE /obras/:siteId/checkpoints/:checkpointId':
+    'Apagou um checkpoint de encarregado',
   'POST /lembretes': 'Anotou um lembrete',
   'PUT /lembretes/:reminderId/concluido': 'Marcou um lembrete',
   'DELETE /lembretes/:reminderId': 'Apagou um lembrete',
@@ -133,6 +138,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   advanceId: 'adiantamento',
   reminderId: 'lembrete',
   movementId: 'movimentação',
+  checkpointId: 'checkpoint',
   toSiteId: 'destino',
   day: 'dia',
   kind: 'tipo',
@@ -162,6 +168,12 @@ const FIELDS: Readonly<Record<string, string>> = {
   reason: 'motivo',
   reportedBy: 'quem informou',
   source: 'fonte',
+  collectedOn: 'coleta',
+  coversFrom: 'cobre de',
+  coversTo: 'até',
+  receivedBy: 'quem recebeu',
+  summary: 'resumo',
+  status: 'situação',
 };
 
 const KINDS: Readonly<Record<string, string>> = {
@@ -169,6 +181,14 @@ const KINDS: Readonly<Record<string, string>> = {
   FOLHA_ASSINADA: 'folha assinada',
   ENCARREGADO: 'encarregado',
   AJUSTE: 'ajuste',
+  QUINTA_PRIMEIRA_SEMANA: 'quinta da primeira semana',
+  QUINTA_SEGUNDA_SEMANA: 'quinta da segunda semana',
+  FECHAMENTO_QUINZENA: 'fechamento da quinzena',
+  AJUSTE_MANUAL: 'ajuste manual',
+  OUTRO: 'outro',
+  PENDENTE: 'pendente',
+  CONFERIDO: 'conferido',
+  DESCARTADO: 'descartado',
   ABSENCE: 'falta',
   HALF_DAY: 'meia diária',
   SICK_NOTE: 'atestado',

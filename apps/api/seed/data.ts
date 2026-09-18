@@ -125,6 +125,26 @@ export interface SeedMovement {
   readonly source: 'MANUAL' | 'FOLHA_ASSINADA' | 'ENCARREGADO' | 'AJUSTE';
 }
 
+/** Uma coleta de informação do encarregado de uma obra. */
+export interface SeedCheckpoint {
+  readonly id: string;
+  readonly siteId: string;
+  readonly collectedOn: WorkDate;
+  readonly kind:
+    | 'QUINTA_PRIMEIRA_SEMANA'
+    | 'QUINTA_SEGUNDA_SEMANA'
+    | 'FECHAMENTO_QUINZENA'
+    | 'AJUSTE_MANUAL'
+    | 'OUTRO';
+  readonly coversFrom: WorkDate;
+  readonly coversTo: WorkDate;
+  readonly reportedBy: string;
+  readonly receivedBy: string;
+  readonly summary: string;
+  readonly notes: string;
+  readonly status: 'PENDENTE' | 'CONFERIDO' | 'DESCARTADO';
+}
+
 /** Uma linha da agenda do escritório. */
 export interface SeedReminder {
   readonly id: string;
@@ -220,6 +240,7 @@ export interface SeedData {
   readonly notes: readonly SeedNote[];
   readonly reminders: readonly SeedReminder[];
   readonly movements: readonly SeedMovement[];
+  readonly checkpoints: readonly SeedCheckpoint[];
 }
 
 export function buildSeedData(): SeedData {
@@ -509,6 +530,37 @@ export function buildSeedData(): SeedData {
         reason: 'Reforço na concretagem da laje.',
         reportedBy: 'Encarregado da Obra Rua Inventada',
         source: 'ENCARREGADO',
+      },
+    ],
+    // As duas coletas da quinzena aberta numa obra em que a frequência vem do
+    // encarregado: a da quinta da primeira semana, já conferida, e a da
+    // segunda, ainda pendente.
+    checkpoints: [
+      {
+        id: 'checkpoint-obra-2-2026-08-20-1',
+        siteId: 'obra-2',
+        collectedOn: WorkDates.workDate('2026-08-20'),
+        kind: 'QUINTA_PRIMEIRA_SEMANA',
+        coversFrom: WorkDates.workDate('2026-08-16'),
+        coversTo: WorkDates.workDate('2026-08-20'),
+        reportedBy: 'Encarregado da Obra Travessa Fictícia',
+        receivedBy: 'Escritório',
+        summary: 'Semana sem falta; uma meia diária na terça.',
+        notes: '',
+        status: 'CONFERIDO',
+      },
+      {
+        id: 'checkpoint-obra-2-2026-08-27-1',
+        siteId: 'obra-2',
+        collectedOn: WorkDates.workDate('2026-08-27'),
+        kind: 'QUINTA_SEGUNDA_SEMANA',
+        coversFrom: WorkDates.workDate('2026-08-21'),
+        coversTo: WorkDates.workDate('2026-08-27'),
+        reportedBy: 'Encarregado da Obra Travessa Fictícia',
+        receivedBy: 'Escritório',
+        summary: 'Uma falta na segunda; atestado a confirmar.',
+        notes: 'Ligar de volta para confirmar o atestado.',
+        status: 'PENDENTE',
       },
     ],
     reminders: [

@@ -136,6 +136,34 @@ const HISTORY = [
   },
 ];
 
+/** As coletas do encarregado de uma obra: uma conferida, uma pendente. */
+const CHECKPOINTS = [
+  {
+    id: 'checkpoint-2',
+    collectedOn: '2026-08-27',
+    collectedOnFormatted: '27/08/2026',
+    kind: 'QUINTA_SEGUNDA_SEMANA',
+    covers: '21/08/2026 a 27/08/2026',
+    reportedBy: 'Encarregado',
+    receivedBy: 'Escritório',
+    summary: 'Uma falta na segunda.',
+    notes: 'Confirmar o atestado.',
+    status: 'PENDENTE',
+  },
+  {
+    id: 'checkpoint-1',
+    collectedOn: '2026-08-20',
+    collectedOnFormatted: '20/08/2026',
+    kind: 'QUINTA_PRIMEIRA_SEMANA',
+    covers: '16/08/2026 a 20/08/2026',
+    reportedBy: 'Encarregado',
+    receivedBy: 'Escritório',
+    summary: 'Semana sem falta.',
+    notes: '',
+    status: 'CONFERIDO',
+  },
+];
+
 /** Onde a Alfa esteve: o vínculo, e dois dias emprestada à outra obra. */
 const WHEREABOUTS = {
   worker: { id: 'func-01', name: 'Alfa Fulano', siteId: 'obra-1' },
@@ -303,7 +331,9 @@ function shared(url: string): Response | undefined {
           ? FOUND
           : url.endsWith('/onde-esteve')
             ? WHEREABOUTS
-            : undefined;
+            : url.endsWith('/checkpoints')
+              ? CHECKPOINTS
+              : undefined;
   return body === undefined ? undefined : new Response(JSON.stringify(body));
 }
 
@@ -876,6 +906,70 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
     screen.getByRole('button', { name: 'Desarquivar' }).click();
     await waitFor(() => {
       expect(posted[0]?.url).toBe('/api/periodos/quinzena-2/desarquivamento');
+    });
+  });
+});
+
+describe('os checkpoints do encarregado', () => {
+  it('mostra as coletas da obra e muda a situação de uma', async () => {
+    window.location.hash = '#/obra/obra-1/cadastro';
+    render(<App />);
+    await screen.findByText('Uma falta na segunda.');
+    expect(
+      screen.getByText(
+        'informado por Encarregado · recebido por Escritório · Confirmar o atestado.',
+      ),
+    ).toBeDefined();
+
+    fireEvent.change(
+      screen.getByLabelText('Situação do checkpoint de 27/08/2026'),
+      { target: { value: 'CONFERIDO' } },
+    );
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/obras/obra-1/checkpoints/checkpoint-2/situacao',
+        method: 'PUT',
+        body: { status: 'CONFERIDO' },
+      });
+    });
+  });
+
+  it('registra uma coleta nova', async () => {
+    window.location.hash = '#/obra/obra-1/cadastro';
+    render(<App />);
+    const form = await screen.findByRole('form', {
+      name: 'Registrar checkpoint',
+    });
+    const [coleta, de, ate, informou, recebeu, resumo] = Array.from(
+      form.querySelectorAll('input'),
+    );
+    const set = (input: Element | undefined, value: string): void => {
+      fireEvent.change(input as HTMLInputElement, { target: { value } });
+    };
+    set(coleta, '2026-08-28');
+    set(de, '2026-08-16');
+    set(ate, '2026-08-31');
+    set(informou, 'Encarregado');
+    set(recebeu, 'Escritório');
+    set(resumo, 'Quinzena sem novidade.');
+    fireEvent.change(form.querySelector('select') as HTMLSelectElement, {
+      target: { value: 'FECHAMENTO_QUINZENA' },
+    });
+    (form.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/obras/obra-1/checkpoints',
+        method: 'POST',
+        body: {
+          collectedOn: '2026-08-28',
+          kind: 'FECHAMENTO_QUINZENA',
+          coversFrom: '2026-08-16',
+          coversTo: '2026-08-31',
+          reportedBy: 'Encarregado',
+          receivedBy: 'Escritório',
+          summary: 'Quinzena sem novidade.',
+        },
+      });
     });
   });
 });

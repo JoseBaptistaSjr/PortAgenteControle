@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Attendance,
+  Checkpoints,
   Employments,
   Entries,
   Movements,
@@ -524,6 +525,29 @@ describe('as movimentações temporárias do seed', () => {
         others,
       );
       expect(accepted.from).toBe(each.fromSiteId);
+    }
+  });
+});
+
+describe('os checkpoints do seed', () => {
+  it('são os que o sistema aceitaria, numa obra em que o encarregado informa', () => {
+    expect(data.checkpoints.length).toBeGreaterThan(0);
+    for (const each of data.checkpoints) {
+      // A mesma regra da rota; a situação muda depois, pela própria rota.
+      const accepted = Checkpoints.checkpoint(each);
+      expect({ ...accepted, status: each.status }).toEqual({
+        collectedOn: each.collectedOn,
+        kind: each.kind,
+        coversFrom: each.coversFrom,
+        coversTo: each.coversTo,
+        reportedBy: each.reportedBy,
+        receivedBy: each.receivedBy,
+        summary: each.summary,
+        notes: each.notes,
+        status: each.status,
+      });
+      const site = data.sites.find((other) => other.id === each.siteId);
+      expect(site?.attendanceControl).toBe('ENCARREGADO_PERIODICO');
     }
   });
 });

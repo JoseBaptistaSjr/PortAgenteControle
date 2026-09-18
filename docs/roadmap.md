@@ -360,13 +360,13 @@ possível, mas obriga a manter o original aberto ao lado.
       cadastros não podem ter o mesmo apelido, nem um apelido pode ser o nome
       de outro.
 
-- [ ] **alocações, movimentações temporárias e checkpoints de encarregado**.
-      **Pronto quando:** o histórico de onde a pessoa esteve se consulta pela
-      tela, sem mudar a obra do cadastro.
-      Feito: a alocação principal é o vínculo com datas, que já existia, e a
+- [x] **alocações, movimentações temporárias e checkpoints de encarregado** —
+      a alocação principal é o vínculo com datas, que já existia; a
       **movimentação temporária** entrou como registro, com a tela de onde a
-      pessoa esteve (`dominio.md` §2). Falta: os **checkpoints de encarregado**,
-      sem a situação "usado no fechamento", que era da conferência por obra.
+      pessoa esteve; e os **checkpoints de encarregado**, no cadastro da obra,
+      sem a situação "usado no fechamento", que era da conferência por obra
+      (`dominio.md` §2). Nada disso muda a obra do cadastro, a grade ou o
+      pagamento.
 
 ---
 

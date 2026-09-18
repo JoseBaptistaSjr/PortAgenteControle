@@ -95,6 +95,7 @@ model Site {
   employments       Employment[]
   movementsFrom     Movement[]        @relation("MovementFrom")
   movementsTo       Movement[]        @relation("MovementTo")
+  checkpoints       Checkpoint[]
 }
 
 /// The tie a person has with the company. Not how they are paid — that is
@@ -338,4 +339,40 @@ model Movement {
   source     MovementSource
 
   @@index([workerId])
+}
+
+enum CheckpointKind {
+  QUINTA_PRIMEIRA_SEMANA
+  QUINTA_SEGUNDA_SEMANA
+  FECHAMENTO_QUINZENA
+  AJUSTE_MANUAL
+  OUTRO
+}
+
+/// "Usado no fechamento" was in the original and did not come: it belonged to
+/// the per-site conference, which left in ADR 0014.
+enum CheckpointStatus {
+  PENDENTE
+  CONFERIDO
+  DESCARTADO
+}
+
+/// One collection of information from a site foreman: who said it, who took
+/// it, which days it covers, and what was said. Record only — it enters no
+/// day and prices nothing.
+model Checkpoint {
+  id          String           @id
+  siteId      String
+  site        Site             @relation(fields: [siteId], references: [id])
+  collectedOn DateTime         @db.Date
+  kind        CheckpointKind
+  coversFrom  DateTime         @db.Date
+  coversTo    DateTime         @db.Date
+  reportedBy  String
+  receivedBy  String
+  summary     String
+  notes       String           @default("")
+  status      CheckpointStatus @default(PENDENTE)
+
+  @@index([siteId])
 }

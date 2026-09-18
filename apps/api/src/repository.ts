@@ -1,5 +1,7 @@
 import type {
   AdvanceCharge,
+  Checkpoint,
+  CheckpointStatus,
   ColumnChange,
   ColumnMark,
   DailyEntry,
@@ -44,6 +46,11 @@ import { toColumnDate, toWorkDate } from './db/mapping.js';
 
 /** Uma movimentação temporária guardada, com o identificador dela. */
 export interface MovementRecord extends Movement {
+  readonly id: string;
+}
+
+/** Um checkpoint guardado, com o identificador dele. */
+export interface CheckpointRecord extends Checkpoint {
   readonly id: string;
 }
 
@@ -191,6 +198,72 @@ export class Repository {
       throw new DomainError(`Obra ${id} não encontrada.`);
     }
     return toSite(row);
+  }
+
+  /** Os checkpoints de uma obra, da coleta mais recente para a mais antiga. */
+  async checkpointsOf(site: string): Promise<readonly CheckpointRecord[]> {
+    const rows = await this.prisma.checkpoint.findMany({
+      where: { siteId: site },
+      orderBy: [{ collectedOn: 'desc' }, { id: 'desc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      collectedOn: toWorkDate(row.collectedOn),
+      kind: row.kind,
+      coversFrom: toWorkDate(row.coversFrom),
+      coversTo: toWorkDate(row.coversTo),
+      reportedBy: row.reportedBy,
+      receivedBy: row.receivedBy,
+      summary: row.summary,
+      notes: row.notes,
+      status: row.status,
+    }));
+  }
+
+  async createCheckpoint(
+    id: string,
+    site: string,
+    subject: Checkpoint,
+  ): Promise<void> {
+    await this.prisma.checkpoint.create({
+      data: {
+        id,
+        siteId: site,
+        collectedOn: toColumnDate(subject.collectedOn),
+        kind: subject.kind,
+        coversFrom: toColumnDate(subject.coversFrom),
+        coversTo: toColumnDate(subject.coversTo),
+        reportedBy: subject.reportedBy,
+        receivedBy: subject.receivedBy,
+        summary: subject.summary,
+        notes: subject.notes,
+        status: subject.status,
+      },
+    });
+  }
+
+  async setCheckpointStatus(
+    site: string,
+    id: string,
+    status: CheckpointStatus,
+  ): Promise<void> {
+    const changed = await this.prisma.checkpoint.updateMany({
+      where: { id, siteId: site },
+      data: { status },
+    });
+    if (changed.count === 0) {
+      throw new DomainError('Checkpoint não encontrado.');
+    }
+  }
+
+  /** Apagar é para o que foi registrado errado; o que não serviu se descarta. */
+  async deleteCheckpoint(site: string, id: string): Promise<void> {
+    const removed = await this.prisma.checkpoint.deleteMany({
+      where: { id, siteId: site },
+    });
+    if (removed.count === 0) {
+      throw new DomainError('Checkpoint não encontrado.');
+    }
   }
 
   /** As movimentações temporárias de alguém, da mais antiga à mais nova. */
