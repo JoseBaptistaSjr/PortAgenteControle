@@ -5,6 +5,7 @@ import type { Cents } from '@portagentecontrole/domain';
 import type {
   AttendanceControl,
   Bond,
+  DayTally,
   EmploymentHistory,
   WorkDate,
   SheetType,
@@ -17,6 +18,7 @@ import {
   ClosingReports,
   DomainError,
   Employments,
+  FoodBaskets,
   Money,
   Periods,
   Receipts,
@@ -34,6 +36,7 @@ import {
 import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
 import { uniqueSlug } from '../slug.js';
+import { basketPdf } from '../pdf/basket-pdf.js';
 import { closingReportPdf } from '../pdf/closing-report-pdf.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 import { timesheetsPdf } from '../pdf/timesheet-pdf.js';
@@ -745,6 +748,99 @@ export function registerRoutes(
         .header(
           'Content-Disposition',
           `inline; filename="remuneracao-${request.params.periodId}.pdf"`,
+        );
+      return Buffer.from(bytes);
+    },
+  );
+
+  /**
+   * A cesta básica de um mês (`dominio.md` §7), da empresa ou de uma obra.
+   *
+   * O mês é o do calendário, e os dias vêm de toda quinzena que encosta nele,
+   * apurados uma vez por pessoa — na obra que paga a quinzena, que é onde a
+   * apuração dela está inteira. Dia que nenhuma quinzena cobre não aparece, e
+   * não pune ninguém.
+   */
+  const basketOf = async (
+    monthText: string | undefined,
+    onlySite: string | undefined,
+  ): Promise<ReturnType<typeof FoodBaskets.basketReport>> => {
+    const match = /^(\d{4})-(\d{2})$/.exec(monthText ?? '');
+    if (match === null) {
+      throw new DomainError('Informe o mês no formato AAAA-MM, como 2026-08.');
+    }
+    const month = FoodBaskets.month(Number(match[1]), Number(match[2]));
+    const range = FoodBaskets.periodOf(month);
+
+    const sites = await repository.sites();
+    const chosen =
+      onlySite === undefined
+        ? sites
+        : sites.filter((each) => each.id === onlySite);
+    if (chosen.length === 0) {
+      throw new DomainError(`Obra ${onlySite ?? ''} não encontrada.`);
+    }
+
+    const days = new Map<string, DayTally[]>();
+    const touching = (await repository.periods()).filter(
+      (record) =>
+        !WorkDates.isAfter(record.period.start, range.end) &&
+        !WorkDates.isBefore(record.period.end, range.start),
+    );
+    for (const record of touching) {
+      for (const site of sites) {
+        const sitePeriod = await repository.sitePeriod(record.id, site.id);
+        for (const input of await repository.tallyInputs(sitePeriod)) {
+          if (!input.paidHere) continue;
+          const tally = Attendance.tallyPeriod(
+            sitePeriod.sitePeriod,
+            input.worker.id,
+            input.entries,
+            clock,
+            input.history,
+          );
+          days.set(input.worker.id, [
+            ...(days.get(input.worker.id) ?? []),
+            ...tally.days,
+          ]);
+        }
+      }
+    }
+
+    const people = (await repository.registrations()).map((person) => ({
+      name: person.name,
+      bond: person.bond,
+      history: person.history,
+      days: days.get(person.id) ?? [],
+    }));
+
+    return FoodBaskets.basketReport(
+      month,
+      chosen.map((site) => ({ siteId: site.id, siteName: site.name })),
+      people,
+    );
+  };
+
+  app.get<{ Querystring: { mes?: string; obra?: string } }>(
+    '/cesta-basica',
+    async (request) =>
+      present.basket(await basketOf(request.query.mes, request.query.obra)),
+  );
+
+  app.get<{ Querystring: { mes?: string; obra?: string } }>(
+    '/cesta-basica.pdf',
+    async (request, reply) => {
+      const report = await basketOf(request.query.mes, request.query.obra);
+      const issuer = await repository.company();
+      const bytes = await basketPdf(
+        report,
+        issuer?.company.name ?? 'Empresa não cadastrada',
+      );
+      void reply
+        .type('application/pdf')
+        .header(
+          'Content-Disposition',
+          `inline; filename="cesta-basica-${request.query.mes ?? ''}.pdf"`,
         );
       return Buffer.from(bytes);
     },

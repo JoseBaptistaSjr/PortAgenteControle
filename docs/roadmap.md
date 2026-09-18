@@ -314,11 +314,12 @@ possível, mas obriga a manter o original aberto ao lado.
       nome, separados; gratificação zerada diz se foi perdida ou se o regime
       não a tem. Quinzena aberta sai marcada como prévia.
 
-- [ ] **cesta básica** — `dominio.md` §7, divergência 11.6. Traz a regra da
-      admissão depois do dia 10, e o meio dia passa a desclassificar — o que
-      no original não acontecia.
-      **Pronto quando:** a lista de elegíveis e não elegíveis sai com o motivo
-      de cada um.
+- [x] **cesta básica** — `dominio.md` §7, divergência 11.6. Por mês do
+      calendário, em PDF, da empresa ou de uma obra: quem recebe, e quem não
+      recebe com todos os motivos e os dias de cada um. Admissão ou readmissão
+      depois do dia 10 e saída antes do fim do mês tiram a cesta; a meia
+      diária passa a tirar, como a falta, e o abono passa a poupar — as duas
+      com o dono do produto ([ADR 0017](adr/0017-cesta-basica.md)).
 
 - [ ] **fechamento mensal** — `dominio.md` §8, agrega as quinzenas do mês.
       **Pronto quando:** o relatório do mês bate com a soma dos fechamentos

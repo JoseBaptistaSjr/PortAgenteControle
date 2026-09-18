@@ -159,6 +159,12 @@ export const api = {
   allDailySheetsUrl: (day: string) =>
     `/api/folhas-diarias.pdf${query('dia', day)}`,
 
+  /** A cesta básica do mês (AAAA-MM), da empresa ou de uma obra. */
+  basketUrl: (month: string, siteId?: string) =>
+    `/api/cesta-basica.pdf${query('mes', month)}${
+      siteId === undefined ? '' : `&obra=${encodeURIComponent(siteId)}`
+    }`,
+
   /** Endereço, não requisição: o PDF é aberto pelo navegador, que sabe
    * exibi-lo melhor do que qualquer coisa que a tela fizesse com os bytes. */
   receiptsPdfUrl: (periodId: string, siteId: string) =>

@@ -164,7 +164,7 @@ na aberta, a primeira linha avisa que é prévia.
 
 | | |
 |---|---|
-| ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, os links das folhas de ponto e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
+| ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, os links das folhas de ponto, a cesta básica do mês e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
 | O painel: a obra e o fechamento nascem ali — o fechamento com **as datas que você escolher**, e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O recibo em PDF: o logo e o nome da empresa no alto, o valor por extenso derivado do número, e a praça com a data antes da assinatura |
 
 **Quem emite o recibo** é a empresa, cadastrada numa tela própria — nome,
@@ -206,6 +206,16 @@ uma obra ou da empresa inteira, com os totais de cada obra e da empresa.
 > duas linha a linha. O que o papel acrescenta é o motivo: embaixo de cada nome,
 > os dias que compõem o pagamento e por que uma gratificação zerou; e quem não
 > foi calculado aparece pelo nome, nunca como um zero.
+
+A **cesta básica** sai do painel, por mês: quem recebe e, para quem não recebe,
+todos os motivos com os dias.
+
+![A cesta básica de agosto em PDF: por obra, a lista de quem recebe e, em vermelho, quem não recebe com os motivos e os dias — falta, meia diária, atestado, sem carteira, admissão depois do dia 10, saída no mês](docs/imagens/cesta.png)
+
+> A regra pune o que foi lançado, nunca o silêncio: quem não tem registro
+> nenhum no mês recebe. Falta e meia diária abonadas não tiram a cesta — o abono
+> é quase sempre feriado — e quem saiu antes do fim do mês aparece com a data,
+> em vez de sumir da lista ([ADR 0017](docs/adr/0017-cesta-basica.md)).
 
 A obra se cadastra no próprio painel — nome, local, tipo de folha e como a
 frequência chega —, e o **cadastro** de cada uma fica no link ao lado do nome

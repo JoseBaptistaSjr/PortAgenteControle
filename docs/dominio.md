@@ -256,25 +256,32 @@ parcelas cobradas, nunca armazenado — saldo guardado é saldo que desencontra.
 ## 7. Cesta básica
 
 Relatório que diz quem está apto a receber a cesta ao fim do mês, avaliado
-sobre o período do fechamento mensal.
+sobre o **mês do calendário**, com os dias de toda quinzena que encosta nele —
+[ADR 0017](adr/0017-cesta-basica.md).
 
 **Desclassifica:**
 
 | Critério | Detalhe |
 |---|---|
 | vínculo | só `com_carteira` é elegível; terceirizado e sem carteira, não |
-| falta | qualquer falta no período |
+| falta | falta **não abonada** em dia útil |
 | atestado | qualquer atestado no período |
-| meio dia | qualquer meio dia no período |
-| admissão recente | admitido **depois do dia 10** do mês do período |
+| meio dia | meio dia **não abonado** em dia útil |
+| admissão recente | admitido, ou readmitido, **depois do dia 10** do mês |
+| saída no mês | saiu antes do último dia do mês — aparece, com a data, e não recebe |
 
 **Não desclassifica:** ausência de informação no período. Quem não tem registro
 nenhum é elegível — a regra pune ocorrência registrada, não silêncio.
 
+**O abono poupa a cesta.** Falta e meio dia abonados não desclassificam: o
+abono é quase sempre feriado, e um feriado não pode tirar a cesta de todo mundo.
+A falta que conta é a mesma que zera a gratificação.
+
 > **Meio dia desclassifica — decidido em 2026-09-16 pelo dono do produto.** No
 > sistema original ele não desclassificava. Como zera a gratificação por ser
-> ausência não abonada, passa a pesar na cesta como a falta. O ADR da cesta
-> básica registra a decisão junto com o código.
+> ausência não abonada, passa a pesar na cesta como a falta. O
+> [ADR 0017](adr/0017-cesta-basica.md) registra essa decisão e as outras da
+> cesta.
 
 ---
 
@@ -501,15 +508,14 @@ junto saiu depois, e o fechamento passou a ser a revisão da empresa inteira
 
 ### 11.6 Os documentos da seção 8 que o código ainda não gera
 
-Cesta básica (seção 7) e relatório mensal. Estavam fora do escopo por
-decisão; com o
-[ADR 0013](adr/0013-uso-real.md) entraram, e o estado de cada um está no
-roadmap.
+Relatório mensal. Estava fora do escopo por decisão; com o
+[ADR 0013](adr/0013-uso-real.md) entrou, e o estado dele está no roadmap.
 
 As **folhas de ponto** saíram desta lista: semanal e diária são impressas em
 PDF, com quem estava na obra em cada dia. O **relatório de fechamento** também
 saiu: está impresso, com o quadro de atenção descrito na seção 8. E o
-**relatório de remuneração**, impresso com a mesma conta da tela.
+**relatório de remuneração**, impresso com a mesma conta da tela. E a **cesta
+básica**, impressa com o motivo de cada um que não recebe.
 
 Continuam fora: distinção entre primeira e segunda quinzena, empréstimo e
 salário-família.

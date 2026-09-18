@@ -79,6 +79,17 @@ export type {
 } from './wage-report.js';
 export * as WageReports from './wage-report.js';
 
+export type {
+  BasketLine,
+  BasketPerson,
+  BasketReason,
+  BasketReport,
+  BasketSection,
+  BasketSite,
+  Month,
+} from './food-basket.js';
+export * as FoodBaskets from './food-basket.js';
+
 export * as Words from './amount-in-words.js';
 
 export type { Receipt, ReceiptLine, ReceiptInput } from './receipt.js';

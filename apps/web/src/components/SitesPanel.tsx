@@ -2,6 +2,7 @@ import type { SiteSummary } from '../types.js';
 
 import { useState } from 'react';
 import { api } from '../api.js';
+import { defaultMonth } from '../basket-month.js';
 import { NewSite } from './SiteForm.js';
 
 const PERIOD_LABEL: Record<string, string> = {
@@ -110,6 +111,59 @@ function Sheets({
   );
 }
 
+/**
+ * A cesta básica: por mês do calendário, e não por quinzena — é ao fim do mês
+ * que ela é entregue. O mês começa no da quinzena mais recente.
+ */
+function Basket({
+  sites,
+}: {
+  readonly sites: readonly SiteSummary[];
+}): React.JSX.Element {
+  const [month, setMonth] = useState(() =>
+    defaultMonth(sites[0]?.periods ?? []),
+  );
+  const [site, setSite] = useState('');
+
+  return (
+    <section className="folhas" aria-label="Cesta básica">
+      <label>
+        Cesta básica de
+        <input
+          type="month"
+          value={month}
+          onChange={(e) => setMonth(e.target.value)}
+        />
+      </label>
+      <label>
+        <select
+          aria-label="Obra da cesta"
+          value={site}
+          onChange={(e) => setSite(e.target.value)}
+        >
+          <option value="">todas as obras</option>
+          {sites
+            .filter((each) => each.active)
+            .map((each) => (
+              <option key={each.id} value={each.id}>
+                {each.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      {month !== '' && (
+        <a
+          href={api.basketUrl(month, site === '' ? undefined : site)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          quem recebe, e por que não
+        </a>
+      )}
+    </section>
+  );
+}
+
 export function SitesPanel({
   sites,
   onOpen,
@@ -148,6 +202,7 @@ export function SitesPanel({
       <NewSite onCreated={onChanged} onError={onError} />
       <NewPeriod onCreated={onChanged} onError={onError} />
       <Sheets sites={sites} day={sheetDay} onDay={setSheetDay} />
+      {sites.length > 0 && <Basket sites={sites} />}
       {sites.length === 0 && <p>Nenhuma obra cadastrada.</p>}
       {active.map((site) => (
         <article key={site.id} className="obra">
