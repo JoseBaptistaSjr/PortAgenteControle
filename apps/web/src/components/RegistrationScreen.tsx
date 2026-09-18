@@ -15,6 +15,7 @@ import type {
   SiteSummary,
   WageRegime,
 } from '../types.js';
+import { CheckpointsPanel } from './CheckpointsPanel.js';
 import { SiteEditor } from './SiteForm.js';
 
 const REGIME_LABEL: Record<WageRegime, string> = {
@@ -358,6 +359,7 @@ export function RegistrationScreen({
           run('transferencia', () => api.transfer(workerId, destination, day))
         }
       />
+      <CheckpointsPanel siteId={site.id} onError={onError} />
     </section>
   );
 }

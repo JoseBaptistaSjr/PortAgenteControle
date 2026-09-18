@@ -612,3 +612,18 @@ tbody th {
   margin-top: 0.2rem;
   font-size: 0.8rem;
 }
+
+/* Os checkpoints ficam no fim do cadastro da obra: são dela, e são consulta. */
+.checkpoints {
+  margin-top: 2.5rem;
+}
+
+/* Mais específico que o campo de texto do formulário: o resumo é a frase que
+   importa, e precisa de espaço. */
+.checkpoints .formulario-obra label input.largo {
+  width: 22rem;
+}
+
+.checkpoints .formulario-obra {
+  margin-top: 1rem;
+}

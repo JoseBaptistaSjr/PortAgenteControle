@@ -1465,6 +1465,105 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('os checkpoints de encarregado', () => {
+    interface Line {
+      id: string;
+      kind: string;
+      status: string;
+      summary: string;
+      covers: string;
+      collectedOnFormatted: string;
+    }
+    const listOf = async (): Promise<readonly Line[]> =>
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/obras/${SPARE_SITE}/checkpoints`,
+        })
+      ).json() as readonly Line[];
+    const post = (payload: Record<string, string>) =>
+      app.inject({
+        method: 'POST',
+        url: `/obras/${SPARE_SITE}/checkpoints`,
+        payload,
+      });
+    const valid = {
+      collectedOn: '2026-08-28',
+      kind: 'FECHAMENTO_QUINZENA',
+      coversFrom: '2026-08-16',
+      coversTo: '2026-08-31',
+      reportedBy: 'Encarregado',
+      receivedBy: 'Escritório',
+      summary: 'Quinzena fechada sem novidade.',
+    };
+
+    it('registra pendente, muda de situação e apaga, sem mexer na grade', async () => {
+      const grade = async (): Promise<string> =>
+        JSON.stringify(
+          (
+            await app.inject({
+              method: 'GET',
+              url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/apuracao`,
+            })
+          ).json(),
+        );
+      const antes = await grade();
+
+      const criado = await post(valid);
+      expect(criado.statusCode).toBe(201);
+      const { id } = criado.json() as { id: string };
+
+      // A coleta mais recente vem primeiro.
+      const [primeiro] = await listOf();
+      expect(primeiro).toMatchObject({
+        id,
+        status: 'PENDENTE',
+        covers: '16/08/2026 a 31/08/2026',
+        collectedOnFormatted: '28/08/2026',
+      });
+
+      const conferido = await app.inject({
+        method: 'PUT',
+        url: `/obras/${SPARE_SITE}/checkpoints/${id}/situacao`,
+        payload: { status: 'CONFERIDO' },
+      });
+      expect(conferido.statusCode).toBe(200);
+      expect((await listOf()).find((each) => each.id === id)?.status).toBe(
+        'CONFERIDO',
+      );
+      // "Usado no fechamento" era da conferência por obra, que saiu.
+      const usado = await app.inject({
+        method: 'PUT',
+        url: `/obras/${SPARE_SITE}/checkpoints/${id}/situacao`,
+        payload: { status: 'USADO_NO_FECHAMENTO' },
+      });
+      expect(usado.statusCode).toBe(400);
+
+      // Registro: a grade da obra fica como estava.
+      expect(await grade()).toBe(antes);
+
+      expect(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/obras/${SPARE_SITE}/checkpoints/${id}`,
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect((await listOf()).some((each) => each.id === id)).toBe(false);
+    });
+
+    it('recusa sem resumo, sem tipo e com período ao contrário', async () => {
+      for (const payload of [
+        { ...valid, summary: '  ' },
+        { ...valid, kind: 'QUALQUER' },
+        { ...valid, coversTo: '2026-08-10' },
+      ]) {
+        expect((await post(payload)).statusCode).toBe(400);
+      }
+    });
+  });
+
   describe('a movimentação temporária', () => {
     interface Where {
       kind: string;

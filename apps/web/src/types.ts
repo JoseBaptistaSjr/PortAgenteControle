@@ -101,6 +101,30 @@ export interface WhereaboutsView {
   readonly whereabouts: readonly WhereaboutView[];
 }
 
+export type CheckpointKind =
+  | 'QUINTA_PRIMEIRA_SEMANA'
+  | 'QUINTA_SEGUNDA_SEMANA'
+  | 'FECHAMENTO_QUINZENA'
+  | 'AJUSTE_MANUAL'
+  | 'OUTRO';
+
+export type CheckpointStatus = 'PENDENTE' | 'CONFERIDO' | 'DESCARTADO';
+
+/** Uma coleta de informação do encarregado, como a API manda. */
+export interface CheckpointView {
+  readonly id: string;
+  readonly collectedOn: string;
+  readonly collectedOnFormatted: string;
+  readonly kind: CheckpointKind;
+  /** "16/08/2026 a 20/08/2026". */
+  readonly covers: string;
+  readonly reportedBy: string;
+  readonly receivedBy: string;
+  readonly summary: string;
+  readonly notes: string;
+  readonly status: CheckpointStatus;
+}
+
 /** Um lembrete da agenda. */
 export interface ReminderView {
   readonly id: string;

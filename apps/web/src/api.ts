@@ -11,6 +11,9 @@ import type {
   HistoryLine,
   AgendaView,
   FoundView,
+  CheckpointKind,
+  CheckpointStatus,
+  CheckpointView,
   MovementSource,
   WhereaboutsView,
   SiteDetailView,
@@ -131,6 +134,39 @@ export const api = {
       `/funcionarios/${workerId}/apelidos`,
       { method: 'PUT', body: JSON.stringify({ nicknames }) },
     ),
+
+  /** Os checkpoints do encarregado de uma obra, da coleta mais recente. */
+  checkpoints: (siteId: string) =>
+    request<readonly CheckpointView[]>(`/obras/${siteId}/checkpoints`),
+
+  addCheckpoint: (
+    siteId: string,
+    checkpoint: {
+      readonly collectedOn: string;
+      readonly kind: CheckpointKind;
+      readonly coversFrom: string;
+      readonly coversTo: string;
+      readonly reportedBy: string;
+      readonly receivedBy: string;
+      readonly summary: string;
+      readonly notes: string;
+    },
+  ) =>
+    request<{ id: string }>(`/obras/${siteId}/checkpoints`, {
+      method: 'POST',
+      body: JSON.stringify(checkpoint),
+    }),
+
+  setCheckpointStatus: (siteId: string, id: string, status: CheckpointStatus) =>
+    request<{ id: string }>(`/obras/${siteId}/checkpoints/${id}/situacao`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    }),
+
+  deleteCheckpoint: (siteId: string, id: string) =>
+    request<{ ok: boolean }>(`/obras/${siteId}/checkpoints/${id}`, {
+      method: 'DELETE',
+    }),
 
   /** Onde a pessoa esteve: vínculo e movimentações temporárias. */
   whereabouts: (workerId: string) =>

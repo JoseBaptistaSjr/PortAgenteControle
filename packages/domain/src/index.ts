@@ -39,6 +39,14 @@ export type {
 } from './movement.js';
 export * as Movements from './movement.js';
 
+export type {
+  Checkpoint,
+  CheckpointKind,
+  CheckpointRequest,
+  CheckpointStatus,
+} from './checkpoint.js';
+export * as Checkpoints from './checkpoint.js';
+
 export type { SheetCandidate, Timesheet, TimesheetLine } from './timesheet.js';
 export * as Timesheets from './timesheet.js';
 
