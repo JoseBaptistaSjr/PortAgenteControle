@@ -25,7 +25,8 @@ import {
  * não?" tenha resposta no próprio papel.
  */
 
-const MONTHS = [
+/** O nome do mês, como se escreve num cabeçalho: "agosto". */
+export const MONTHS = [
   'janeiro',
   'fevereiro',
   'março',
@@ -153,8 +154,11 @@ class Sheet extends ReportSheet {
   }
 }
 
-/** Todos os motivos de uma pessoa, por extenso e com os dias. */
-function describe(line: BasketLine): string {
+/**
+ * Todos os motivos de uma pessoa, por extenso e com os dias. É a redação da
+ * cesta em todo papel que a mostra: o fechamento mensal a usa também.
+ */
+export function describe(line: BasketLine): string {
   return line.reasons.map((reason) => reasonText(reason, line)).join(' · ');
 }
 

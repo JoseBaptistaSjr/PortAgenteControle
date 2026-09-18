@@ -1,7 +1,8 @@
 import type { PeriodSummary } from './types.js';
 
 /**
- * The month the basket screen starts on: the one of the latest fortnight.
+ * The month the month's papers start on — the monthly closing and the food
+ * basket: the one of the latest fortnight.
  *
  * Not the browser's today — the screen has no clock of its own, and the
  * fortnight being worked on is the month someone is about to ask about.

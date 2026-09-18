@@ -3,6 +3,7 @@ import type {
   BasketReport,
   Cents,
   DayTally,
+  MonthlyReport,
   Period,
   PeriodTally,
   Receipt,
@@ -91,6 +92,33 @@ export function breakdown(subject: WageBreakdown): Record<string, unknown> {
     advance: amount(subject.advance),
     advanceBalance: amount(subject.advanceBalance),
     toReceive: amount(subject.toReceive),
+  };
+}
+
+/** The monthly closing on the wire, with each person's basket inside. */
+export function monthly(subject: MonthlyReport): Record<string, unknown> {
+  return {
+    month: `${subject.month.year}-${String(subject.month.month).padStart(2, '0')}`,
+    period: period(subject.period),
+    sections: subject.sections.map((section) => ({
+      site: section.siteName,
+      lines: section.lines.map((line) => ({
+        name: line.workerName,
+        workedDays: line.workedDays,
+        absentDays: line.absentDays,
+        waivedDays: line.waivedDays,
+        sickNoteDays: line.sickNoteDays,
+        partialDays: line.partialDays,
+        notes: line.notes.map((note) => ({
+          period: period(note.period),
+          text: note.text,
+        })),
+        basket: basketLine(line.basket),
+      })),
+      totals: section.totals,
+    })),
+    // Só contagens: saem como estão.
+    totals: subject.totals,
   };
 }
 

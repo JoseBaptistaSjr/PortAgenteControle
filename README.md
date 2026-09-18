@@ -164,7 +164,7 @@ na aberta, a primeira linha avisa que é prévia.
 
 | | |
 |---|---|
-| ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, os links das folhas de ponto, a cesta básica do mês e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
+| ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, os links das folhas de ponto, os papéis do mês e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
 | O painel: a obra e o fechamento nascem ali — o fechamento com **as datas que você escolher**, e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O recibo em PDF: o logo e o nome da empresa no alto, o valor por extenso derivado do número, e a praça com a data antes da assinatura |
 
 **Quem emite o recibo** é a empresa, cadastrada numa tela própria — nome,
@@ -207,7 +207,17 @@ uma obra ou da empresa inteira, com os totais de cada obra e da empresa.
 > os dias que compõem o pagamento e por que uma gratificação zerou; e quem não
 > foi calculado aparece pelo nome, nunca como um zero.
 
-A **cesta básica** sai do painel, por mês: quem recebe e, para quem não recebe,
+No fim do mês, o painel dá dois papéis. O **fechamento mensal** junta as
+quinzenas do mês — diárias, faltas, abonos, atestados e meias diárias de cada
+pessoa, as observações das quinzenas, e a cesta básica de cada um.
+
+![O fechamento mensal de agosto em PDF: o resumo do mês e, por obra, as diárias, faltas, abonos, atestados e meias de cada pessoa, a cesta básica com o motivo de quem não recebe, e as observações das quinzenas embaixo do nome](docs/imagens/mensal.png)
+
+> Não recebe lançamento: é o que as quinzenas já registraram, no mês do
+> calendário. Quando as quinzenas cabem no mês, os totais são a soma dos
+> relatórios de fechamento delas — e o teste confere isso.
+
+A **cesta básica** sai à parte também: quem recebe e, para quem não recebe,
 todos os motivos com os dias.
 
 ![A cesta básica de agosto em PDF: por obra, a lista de quem recebe e, em vermelho, quem não recebe com os motivos e os dias — falta, meia diária, atestado, sem carteira, admissão depois do dia 10, saída no mês](docs/imagens/cesta.png)

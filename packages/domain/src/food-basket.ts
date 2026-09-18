@@ -132,10 +132,8 @@ export function basketReport(
   const sections = sites
     .map((site) => {
       const lines = inMonth
-        .filter(
-          (person) => siteAtTheEnd(person.history, period) === site.siteId,
-        )
-        .map((person) => line(person, period));
+        .filter((person) => placeOf(person.history, period) === site.siteId)
+        .map((person) => evaluate(person, period));
       return {
         siteName: site.siteName,
         eligible: lines.filter((each) => each.reasons.length === 0),
@@ -158,7 +156,8 @@ export function basketReport(
   };
 }
 
-function line(person: BasketPerson, period: Period): BasketLine {
+/** One person's basket, over the month given as a period. */
+export function evaluate(person: BasketPerson, period: Period): BasketLine {
   const days = person.days.filter((day) => Periods.covers(period, day.date));
   const absences = datesOf(days, 'ABSENT');
   const halfDays = datesOf(days, 'HALF_DAY');
@@ -244,8 +243,13 @@ function currentTie(
   return tie;
 }
 
-/** Where the person ended the month — or where they were last in it. */
-function siteAtTheEnd(
+/**
+ * Where the person ended the month — or where they were last in it.
+ *
+ * Every report of a month places people here, so that someone transferred
+ * mid-month is listed once, and on the same site in all of them.
+ */
+export function placeOf(
   history: EmploymentHistory,
   period: Period,
 ): string | undefined {

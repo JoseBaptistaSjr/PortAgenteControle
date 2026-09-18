@@ -1462,6 +1462,74 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('o fechamento mensal', () => {
+    interface Totals {
+      people: number;
+      absentDays: number;
+      waivedDays: number;
+      sickNoteDays: number;
+      partialDays: number;
+      notes: number;
+    }
+
+    it('agosto é a soma dos dois fechamentos de agosto', async () => {
+      const mensal = (
+        await app.inject({
+          method: 'GET',
+          url: '/fechamento-mensal?mes=2026-08',
+        })
+      ).json() as { totals: Totals & { basketEligible: number } };
+
+      const soma = { faltas: 0, abonos: 0, atestados: 0, meias: 0, notas: 0 };
+      for (const period of [CLOSED_PERIOD, OPEN_PERIOD]) {
+        const { totals } = (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${period}/relatorio-fechamento`,
+          })
+        ).json() as { totals: Totals };
+        soma.faltas += totals.absentDays;
+        soma.abonos += totals.waivedDays;
+        soma.atestados += totals.sickNoteDays;
+        soma.meias += totals.partialDays;
+        soma.notas += totals.notes;
+      }
+      expect(soma.faltas).toBeGreaterThan(0);
+      expect({
+        faltas: mensal.totals.absentDays,
+        abonos: mensal.totals.waivedDays,
+        atestados: mensal.totals.sickNoteDays,
+        meias: mensal.totals.partialDays,
+        notas: mensal.totals.notes,
+      }).toEqual(soma);
+
+      // A cesta que vem dentro do mensal é a mesma do relatório da cesta.
+      const cesta = (
+        await app.inject({ method: 'GET', url: '/cesta-basica?mes=2026-08' })
+      ).json() as { eligible: number; notEligible: number };
+      expect(mensal.totals.people).toBe(cesta.eligible + cesta.notEligible);
+      expect(mensal.totals.basketEligible).toBe(cesta.eligible);
+    });
+
+    it('sai em PDF, e recusa o mês escrito de outro jeito', async () => {
+      const pdf = await app.inject({
+        method: 'GET',
+        url: '/fechamento-mensal.pdf?mes=2026-08',
+      });
+      expect(pdf.statusCode).toBe(200);
+      expect(pdf.headers['content-type']).toBe('application/pdf');
+      expect(
+        (await PDFDocument.load(pdf.rawPayload)).getPageCount(),
+      ).toBeGreaterThan(0);
+
+      const errado = await app.inject({
+        method: 'GET',
+        url: '/fechamento-mensal?mes=agosto',
+      });
+      expect(errado.statusCode).toBe(400);
+    });
+  });
+
   describe('a cesta básica', () => {
     interface Line {
       name: string;

@@ -107,3 +107,23 @@ contrário.
 alguém muda a cesta de meses passados. É aceitável enquanto o relatório é tirado
 no fim do mês a que se refere; se passar a ser consultado para meses antigos,
 o vínculo precisa entrar no histórico com datas, como a obra entrou.
+
+## Revisto em 2026-09-18 — o fechamento mensal usa o mesmo mês
+
+O fechamento mensal chegou depois desta decisão e usa **o mesmo mês do
+calendário**, com as mesmas regras de quem entra e em que obra aparece: os dois
+papéis do mês falam das mesmas pessoas, no mesmo lugar.
+
+A especificação dá como datas reais uma primeira quinzena de setembro de 31/08
+a 11/09 e uma segunda de 14/09 a 25/09 — as quinzenas do negócio **não seguem o
+calendário**. Por isso a pergunta voltou ao dono do produto, com três opções:
+juntar as quinzenas que **terminam** no mês (setembro seria 31/08 a 25/09), um
+intervalo digitado a cada vez, como no original, ou o mês do calendário. A
+escolha foi o **mês do calendário**.
+
+A consequência é aceita e fica escrita: quando uma quinzena cruza a virada, os
+dias dela se dividem entre os dois meses, e o mensal **não é** a soma dos
+relatórios de fechamento das quinzenas que o tocam — é a soma deles **dia a
+dia, dentro do mês**. Quando as quinzenas cabem inteiras no mês, as duas coisas
+coincidem, e o teste de integração verifica exatamente isso sobre agosto no
+seed.

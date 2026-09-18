@@ -34,9 +34,12 @@ operador, não do calendário.
 
 ### Fechamento mensal
 
-Não recebe lançamento. Agrega o que as quinzenas já registraram num intervalo
-mensal, também escolhido pelo operador (ex.: 01/09 a 30/09), e serve para
-relatórios — inclusive o da cesta básica.
+Não recebe lançamento. Agrega o que as quinzenas já registraram no **mês do
+calendário** — do dia 1 ao último —, e serve para relatórios, inclusive o da
+cesta básica, que usa o mesmo mês. Quinzena que cruza a virada divide os dias
+entre os dois meses. Decidido com o dono do produto em 2026-09-18, contra a
+alternativa de juntar as quinzenas do mês —
+[ADR 0017](adr/0017-cesta-basica.md).
 
 ### O ciclo de vida de um fechamento
 
@@ -297,7 +300,7 @@ meio da semana assina os dias dele, e quem saiu ou foi transferido antes assina
 na outra obra. A folha é papel em branco — não sabe de fechamento nem de
 lançamento — e leva o **rodapé** da obra no pé.
 | Relatório de fechamento | por fechamento, com faltas, atestados e observações |
-| Relatório mensal | agrega as quinzenas no intervalo do mês |
+| Relatório mensal | agrega as quinzenas no mês do calendário, com a cesta de cada pessoa |
 | Relatório de cesta básica | elegíveis e não elegíveis, com motivo |
 | Relatório de remuneração | a fórmula da seção 5, por funcionário |
 | **Recibo** | um por funcionário, em PDF, agrupado por obra |
@@ -340,6 +343,17 @@ ou meia diária, ou inexistente no regime.
 
 Quinzena aberta sai marcada como **prévia** em toda página, e o pé repete a
 fronteira da seção 5: é bruto, para conferência humana.
+
+### O fechamento mensal
+
+Uma folha por mês: o resumo em cima e uma tabela por obra — diárias, faltas,
+abonos, atestados e meias diárias do mês, e a **cesta básica** de cada pessoa,
+com o motivo de quem não recebe. As observações das quinzenas do mês saem
+embaixo de cada pessoa, com a quinzena em que foram escritas.
+
+Cada pessoa aparece **uma vez**, na obra onde terminou o mês, com o mês inteiro
+dela — o mesmo lugar em que a cesta a põe. Quando as quinzenas cabem no mês, os
+totais são a soma dos relatórios de fechamento delas.
 
 ### O recibo
 
@@ -509,16 +523,12 @@ quinzenas. Hoje o fechamento é **da empresa**, com datas únicas —
 junto saiu depois, e o fechamento passou a ser a revisão da empresa inteira
 ([ADR 0014](adr/0014-fechar-e-a-revisao.md)).
 
-### 11.6 Os documentos da seção 8 que o código ainda não gera
+### 11.6 Os documentos da seção 8 — resolvido
 
-Relatório mensal. Estava fora do escopo por decisão; com o
-[ADR 0013](adr/0013-uso-real.md) entrou, e o estado dele está no roadmap.
-
-As **folhas de ponto** saíram desta lista: semanal e diária são impressas em
-PDF, com quem estava na obra em cada dia. O **relatório de fechamento** também
-saiu: está impresso, com o quadro de atenção descrito na seção 8. E o
-**relatório de remuneração**, impresso com a mesma conta da tela. E a **cesta
-básica**, impressa com o motivo de cada um que não recebe.
+O código gerava só o recibo. Os outros estavam fora do escopo por decisão, e
+entraram com o [ADR 0013](adr/0013-uso-real.md): hoje saem impressos as folhas
+de ponto semanal e diária, o relatório de fechamento, o relatório de
+remuneração, a cesta básica e o fechamento mensal, cada um descrito na seção 8.
 
 Continuam fora: distinção entre primeira e segunda quinzena, empréstimo e
 salário-família.
@@ -537,9 +547,10 @@ faz. **Onde o projeto está não se lê aqui** — mora nos checkboxes do
 Sete divergências da seção 11 foram resolvidas — o padrão do dia (ADR 0005), o
 período da empresa (ADR 0006), o abono (ADR 0007), o meio dia (ADR 0008), a
 gratificação (ADR 0009), o regime (ADR 0010) e o adiantamento (ADR 0011).
-As que sobraram entraram no escopo com o [ADR 0013](adr/0013-uso-real.md):
-a 11.6 são os documentos. A 11.8, o vínculo, e a 11.9, que mudava conta, já
-foram resolvidas ([ADR 0015](adr/0015-vinculo-com-datas.md)).
+As que sobraram entraram no escopo com o [ADR 0013](adr/0013-uso-real.md), e
+também estão resolvidas: a 11.8, o vínculo, e a 11.9, que mudava conta
+([ADR 0015](adr/0015-vinculo-com-datas.md)); e a 11.6, os documentos da
+seção 8, todos impressos.
 
 **O fechamento inteiro é alcançável pela tela**: criar e abrir fechamento,
 lançar, abonar, fechar, reabrir, registrar adiantamento, cobrar parcela e
