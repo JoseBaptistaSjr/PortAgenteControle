@@ -30,6 +30,7 @@ import {
   worker as buildWorker,
   workerId,
 } from '@portagentecontrole/domain';
+import { Prisma } from './generated/prisma/client.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { toColumnDate, toWorkDate } from './db/mapping.js';
 
@@ -38,6 +39,17 @@ import { toColumnDate, toWorkDate } from './db/mapping.js';
  * gives back a result; fetching and storing is this file's job, and only this
  * file's.
  */
+
+/** Uma linha do histórico, como sai para a tela. */
+export interface HistoryRecord {
+  readonly id: number;
+  /** O instante, em ISO: quem mostra é a tela, no fuso de quem olha. */
+  readonly at: string;
+  readonly action: string;
+  readonly label: string;
+  readonly params: unknown;
+  readonly body: unknown;
+}
 
 /** The company's period, as it is stored. */
 export interface PeriodRecord {
@@ -770,6 +782,49 @@ export class Repository {
       where: { id },
       data: { status: 'OPEN' },
     });
+  }
+
+  /** Uma linha no histórico. Só se acrescenta: nada aqui atualiza nem apaga. */
+  async recordHistory(input: {
+    readonly action: string;
+    readonly label: string;
+    readonly params: Record<string, unknown>;
+    readonly body: unknown;
+  }): Promise<void> {
+    await this.prisma.historyEntry.create({
+      data: {
+        action: input.action,
+        label: input.label,
+        params: input.params as Prisma.InputJsonObject,
+        body:
+          input.body === null || input.body === undefined
+            ? Prisma.JsonNull
+            : (input.body as Prisma.InputJsonValue),
+      },
+    });
+  }
+
+  /**
+   * O histórico, do mais recente para o mais antigo, uma página por vez:
+   * `before` é o id da última linha da página anterior.
+   */
+  async history(
+    limit: number,
+    before: number | undefined,
+  ): Promise<readonly HistoryRecord[]> {
+    const rows = await this.prisma.historyEntry.findMany({
+      where: before === undefined ? {} : { id: { lt: before } },
+      orderBy: { id: 'desc' },
+      take: limit,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      at: row.at.toISOString(),
+      action: row.action,
+      label: row.label,
+      params: row.params,
+      body: row.body,
+    }));
   }
 
   /** Takes a closed period off the day-to-day list. Nothing else changes. */

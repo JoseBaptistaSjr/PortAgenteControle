@@ -37,6 +37,11 @@ describe('reading the address', () => {
     });
   });
 
+  it('abre o histórico pelo endereço, e o endereço volta igual', () => {
+    expect(parseRoute('#/historico')).toEqual({ name: 'history' });
+    expect(toHash({ name: 'history' })).toBe('#/historico');
+  });
+
   it('sends an address nobody recognises to the front door', () => {
     // Quem digitou errado quer chegar a algum lugar, não a uma tela de erro.
     expect(parseRoute('#/nada')).toEqual({ name: 'sites' });

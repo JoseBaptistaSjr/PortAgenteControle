@@ -479,3 +479,18 @@ tbody th {
   font-size: 0.7rem;
   padding: 0 0.2rem;
 }
+
+/* O histórico é para ler de cima para baixo: o quando estreito, o detalhe
+   discreto. */
+.historico td {
+  vertical-align: top;
+}
+
+.historico td:first-child {
+  white-space: nowrap;
+}
+
+.historico .detalhes {
+  color: var(--pendente);
+  font-size: 0.85rem;
+}

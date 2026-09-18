@@ -21,6 +21,25 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O sistema passou a lembrar o que mudou, e quando
+
+**Data:** 2026-09-18
+
+Um botão **histórico**, no alto de toda tela, mostra cada alteração feita no
+sistema, da mais recente para a mais antiga: quando, o quê — "Fechou a
+quinzena", "Abonou o dia da obra inteira" — e os detalhes, na língua do
+escritório: "fechamento: quinzena-2 · obra: obra-1 · dia: 24/08/2026".
+
+**Toda escrita entra, e nenhuma escapa.** Quem grava é o servidor, e não cada
+tela: uma escrita recusada não entra, porque não mudou nada. Uma rota de
+escrita nova sem rótulo no histórico impede o servidor de subir
+([ADR 0019](docs/adr/0019-historico-de-alteracoes.md)).
+
+Nada ali se edita nem se apaga. Não há "quem": a instância é de uma pessoa, sem
+login.
+
+---
+
 ## O feriado passou a ser abonado de uma vez
 
 **Data:** 2026-09-18

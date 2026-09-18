@@ -343,10 +343,11 @@ possível, mas obriga a manter o original aberto ao lado.
       gesto fez com ele, porque sem isso desfazer transformava uma falta de
       verdade em dia pago ([ADR 0007](adr/0007-o-abono.md), revisto).
 
-- [ ] **histórico de alterações** — quem mudou o quê e quando, consultável
-      pela tela.
-      **Pronto quando:** toda escrita da instância deixa registro, e um teste
-      afirma que nenhuma rota de escrita escapa dele.
+- [x] **histórico de alterações** — o que mudou e quando, consultável pela
+      tela, do mais recente para o mais antigo. Quem grava é o servidor, e
+      rota de escrita sem rótulo impede o servidor de subir; um teste confere
+      rotas e rótulos um a um. Sem "quem": a instância é de uma pessoa, sem
+      login ([ADR 0019](adr/0019-historico-de-alteracoes.md)).
 
 - [ ] **lembretes e calendário** na tela inicial — só o que foi anotado à mão;
       o calendário não repete dado que o sistema já mostra em outra tela.

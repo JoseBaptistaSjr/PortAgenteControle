@@ -60,6 +60,9 @@ async function main(): Promise<void> {
     await refuseToWipeWhatItDidNotWrite(prisma);
 
     await prisma.$transaction([
+      // O histórico da demonstração é de quem mexeu nela; semear de novo é
+      // voltar ao começo, e o começo não tem alteração nenhuma.
+      prisma.historyEntry.deleteMany(),
       prisma.advanceInstalment.deleteMany(),
       prisma.advance.deleteMany(),
       prisma.dailyEntry.deleteMany(),

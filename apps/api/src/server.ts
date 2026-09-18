@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
 import { DomainError } from '@portagentecontrole/domain';
 import type { Repository } from './repository.js';
+import { registerHistory } from './history.js';
 import { registerRoutes } from './routes/index.js';
 
 export interface ServerOptions {
@@ -23,6 +24,8 @@ export function buildServer(
 ): FastifyInstance {
   const app = Fastify({ logger: options.logger ?? false });
 
+  // O histórico antes das rotas: é ao ser registrada que cada uma é conferida.
+  registerHistory(app, repository);
   registerRoutes(app, repository, clock);
 
   /**
