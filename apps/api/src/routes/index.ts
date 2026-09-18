@@ -21,6 +21,7 @@ import {
   Receipts,
   Sites,
   Timesheets,
+  company as buildCompany,
   Wages,
   WorkDates,
   Workers,
@@ -51,6 +52,44 @@ export function registerRoutes(
   clock: Clock,
 ): void {
   app.get('/saude', async () => ({ status: 'ok', hoje: clock.today() }));
+
+  /**
+   * A empresa que emite o recibo. Uma só, e sem ela não há recibo a emitir.
+   *
+   * O logo vai e volta como data URL: é imagem pequena, e mandá-la assim
+   * dispensa outra forma de requisição só para um arquivo por instância.
+   */
+  app.get('/empresa', async () => {
+    const issuer = await repository.company();
+    return issuer === undefined
+      ? { configured: false, name: '', city: '', hasLogo: false }
+      : {
+          configured: true,
+          name: issuer.company.name,
+          city: issuer.company.city,
+          hasLogo: issuer.logo !== undefined,
+        };
+  });
+
+  app.put<{
+    Body: { name?: string; city?: string; logo?: string | null };
+  }>('/empresa', async (request) => {
+    const subject = buildCompany(
+      request.body.name ?? '',
+      request.body.city ?? '',
+    );
+    await repository.saveCompany(subject, logoOf(request.body.logo));
+    return { configured: true, ...subject };
+  });
+
+  app.get('/empresa/logo', async (_request, reply) => {
+    const issuer = await repository.company();
+    if (issuer?.logo === undefined) {
+      throw new DomainError('A empresa não tem logo cadastrado.');
+    }
+    void reply.type(issuer.logo.type);
+    return Buffer.from(issuer.logo.bytes);
+  });
 
   /** The company's periods, with no site in sight. */
   app.get('/periodos', async () => {
@@ -355,8 +394,17 @@ export function registerRoutes(
       throw new DomainError('Obra do período não encontrada.');
     }
 
+    const issuer = await repository.company();
+    if (issuer === undefined) {
+      throw new DomainError(
+        'Cadastre os dados da empresa antes de emitir recibo: sem eles, o papel não diz de quem a pessoa recebeu.',
+      );
+    }
+
     return chosen.map((input) =>
       Receipts.receipt({
+        company: issuer.company,
+        issuedOn: clock.today(),
         worker: input.worker,
         site,
         period: record.sitePeriod,
@@ -409,6 +457,7 @@ export function registerRoutes(
         reply,
         `recibos-${request.params.siteId}-${request.params.periodId}.pdf`,
         receipts,
+        (await repository.company())?.logo,
       );
     },
   );
@@ -423,7 +472,12 @@ export function registerRoutes(
         request.params.siteId,
       );
       const receipts = await receiptsOf(record, request.params.workerId);
-      return sendPdf(reply, `recibo-${request.params.workerId}.pdf`, receipts);
+      return sendPdf(
+        reply,
+        `recibo-${request.params.workerId}.pdf`,
+        receipts,
+        (await repository.company())?.logo,
+      );
     },
   );
 
@@ -1151,6 +1205,35 @@ function bondOf(value: string): Bond {
   );
 }
 
+/**
+ * O logo que veio do formulário, como data URL.
+ *
+ * Não vir é manter o que estava; `null` é tirar. PNG ou JPEG, porque são os
+ * que o PDF sabe embutir, e com tamanho limitado — um logo é um símbolo, não
+ * uma fotografia.
+ */
+function logoOf(
+  value: string | null | undefined,
+): { readonly bytes: Uint8Array; readonly type: string } | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+
+  const match = /^data:(image\/png|image\/jpeg);base64,(.+)$/.exec(value);
+  if (match === null || match[1] === undefined || match[2] === undefined) {
+    throw new DomainError(
+      'O logo precisa ser uma imagem PNG ou JPEG. Escolha outro arquivo.',
+    );
+  }
+
+  const bytes = Buffer.from(match[2], 'base64');
+  if (bytes.byteLength > 300_000) {
+    throw new DomainError(
+      `O logo tem ${Math.round(bytes.byteLength / 1000)} KB e o limite é 300 KB. Um logo é um símbolo, não uma fotografia.`,
+    );
+  }
+  return { bytes, type: match[1] };
+}
+
 function dayOf(value: string | undefined, subject: string): WorkDate {
   if (value === undefined || value === '') {
     throw new DomainError(`Informe a data ${subject}.`);
@@ -1208,8 +1291,9 @@ async function sendPdf(
   reply: FastifyReply,
   filename: string,
   receipts: readonly Receipt[],
+  logo?: { readonly bytes: Uint8Array; readonly type: string },
 ): Promise<Buffer> {
-  const bytes = await receiptsPdf(receipts);
+  const bytes = await receiptsPdf(receipts, logo);
   void reply
     .type('application/pdf')
     .header('Content-Disposition', `inline; filename="${filename}"`);

@@ -29,6 +29,7 @@ interface Fonts {
 /** One receipt per page, in the order they were handed over. */
 export async function receiptsPdf(
   receipts: readonly Receipt[],
+  logo?: { readonly bytes: Uint8Array; readonly type: string },
 ): Promise<Uint8Array> {
   const document = await PDFDocument.create();
   document.setTitle('Recibos de diárias');
@@ -44,14 +45,28 @@ export async function receiptsPdf(
     drawEmptyNotice(document.addPage([A4.width, A4.height]), fonts);
   }
 
+  // O logo é embutido uma vez e reaproveitado em todas as páginas: o mesmo
+  // símbolo, e não uma cópia por recibo.
+  const mark =
+    logo === undefined
+      ? undefined
+      : logo.type === 'image/png'
+        ? await document.embedPng(logo.bytes)
+        : await document.embedJpg(logo.bytes);
+
   for (const receipt of receipts) {
-    drawReceipt(document.addPage([A4.width, A4.height]), fonts, receipt);
+    drawReceipt(document.addPage([A4.width, A4.height]), fonts, receipt, mark);
   }
 
   return document.save();
 }
 
-function drawReceipt(page: PDFPage, fonts: Fonts, receipt: Receipt): void {
+function drawReceipt(
+  page: PDFPage,
+  fonts: Fonts,
+  receipt: Receipt,
+  logo?: { readonly width: number; readonly height: number },
+): void {
   const right = A4.width - MARGIN;
   const width = right - MARGIN;
   let y = A4.height - MARGIN;
@@ -90,7 +105,20 @@ function drawReceipt(page: PDFPage, fonts: Fonts, receipt: Receipt): void {
   }
 
   write('RECIBO DE DIÁRIAS', { size: 15, bold: true });
-  y -= LINE * 1.6;
+  if (logo !== undefined) {
+    // Altura fixa, largura pela proporção: logo esticado é logo estragado.
+    const height = 34;
+    const width = (logo.width / logo.height) * height;
+    page.drawImage(logo as Parameters<typeof page.drawImage>[0], {
+      x: right - width,
+      y: y - 10,
+      width,
+      height,
+    });
+  }
+  y -= LINE;
+  write(receipt.companyName, { size: 10, color: FADED });
+  y -= LINE * 1.4;
 
   write(`Obra: ${receipt.siteName}`);
   y -= LINE;
@@ -146,7 +174,10 @@ function drawReceipt(page: PDFPage, fonts: Fonts, receipt: Receipt): void {
     y -= LINE;
   }
 
-  y -= LINE * 3;
+  y -= LINE * 1.4;
+  write(receipt.place);
+
+  y -= LINE * 2.4;
   rule(page, y + 10);
   write(receipt.workerName, { size: 10 });
   y -= LINE;

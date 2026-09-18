@@ -160,7 +160,13 @@ na aberta, a primeira linha avisa que é prévia.
 | | |
 |---|---|
 | ![Painel de obras: os formulários de cadastrar obra e de criar fechamento, os links das folhas de ponto e as três obras com o mesmo intervalo de datas](docs/imagens/obras.png) | ![O maço de recibos da obra em PDF, com uma folha por pessoa](docs/imagens/recibo.png) |
-| O painel: a obra e o fechamento nascem ali — o fechamento com **as datas que você escolher**, e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O maço da obra em PDF, uma folha por pessoa, com o valor por extenso derivado do número |
+| O painel: a obra e o fechamento nascem ali — o fechamento com **as datas que você escolher**, e o mesmo intervalo aparece nas três obras, no mesmo estado, porque o fechamento é da empresa | O recibo em PDF: o logo e o nome da empresa no alto, o valor por extenso derivado do número, e a praça com a data antes da assinatura |
+
+**Quem emite o recibo** é a empresa, cadastrada numa tela própria — nome,
+cidade e logo. O nome abre o texto do recibo, a cidade é a praça que o fecha, e
+sem esse cadastro não sai recibo. Os dados ficam no banco da instância, fora do
+Git, e a demonstração traz uma empresa inventada com um logo desenhado por
+código.
 
 As **folhas de ponto** saem do painel, em PDF: a da semana, a do dia, a semana
 inteira de uma obra diária e o maço de todas as obras ativas de cada tipo. Cada

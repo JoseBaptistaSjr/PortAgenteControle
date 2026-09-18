@@ -1,4 +1,5 @@
 import * as Words from './amount-in-words.js';
+import type { Company } from './company.js';
 import { DomainError } from './errors.js';
 import type { Cents } from './money.js';
 import * as Money from './money.js';
@@ -18,6 +19,8 @@ export interface ReceiptLine {
 }
 
 export interface Receipt {
+  /** Quem paga. O recibo é dado a ela, e por isso o nome dela abre o texto. */
+  readonly companyName: string;
   readonly workerName: string;
   readonly siteName: string;
   readonly start: WorkDate;
@@ -30,6 +33,8 @@ export interface Receipt {
   readonly total: Cents;
   readonly totalInWords: string;
   readonly statement: string;
+  /** A praça e a data: "CIDADE INVENTADA, 19/09/2026". */
+  readonly place: string;
   readonly notice: string;
   /**
    * Present while the period is still open: the figures are a preview and can
@@ -40,6 +45,9 @@ export interface Receipt {
 }
 
 export interface ReceiptInput {
+  readonly company: Company;
+  /** O dia em que o recibo é emitido — o que vai ao lado da praça. */
+  readonly issuedOn: WorkDate;
   readonly worker: Worker;
   readonly site: Site;
   readonly period: SitePeriod;
@@ -63,7 +71,15 @@ const PROVISIONAL =
  * on a signed document.
  */
 export function receipt(input: ReceiptInput): Receipt {
-  const { worker, site, period: sitePeriod, base, breakdown } = input;
+  const {
+    company,
+    issuedOn,
+    worker,
+    site,
+    period: sitePeriod,
+    base,
+    breakdown,
+  } = input;
   const period = sitePeriod.period;
 
   // Aberto, sai como prévia e diz isso na cara. Não aberto, não há o que
@@ -98,6 +114,7 @@ export function receipt(input: ReceiptInput): Receipt {
   const total = breakdown.toReceive;
 
   return {
+    companyName: company.name,
     workerName: worker.name,
     siteName: site.name,
     start: period.start,
@@ -107,7 +124,8 @@ export function receipt(input: ReceiptInput): Receipt {
     ...(Money.isZero(breakdown.advance) ? {} : { advance: breakdown.advance }),
     total,
     totalInWords: Words.spellAmount(total),
-    statement: statementOf(site, period, total),
+    statement: statementOf(company, site, period, total),
+    place: `${company.city.toLocaleUpperCase('pt-BR')}, ${WorkDates.format(issuedOn)}`,
     notice: NOTICE,
     ...(period.status === 'OPEN' ? { provisional: PROVISIONAL } : {}),
   };
@@ -140,12 +158,23 @@ function linesOf(
   return lines;
 }
 
-function statementOf(site: Site, period: Period, total: Cents): string {
+/**
+ * O texto que a pessoa assina.
+ *
+ * Quem paga é a empresa, e é o nome dela que abre a frase — a obra entra
+ * porque diz de onde vieram as diárias, e o período porque diz quais.
+ */
+function statementOf(
+  company: Company,
+  site: Site,
+  period: Period,
+  total: Cents,
+): string {
   return (
-    `Recebi de ${site.name} a importância de ${Money.format(total)} ` +
-    `(${Words.spellAmount(total)}), referente às diárias apuradas no período ` +
-    `de ${WorkDates.format(period.start)} a ${WorkDates.format(period.end)}, ` +
-    `pelo que firmo o presente recibo.`
+    `Recebi de ${company.name} a importância de ${Money.format(total)} ` +
+    `(${Words.spellAmount(total)}), referente às diárias apuradas na obra ` +
+    `${site.name} no período de ${WorkDates.format(period.start)} a ` +
+    `${WorkDates.format(period.end)}, pelo que firmo o presente recibo.`
   );
 }
 
@@ -154,6 +183,7 @@ export function render(subject: Receipt): string {
   const lines = [
     ...(subject.provisional === undefined ? [] : [subject.provisional, '']),
     'RECIBO DE DIÁRIAS',
+    subject.companyName,
     '',
     `Obra: ${subject.siteName}`,
     `Funcionário: ${subject.workerName}`,
@@ -172,6 +202,8 @@ export function render(subject: Receipt): string {
   lines.push(
     '',
     subject.statement,
+    '',
+    subject.place,
     '',
     `${subject.workerName}`,
     'Assinatura: ______________________________',

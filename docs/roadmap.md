@@ -287,10 +287,12 @@ possível, mas obriga a manter o original aberto ao lado.
       algum dia da folha — quem chegou no meio da semana, e não quem foi
       transferido ou saiu antes. O **rodapé** da obra entrou junto.
 
-- [ ] **dados da empresa no recibo** — nome, cidade e logo, configurados na
-      instância e **fora do Git**, como tudo que é real.
-      **Pronto quando:** o recibo da instância real sai com a empresa, e o da
-      demonstração com uma empresa inventada.
+- [x] **dados da empresa no recibo** — nome, cidade e logo, cadastrados pela
+      tela e guardados no banco da instância: fora do Git, e dentro do backup.
+      O nome abre o texto do recibo, a cidade é a praça que o fecha ao lado da
+      data, e o logo é opcional. Sem o cadastro, não há recibo a emitir. A
+      demonstração traz uma empresa inventada, com um logo **desenhado por
+      código** — arquivo de imagem versionado seria arquivo de dados.
 
 - [ ] **observação de período** — texto livre por funcionário e fechamento
       (`dominio.md` §9).

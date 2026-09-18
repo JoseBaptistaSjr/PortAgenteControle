@@ -22,7 +22,7 @@ export function ReceiptSheet({
         </p>
       )}
       <h2>
-        Recibo de diárias
+        Recibo de diárias<span className="empresa"> · {receipt.company}</span>
         <a className="pdf" href={pdfUrl} target="_blank" rel="noreferrer">
           abrir em PDF
         </a>
@@ -58,6 +58,7 @@ export function ReceiptSheet({
 
       <p className="extenso">{receipt.totalInWords}</p>
       <p>{receipt.statement}</p>
+      <p className="praca">{receipt.place}</p>
       <p className="assinatura">Assinatura: ______________________________</p>
       <p className="aviso">{receipt.notice}</p>
     </section>

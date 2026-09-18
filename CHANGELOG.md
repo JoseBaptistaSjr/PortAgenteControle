@@ -21,6 +21,27 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O recibo passou a dizer de quem a pessoa recebeu
+
+**Data:** 2026-09-19
+
+O recibo dizia *"Recebi de Obra Rua Inventada"* — a obra, que não paga ninguém.
+Agora há uma tela de **empresa**: nome, cidade e logo.
+
+**O nome abre o texto** do recibo, e a obra passou a aparecer no corpo dele,
+onde diz de onde vieram as diárias. **A cidade é a praça**, e fecha o documento
+ao lado da data de emissão. **O logo**, quando houver, sai no alto do papel.
+
+**Sem o cadastro da empresa não sai recibo**, e a recusa diz isso: um papel sem
+o nome de quem paga é assinado sem se saber de quem se recebeu.
+
+Os dados ficam no banco da instância — fora do Git, e dentro do backup. A
+demonstração traz uma empresa inventada, com um **logo desenhado por código**:
+arquivo de imagem versionado seria arquivo de dados, e logo de empresa de
+verdade é dado real.
+
+---
+
 ## As folhas de ponto saem em PDF, prontas para a obra assinar
 
 **Data:** 2026-09-19

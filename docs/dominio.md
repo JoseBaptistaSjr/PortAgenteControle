@@ -314,8 +314,15 @@ _______________________________
 NOME DO FUNCIONÁRIO
 ```
 
-**Duas recusas obrigatórias, e uma marca:**
+**Quem emite é a empresa**, e não a obra: o nome dela abre o texto — *"Recebi
+de …"* —, a cidade é a praça que fecha o documento ao lado da data de emissão, e
+o logo, quando houver, vai no alto. A obra aparece no corpo, porque diz de onde
+vieram as diárias.
 
+**Três recusas obrigatórias, e uma marca:**
+
+- **sem empresa cadastrada não há recibo** — o papel diria de quem a pessoa
+  recebeu sem dizer de quem;
 - **quem não é calculável não vira recibo** — `fora_do_calculo` e "sem diária"
   saem numa lista de pendências com o motivo. Recibo de R$ 0,00 é pior que
   recibo nenhum;

@@ -6,6 +6,7 @@ import {
   siteId,
 } from '@portagentecontrole/domain';
 import type { EmploymentHistory } from '@portagentecontrole/domain';
+import { inventedLogo } from './logo.js';
 import { random } from './random.js';
 import { SITE_NAMES, workerNames } from './names.js';
 
@@ -166,7 +167,16 @@ export interface SeedInstalment {
   readonly amountCents: number;
 }
 
+/** A empresa que emite os recibos da demonstração, inventada como o resto. */
+export interface SeedCompany {
+  readonly name: string;
+  readonly city: string;
+  readonly logo: Uint8Array;
+  readonly logoType: string;
+}
+
 export interface SeedData {
+  readonly company: SeedCompany;
   readonly sites: readonly SeedSite[];
   readonly workers: readonly SeedWorker[];
   readonly periods: readonly SeedPeriod[];
@@ -409,6 +419,14 @@ export function buildSeedData(): SeedData {
   }
 
   return {
+    company: {
+      name: 'Construtora Exemplo Ltda',
+      city: 'Cidade Inventada',
+      // Desenhado por código: arquivo de imagem versionado seria arquivo de
+      // dados, e logo de empresa de verdade é dado real.
+      logo: inventedLogo(),
+      logoType: 'image/png',
+    },
     sites,
     workers,
     periods,
