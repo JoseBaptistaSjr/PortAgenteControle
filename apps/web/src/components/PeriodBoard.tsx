@@ -88,6 +88,7 @@ export function PeriodBoard({
   const days = view.workers[0]?.tally.days ?? [];
   const open = view.period.status === 'OPEN';
   const closed = view.period.status === 'CLOSED';
+  const archived = view.period.archivedOn !== null;
 
   /**
    * O recado da quinzena sobre uma pessoa.
@@ -150,8 +151,14 @@ export function PeriodBoard({
       <h2>{view.period.site}</h2>
       <p className="periodo">
         {view.period.start} a {view.period.end} ·{' '}
-        {closed ? 'fechada' : open ? 'em apuração' : 'não aberta'} · hoje é{' '}
-        {view.today}
+        {closed
+          ? archived
+            ? `fechada e arquivada em ${view.period.archivedOn ?? ''}`
+            : 'fechada'
+          : open
+            ? 'em apuração'
+            : 'não aberta'}{' '}
+        · hoje é {view.today}
       </p>
 
       {open && (
@@ -395,14 +402,39 @@ export function PeriodBoard({
             </a>
             .
           </p>
-          <button
-            type="button"
-            className="reabrir"
-            disabled={busy}
-            onClick={reopen}
-          >
-            Reabrir quinzena
-          </button>
+          {archived ? (
+            <>
+              <p className="ajuda">
+                Arquivada: fora da lista do dia a dia, e fechada em tudo. Para
+                corrigir, desarquive antes — a correção acontece à vista.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void changeStatus(api.unarchive)}
+              >
+                Desarquivar
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="reabrir"
+                disabled={busy}
+                onClick={reopen}
+              >
+                Reabrir quinzena
+              </button>{' '}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void changeStatus(api.archive)}
+              >
+                Arquivar
+              </button>
+            </>
+          )}
         </>
       )}
     </section>

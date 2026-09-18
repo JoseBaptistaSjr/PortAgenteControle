@@ -21,6 +21,26 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Fechamento antigo passou a poder sair da frente
+
+**Data:** 2026-09-18
+
+Na quinzena fechada, um botão **Arquivar** tira o fechamento da lista das obras.
+Ele não some: fica em "Fechamentos arquivados", recolhido no fim do painel, e
+abre em qualquer obra como estava.
+
+**Arquivado continua fechado em tudo** — recibo e relatórios definitivos,
+lançamento recusado, a mesma apuração. Por isso arquivar é uma marca, e não um
+status novo: um status novo faria cada parte do sistema que pergunta "está
+fechado?" responder que não
+([ADR 0018](docs/adr/0018-arquivar-fechamento.md)).
+
+**Arquivado não reabre.** Para corrigir, desarquive primeiro: a quinzena volta
+para a lista, fechada, e reabre de lá — uma quinzena aberta fora da lista é uma
+que ninguém encontraria.
+
+---
+
 ## O mês passou a ter o seu fechamento, com a cesta de cada pessoa
 
 **Data:** 2026-09-18

@@ -1,6 +1,6 @@
-import type { SiteSummary } from '../types.js';
+import type { CompanyPeriod, SiteSummary } from '../types.js';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { defaultMonth } from '../basket-month.js';
 import { NewSite } from './SiteForm.js';
@@ -174,6 +174,70 @@ function Month({
   );
 }
 
+/**
+ * Os fechamentos arquivados: fora da lista do dia a dia, e ainda a um clique.
+ *
+ * Recolhidos, no fim do painel — arquivar existe para eles não disputarem
+ * espaço com as quinzenas em uso. Cada um abre em qualquer obra ativa, fechado
+ * como estava.
+ */
+function Archived({
+  sites,
+  onOpen,
+  onError,
+}: {
+  readonly sites: readonly SiteSummary[];
+  readonly onOpen: (periodId: string, siteId: string) => void;
+  readonly onError: (message: string) => void;
+}): React.JSX.Element | null {
+  const [periods, setPeriods] = useState<readonly CompanyPeriod[]>([]);
+
+  // Recarrega junto com as obras: arquivar e desarquivar recarregam o painel.
+  useEffect(() => {
+    let current = true;
+    api
+      .periods()
+      .then((all) => {
+        if (current) setPeriods(all.filter((each) => each.archivedOn !== null));
+      })
+      .catch((cause: unknown) => {
+        if (current) {
+          onError(cause instanceof Error ? cause.message : String(cause));
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [sites, onError]);
+
+  if (periods.length === 0) return null;
+
+  return (
+    <details className="arquivados">
+      <summary>Fechamentos arquivados ({periods.length})</summary>
+      <ul>
+        {periods.map((period) => (
+          <li key={period.id}>
+            {period.formatted}
+            {sites
+              .filter((site) => site.active)
+              .map((site) => (
+                <button
+                  key={site.id}
+                  type="button"
+                  className="periodo"
+                  onClick={() => onOpen(period.id, site.id)}
+                >
+                  {site.name}
+                </button>
+              ))}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export function SitesPanel({
   sites,
   onOpen,
@@ -297,6 +361,7 @@ export function SitesPanel({
           </ul>
         </section>
       )}
+      <Archived sites={sites} onOpen={onOpen} onError={onError} />
     </section>
   );
 }

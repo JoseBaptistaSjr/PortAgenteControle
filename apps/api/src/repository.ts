@@ -41,6 +41,11 @@ import { toColumnDate, toWorkDate } from './db/mapping.js';
 export interface PeriodRecord {
   readonly id: string;
   readonly period: Period;
+  /**
+   * The day it left the day-to-day list, when it did. Not a status: an
+   * archived period is closed in every respect (ADR 0018).
+   */
+  readonly archivedOn: WorkDate | undefined;
 }
 
 /** That period seen from one site: the grid and the receipts are a site's. */
@@ -48,6 +53,7 @@ export interface SitePeriodRecord {
   readonly id: string;
   readonly siteName: string;
   readonly sitePeriod: SitePeriod;
+  readonly archivedOn: WorkDate | undefined;
 }
 
 /** A linha única da empresa: só existe uma, e o id dela é fixo. */
@@ -238,6 +244,7 @@ export class Repository {
       id: record.id,
       siteName: row.name,
       sitePeriod: Periods.sitePeriod(record.period, siteId(site)),
+      archivedOn: record.archivedOn,
     };
   }
 
@@ -707,11 +714,27 @@ export class Repository {
     });
   }
 
+  /** Takes a closed period off the day-to-day list. Nothing else changes. */
+  async archivePeriod(id: string, day: WorkDate): Promise<void> {
+    await this.prisma.period.update({
+      where: { id },
+      data: { archivedOn: toColumnDate(day) },
+    });
+  }
+
+  async unarchivePeriod(id: string): Promise<void> {
+    await this.prisma.period.update({
+      where: { id },
+      data: { archivedOn: null },
+    });
+  }
+
   private toPeriodRecord(row: {
     id: string;
     startsOn: Date;
     endsOn: Date;
     status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
+    archivedOn: Date | null;
   }): PeriodRecord {
     return {
       id: row.id,
@@ -720,6 +743,8 @@ export class Repository {
         toWorkDate(row.endsOn),
         row.status,
       ),
+      archivedOn:
+        row.archivedOn === null ? undefined : toWorkDate(row.archivedOn),
     };
   }
 }

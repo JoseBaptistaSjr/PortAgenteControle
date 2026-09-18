@@ -7,6 +7,7 @@ import type {
   ReceiptView,
   SiteDetails,
   SiteSummary,
+  CompanyPeriod,
   SiteView,
 } from './types.js';
 import type { EntryChoice } from './labels.js';
@@ -62,6 +63,9 @@ function kindOf(choice: EntryChoice): string {
 
 export const api = {
   sites: () => request<readonly SiteSummary[]>('/obras'),
+
+  /** Todos os fechamentos da empresa, os arquivados inclusive. */
+  periods: () => request<readonly CompanyPeriod[]>('/periodos'),
 
   /** A empresa que emite o recibo. */
   company: () => request<CompanyView>('/empresa'),
@@ -295,6 +299,19 @@ export const api = {
   reopen: (periodId: string) =>
     request<{ id: string; status: string }>(
       `/periodos/${periodId}/reabertura`,
+      { method: 'POST' },
+    ),
+
+  /** Tirar da lista do dia a dia, e trazer de volta. Continua fechado. */
+  archive: (periodId: string) =>
+    request<{ id: string; archivedOn: string | null }>(
+      `/periodos/${periodId}/arquivamento`,
+      { method: 'POST' },
+    ),
+
+  unarchive: (periodId: string) =>
+    request<{ id: string; archivedOn: string | null }>(
+      `/periodos/${periodId}/desarquivamento`,
       { method: 'POST' },
     ),
 };

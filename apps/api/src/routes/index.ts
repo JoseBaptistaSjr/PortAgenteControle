@@ -104,25 +104,35 @@ export function registerRoutes(
     return Buffer.from(issuer.logo.bytes);
   });
 
-  /** The company's periods, with no site in sight. */
+  /**
+   * The company's periods, with no site in sight — archived ones included,
+   * and saying so. This is where an archived period is still found.
+   */
   app.get('/periodos', async () => {
     const periods = await repository.periods();
     return periods.map((record) => ({
       id: record.id,
       ...present.period(record.period),
+      archivedOn: record.archivedOn ?? null,
     }));
   });
 
-  /** The sites, active or not, each carrying the same company periods. */
+  /**
+   * The sites, active or not, each carrying the company periods in use.
+   *
+   * The archived ones are left out: this is the day-to-day list, and taking a
+   * period off it is what archiving is for (ADR 0018).
+   */
   app.get('/obras', async () => {
     const [sites, periods] = await Promise.all([
       repository.sites(),
       repository.periods(),
     ]);
+    const inUse = periods.filter((record) => record.archivedOn === undefined);
 
     return sites.map((site) => ({
       ...site,
-      periods: periods.map((record) => ({
+      periods: inUse.map((record) => ({
         id: record.id,
         ...present.period(record.period),
       })),
@@ -287,6 +297,7 @@ export function registerRoutes(
           site: record.siteName,
           siteId: record.sitePeriod.siteId,
           ...present.period(record.sitePeriod.period),
+          archivedOn: record.archivedOn ?? null,
         },
         today: clock.today(),
         workers: inputs.map((input) => ({
@@ -1414,8 +1425,36 @@ export function registerRoutes(
           'Só se reabre período fechado: este já está aberto para correção.',
         );
       }
+      Periods.refuseReopeningArchived(record.archivedOn !== undefined);
       await repository.reopenPeriod(record.id);
       return { id: record.id, status: 'OPEN' };
+    },
+  );
+
+  /**
+   * Arquivar: tirar um fechamento fechado da lista do dia a dia.
+   *
+   * Nada mais muda — ele continua fechado, com recibo, relatórios e apuração
+   * consultáveis pelo endereço, e na lista de arquivados (ADR 0018).
+   */
+  app.post<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/arquivamento',
+    async (request) => {
+      const record = await repository.period(request.params.periodId);
+      Periods.refuseArchiving(record.period, record.archivedOn !== undefined);
+      const today = clock.today();
+      await repository.archivePeriod(record.id, today);
+      return { id: record.id, archivedOn: today };
+    },
+  );
+
+  app.post<{ Params: { periodId: string } }>(
+    '/periodos/:periodId/desarquivamento',
+    async (request) => {
+      const record = await repository.period(request.params.periodId);
+      Periods.refuseUnarchiving(record.archivedOn !== undefined);
+      await repository.unarchivePeriod(record.id);
+      return { id: record.id, archivedOn: null };
     },
   );
 }
