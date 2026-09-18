@@ -1362,57 +1362,85 @@ withDatabase('the API over a seeded database', () => {
         (await PDFDocument.load(relatorio.rawPayload)).getPageCount(),
       ).toBeGreaterThan(0);
 
-      // O relatório é da empresa inteira: a soma das obras tem de bater com o
-      // que cada apuração mostra, uma a uma.
-      const somaDasObras = { faltas: 0, atestados: 0, meias: 0 };
-      for (const site of ['obra-1', 'obra-2', 'obra-3']) {
-        const body = (
-          await app.inject({
-            method: 'GET',
-            url: `/periodos/${CLOSED_PERIOD}/obras/${site}/apuracao`,
-          })
-        ).json() as {
-          workers: ReadonlyArray<{
-            tally: {
-              absentDays: number;
-              sickNoteDays: number;
-              partialDays: number;
-            };
-          }>;
-        };
-        for (const worker of body.workers) {
-          somaDasObras.faltas += worker.tally.absentDays;
-          somaDasObras.atestados += worker.tally.sickNoteDays;
-          somaDasObras.meias += worker.tally.partialDays;
-        }
-      }
-      expect(somaDasObras.faltas).toBeGreaterThan(0);
-
       const report = (
         await app.inject({
           method: 'GET',
           url: `/periodos/${CLOSED_PERIOD}/relatorio-fechamento`,
         })
       ).json() as {
-        totals: {
-          absentDays: number;
-          sickNoteDays: number;
-          partialDays: number;
-        };
         sections: ReadonlyArray<{ siteName: string }>;
         attention: ReadonlyArray<{ workerName: string; reasons: string[] }>;
       };
-      expect({
-        faltas: report.totals.absentDays,
-        atestados: report.totals.sickNoteDays,
-        meias: report.totals.partialDays,
-      }).toEqual(somaDasObras);
       expect(report.sections).toHaveLength(3);
       // O quadro de atenção sai de fato: alguém saiu no meio desta quinzena.
       expect(
         report.attention.some((each) => each.reasons.includes('SAIU_NO_MEIO')),
       ).toBe(true);
     });
+
+    // O relatório é da empresa inteira: a soma das obras tem de bater com o que
+    // cada apuração mostra, dia por dia — contando em cada obra só os dias que
+    // foram dela. A quinzena aberta tem uma troca de obra no meio, e era nela
+    // que a mesma pessoa e as mesmas faltas saíam duas vezes.
+    it.each([
+      ['fechada', CLOSED_PERIOD],
+      ['aberta', OPEN_PERIOD],
+    ])(
+      'na quinzena %s, os números batem com a apuração, e cada pessoa conta uma vez',
+      async (_label, period) => {
+        const somaDasObras = { pessoas: 0, faltas: 0, atestados: 0, meias: 0 };
+        const pessoas = new Set<string>();
+        const obras = (
+          await app.inject({ method: 'GET', url: '/obras' })
+        ).json() as ReadonlyArray<{ id: string }>;
+        for (const { id } of obras) {
+          const body = (
+            await app.inject({
+              method: 'GET',
+              url: `/periodos/${period}/obras/${id}/apuracao`,
+            })
+          ).json() as {
+            workers?: ReadonlyArray<{
+              id: string;
+              tally: {
+                days: ReadonlyArray<{ status: string; elsewhere: boolean }>;
+              };
+            }>;
+          };
+          for (const worker of body.workers ?? []) {
+            pessoas.add(worker.id);
+            const own = worker.tally.days.filter((day) => !day.elsewhere);
+            const of = (status: string): number =>
+              own.filter((day) => day.status === status).length;
+            somaDasObras.faltas += of('ABSENT');
+            somaDasObras.atestados += of('SICK_NOTE');
+            somaDasObras.meias += of('HALF_DAY');
+          }
+        }
+        somaDasObras.pessoas = pessoas.size;
+        expect(somaDasObras.faltas).toBeGreaterThan(0);
+
+        const report = (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${period}/relatorio-fechamento`,
+          })
+        ).json() as {
+          totals: {
+            people: number;
+            absentDays: number;
+            sickNoteDays: number;
+            partialDays: number;
+          };
+        };
+        expect({
+          pessoas: report.totals.people,
+          faltas: report.totals.absentDays,
+          atestados: report.totals.sickNoteDays,
+          meias: report.totals.partialDays,
+        }).toEqual(somaDasObras);
+      },
+    );
 
     it('recusa o fechamento em que nenhuma obra tem gente', async () => {
       const criado = (

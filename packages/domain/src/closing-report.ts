@@ -1,10 +1,10 @@
-import type { PeriodTally } from './attendance.js';
+import type { DayTally, PeriodTally } from './attendance.js';
 import type { EmploymentHistory } from './employment.js';
 import * as Employments from './employment.js';
 import type { Cents } from './money.js';
 import * as Money from './money.js';
 import type { Period } from './period.js';
-import type { SiteId } from './ids.js';
+import type { SiteId, WorkerId } from './ids.js';
 import type { WageBase } from './wage-base.js';
 import type { WorkDate } from './work-date.js';
 import * as WorkDates from './work-date.js';
@@ -77,6 +77,8 @@ export interface AttentionItem {
 
 /** Uma pessoa numa obra, com o que o relatório precisa saber dela. */
 export interface ReportPerson {
+  /** Quem trocou de obra aparece nas duas: a empresa conta a pessoa uma vez. */
+  readonly workerId: WorkerId;
   readonly name: string;
   readonly tally: PeriodTally;
   readonly base: WageBase;
@@ -111,7 +113,12 @@ export function closingReport(
   return {
     period,
     sections,
-    totals: sum(sections.map((each) => each.totals)),
+    totals: {
+      ...sum(sections.map((each) => each.totals)),
+      people: new Set(
+        sites.flatMap((each) => each.people.map((person) => person.workerId)),
+      ).size,
+    },
     attention,
   };
 }
@@ -137,13 +144,19 @@ function line(
   site: ReportSite,
   person: ReportPerson,
 ): ReportLine {
+  // Só os dias passados nesta obra. A apuração de cada obra traz a quinzena
+  // inteira da pessoa, com os dias da outra obra marcados — somá-los aqui
+  // contaria a mesma falta nas duas obras, e duas vezes na empresa.
+  const own = person.tally.days.filter((day) => !day.elsewhere);
   return {
     workerName: person.name,
-    workedDays: WorkedDays.format(person.tally.workedHalfDays),
-    absentDays: person.tally.absentDays,
-    waivedDays: person.tally.waivedDays,
-    sickNoteDays: person.tally.sickNoteDays,
-    partialDays: person.tally.partialDays,
+    workedDays: WorkedDays.format(
+      WorkedDays.sum(own.map((day) => day.halfDays)),
+    ),
+    absentDays: countOf(own, (day) => day.status === 'ABSENT'),
+    waivedDays: countOf(own, (day) => day.waived),
+    sickNoteDays: countOf(own, (day) => day.status === 'SICK_NOTE'),
+    partialDays: countOf(own, (day) => day.status === 'HALF_DAY'),
     note: person.note,
     attention: reasonsFor(period, site.siteId, person),
   };
@@ -209,6 +222,13 @@ export function belongsToReport(
   period: Period,
 ): boolean {
   return Employments.presentAt(history, site, period);
+}
+
+function countOf(
+  days: readonly DayTally[],
+  matches: (day: DayTally) => boolean,
+): number {
+  return days.filter(matches).length;
 }
 
 function count(

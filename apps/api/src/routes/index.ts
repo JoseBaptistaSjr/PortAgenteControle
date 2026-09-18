@@ -614,6 +614,7 @@ export function registerRoutes(
         siteId: site.id,
         siteName: site.name,
         people: inputs.map((input) => ({
+          workerId: input.worker.id,
           name: input.worker.name,
           tally: Attendance.tallyPeriod(
             sitePeriod.sitePeriod,

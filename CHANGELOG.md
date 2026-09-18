@@ -21,6 +21,18 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O relatório de fechamento deixou de contar em dobro quem trocou de obra
+
+**Data:** 2026-09-18
+
+Quem era transferido no meio da quinzena aparecia nas duas obras com as
+**mesmas** diárias e faltas, e o total da empresa contava a pessoa duas vezes.
+Agora cada obra conta só os dias que a pessoa passou nela, e a empresa conta a
+pessoa uma vez. O que deu errado está em
+[`retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## A cesta básica passou a sair impressa, com o motivo de cada um
 
 **Data:** 2026-09-18
