@@ -1462,6 +1462,87 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('arquivar um fechamento', () => {
+    const post = (url: string) => app.inject({ method: 'POST', url });
+
+    it('sai da lista do dia a dia, continua consultável e continua fechado', async () => {
+      const criado = await app.inject({
+        method: 'POST',
+        url: '/periodos',
+        payload: { start: '2026-07-16', end: '2026-07-31' },
+      });
+      expect(criado.statusCode).toBe(201);
+      const { id } = criado.json() as { id: string };
+      await post(`/periodos/${id}/abertura`);
+
+      // Aberto não se arquiva: seria uma quinzena em uso sumindo de vista.
+      const cedo = await post(`/periodos/${id}/arquivamento`);
+      expect(cedo.statusCode).toBe(400);
+
+      expect((await post(`/periodos/${id}/fechamento`)).statusCode).toBe(200);
+      const arquivado = await post(`/periodos/${id}/arquivamento`);
+      expect(arquivado.statusCode).toBe(200);
+      expect(arquivado.json()).toEqual({ id, archivedOn: '2026-08-26' });
+
+      const naLista = async (): Promise<boolean> => {
+        const obras = (
+          await app.inject({ method: 'GET', url: '/obras' })
+        ).json() as ReadonlyArray<{ periods: ReadonlyArray<{ id: string }> }>;
+        return obras.some((obra) => obra.periods.some((p) => p.id === id));
+      };
+      expect(await naLista()).toBe(false);
+
+      // Consultável: aparece entre os fechamentos da empresa, dizendo que é
+      // arquivado, e a apuração dele abre pelo endereço — fechada.
+      const periodos = (
+        await app.inject({ method: 'GET', url: '/periodos' })
+      ).json() as ReadonlyArray<{ id: string; archivedOn: string | null }>;
+      expect(periodos.find((p) => p.id === id)?.archivedOn).toBe('2026-08-26');
+      const apuracao = await app.inject({
+        method: 'GET',
+        url: `/periodos/${id}/obras/${SITE}/apuracao`,
+      });
+      expect(apuracao.statusCode).toBe(200);
+      expect(
+        (apuracao.json() as { period: { status: string; archivedOn: string } })
+          .period,
+      ).toMatchObject({ status: 'CLOSED', archivedOn: '2026-08-26' });
+
+      // Fechado em tudo: o cálculo não é prévia, e o lançamento é recusado.
+      const calculo = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${id}/obras/${SITE}/calculo`,
+        })
+      ).json() as { period: { provisional: boolean } };
+      expect(calculo.period.provisional).toBe(false);
+      const lancamento = await app.inject({
+        method: 'POST',
+        url: `/periodos/${id}/obras/${SITE}/lancamentos`,
+        payload: { workerId: WORKER, day: '2026-07-20', kind: 'ABSENCE' },
+      });
+      expect(lancamento.statusCode).toBe(400);
+
+      // Não reabre arquivado, e não arquiva duas vezes.
+      const reabrir = await post(`/periodos/${id}/reabertura`);
+      expect(reabrir.statusCode).toBe(400);
+      expect((reabrir.json() as { erro: string }).erro).toMatch(
+        /desarquive antes de reabrir/,
+      );
+      expect((await post(`/periodos/${id}/arquivamento`)).statusCode).toBe(400);
+
+      // Desarquivar traz de volta, e aí reabre.
+      expect((await post(`/periodos/${id}/desarquivamento`)).statusCode).toBe(
+        200,
+      );
+      expect(await naLista()).toBe(true);
+      expect((await post(`/periodos/${id}/desarquivamento`)).statusCode).toBe(
+        400,
+      );
+      expect((await post(`/periodos/${id}/reabertura`)).statusCode).toBe(200);
+    });
+  });
+
   describe('o fechamento mensal', () => {
     interface Totals {
       people: number;

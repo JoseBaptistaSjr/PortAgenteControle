@@ -96,3 +96,43 @@ export function refuseClosingBeforeTheEnd(
     `A quinzena termina em ${WorkDates.format(subject.end)}: ${left === 1 ? 'falta 1 dia' : `faltam ${left} dias`}. Feche a partir do último dia, para nenhum dia ficar sem pagar.`,
   );
 }
+
+/**
+ * Refuses to archive anything but a closed period that is not archived yet.
+ *
+ * Archiving only takes the period off the day-to-day list: it stays closed in
+ * every other respect — frozen bases, final receipts, entries refused. So only
+ * a closed one can go, and an open one would be a fortnight still being
+ * worked on disappearing from view. See ADR 0018.
+ */
+export function refuseArchiving(subject: Period, archived: boolean): void {
+  if (archived) {
+    throw new DomainError('Este fechamento já está arquivado.');
+  }
+  if (subject.status !== 'CLOSED') {
+    throw new DomainError(
+      'Só se arquiva fechamento fechado: feche a quinzena antes de tirá-la da lista.',
+    );
+  }
+}
+
+export function refuseUnarchiving(archived: boolean): void {
+  if (!archived) {
+    throw new DomainError('Este fechamento não está arquivado.');
+  }
+}
+
+/**
+ * Refuses to reopen an archived period.
+ *
+ * Reopening is for correcting, and a correction happens in view: the period
+ * comes back to the list first, and is reopened from there. Otherwise it would
+ * be open and out of sight — the one state nobody would ever find.
+ */
+export function refuseReopeningArchived(archived: boolean): void {
+  if (archived) {
+    throw new DomainError(
+      'Este fechamento está arquivado: desarquive antes de reabrir, para a correção acontecer à vista.',
+    );
+  }
+}

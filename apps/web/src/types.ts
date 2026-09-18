@@ -52,6 +52,11 @@ export interface PeriodSummary {
   readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
 }
 
+/** Um fechamento da empresa, arquivado ou não — a lista inteira. */
+export interface CompanyPeriod extends PeriodSummary {
+  readonly archivedOn: string | null;
+}
+
 export type SheetType = 'SEMANAL' | 'DIARIA' | 'NENHUMA';
 
 export type AttendanceControl = 'INTERNO_DIARIO' | 'ENCARREGADO_PERIODICO';
@@ -92,6 +97,8 @@ export interface PeriodTallyView {
     readonly start: string;
     readonly end: string;
     readonly status: PeriodSummary['status'];
+    /** O dia em que saiu da lista do dia a dia. Nulo: não arquivado. */
+    readonly archivedOn: string | null;
   };
   readonly today: string;
   readonly workers: readonly WorkerTally[];

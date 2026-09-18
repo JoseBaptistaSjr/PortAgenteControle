@@ -106,3 +106,37 @@ describe('closing a period', () => {
     ).not.toThrow();
   });
 });
+
+describe('arquivar um fechamento', () => {
+  const closed = Periods.period(
+    WorkDates.workDate('2026-08-01'),
+    WorkDates.workDate('2026-08-15'),
+    'CLOSED',
+  );
+
+  it('só o fechado se arquiva', () => {
+    expect(() => Periods.refuseArchiving(closed, false)).not.toThrow();
+    for (const status of ['OPEN', 'NOT_OPENED'] as const) {
+      expect(() =>
+        Periods.refuseArchiving({ ...closed, status }, false),
+      ).toThrow(/Só se arquiva fechamento fechado/);
+    }
+  });
+
+  it('não arquiva de novo, nem desarquiva o que não está arquivado', () => {
+    expect(() => Periods.refuseArchiving(closed, true)).toThrow(
+      /já está arquivado/,
+    );
+    expect(() => Periods.refuseUnarchiving(false)).toThrow(
+      /não está arquivado/,
+    );
+    expect(() => Periods.refuseUnarchiving(true)).not.toThrow();
+  });
+
+  it('arquivado não reabre: volta para a lista antes', () => {
+    expect(() => Periods.refuseReopeningArchived(true)).toThrow(
+      /desarquive antes de reabrir/,
+    );
+    expect(() => Periods.refuseReopeningArchived(false)).not.toThrow();
+  });
+});

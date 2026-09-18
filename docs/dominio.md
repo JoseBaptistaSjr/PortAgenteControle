@@ -51,9 +51,15 @@ alternativa de juntar as quinzenas do mês —
     fechar ──────── a revisão da empresa inteira, a partir do último dia;
       ↓             congela a base de remuneração
     FECHADO ─────── emissão de relatórios
-      ↓
-    reabrir ─────── para corrigir; a base congelada fica
+      ↓        ↘
+    reabrir     arquivar ── sai da lista do dia a dia; continua fechado
+                  ↓         em tudo, e consultável
+                desarquivar ─ volta para a lista, e só então reabre
 ```
+
+Reabrir corrige a grade e as parcelas; a base congelada fica. **Arquivar** não é
+um estado novo: é o fechado com o dia em que saiu da lista, e só o fechado se
+arquiva ([ADR 0018](adr/0018-arquivar-fechamento.md)).
 
 **Fechar é a revisão**, e é feita no fim: mudanças acontecem no meio da
 quinzena e precisam poder ser feitas no sistema

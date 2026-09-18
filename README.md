@@ -151,7 +151,8 @@ atestado → meia diária → meia abonada → volta a presente — e a prévia
 acompanha. Mudar a diária no cadastro também alcança a quinzena aberta. Quando
 a quinzena termina, **Fechar quinzena** congela os valores; antes do último dia,
 o sistema recusa e diz quantos faltam. Fechada, ela reabre para correção, com
-um aviso antes.
+um aviso antes — ou é **arquivada**, e sai da lista das obras sem deixar de ser
+fechada nem de estar a um clique, em "Fechamentos arquivados".
 
 Abaixo da grade ficam os **adiantamentos** da obra: cada um mostra o total, o
 que já foi cobrado e o que ainda falta, e você decide quanto cobrar nesta

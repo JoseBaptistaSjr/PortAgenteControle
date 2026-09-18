@@ -97,6 +97,19 @@ const SITES = [
   },
 ];
 
+/** A lista inteira da empresa: a quinzena em uso e uma arquivada. */
+const COMPANY_PERIODS = [
+  { ...PERIOD, archivedOn: null },
+  {
+    id: 'quinzena-0',
+    start: '2026-07-16',
+    end: '2026-07-31',
+    formatted: '16/07/2026 a 31/07/2026',
+    status: 'CLOSED',
+    archivedOn: '2026-08-20',
+  },
+];
+
 const TALLY = {
   period: {
     id: 'quinzena-2',
@@ -105,6 +118,7 @@ const TALLY = {
     start: '2026-08-16',
     end: '2026-08-31',
     status: 'OPEN',
+    archivedOn: null,
   },
   today: '2026-08-26',
   workers: [
@@ -215,17 +229,19 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
       const body =
         url === '/api/obras'
           ? SITES
-          : url.endsWith('/apuracao')
-            ? { ...TALLY, ...overrides }
-            : url === '/api/obras/obra-1'
-              ? { ...SITES[0], periods: undefined }
-              : url.endsWith('/calculo')
-                ? CALCULATION
-                : url.endsWith('/adiantamentos')
-                  ? ADVANCES
-                  : url.endsWith('/funcionarios')
-                    ? REGISTRATION
-                    : {};
+          : url === '/api/periodos'
+            ? COMPANY_PERIODS
+            : url.endsWith('/apuracao')
+              ? { ...TALLY, ...overrides }
+              : url === '/api/obras/obra-1'
+                ? { ...SITES[0], periods: undefined }
+                : url.endsWith('/calculo')
+                  ? CALCULATION
+                  : url.endsWith('/adiantamentos')
+                    ? ADVANCES
+                    : url.endsWith('/funcionarios')
+                      ? REGISTRATION
+                      : {};
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -656,6 +672,49 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
       expect(posted).toHaveLength(1);
     });
     expect(posted[0]?.url).toContain('/reabertura');
+  });
+
+  it('fechada, oferece arquivar', async () => {
+    stubFetch({ period: { ...TALLY.period, status: 'CLOSED' } });
+    await openBoard();
+
+    screen.getByRole('button', { name: 'Arquivar' }).click();
+    await waitFor(() => {
+      expect(posted[0]?.url).toBe('/api/periodos/quinzena-2/arquivamento');
+    });
+  });
+
+  it('arquivada, não reabre: oferece desarquivar', async () => {
+    stubFetch({
+      period: { ...TALLY.period, status: 'CLOSED', archivedOn: '2026-08-20' },
+    });
+    await openBoard();
+
+    expect(screen.getByText(/arquivada em 2026-08-20/)).toBeDefined();
+    expect(screen.queryByText('Reabrir quinzena')).toBeNull();
+    screen.getByRole('button', { name: 'Desarquivar' }).click();
+    await waitFor(() => {
+      expect(posted[0]?.url).toBe('/api/periodos/quinzena-2/desarquivamento');
+    });
+  });
+});
+
+describe('os fechamentos arquivados', () => {
+  it('ficam fora da lista do dia a dia, recolhidos, e abrem em cada obra', async () => {
+    render(<App />);
+    const lista = await screen.findByText('Fechamentos arquivados (1)');
+    expect(lista).toBeDefined();
+    // Só o arquivado está ali; a quinzena em uso continua nas obras.
+    expect(screen.getByText('16/07/2026 a 31/07/2026')).toBeDefined();
+
+    const arquivados = lista.closest('details');
+    const abrir = Array.from(arquivados?.querySelectorAll('button') ?? []).find(
+      (each) => each.textContent === 'Obra Rua Inventada',
+    );
+    abrir?.click();
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/periodo/quinzena-0/obra/obra-1');
+    });
   });
 });
 

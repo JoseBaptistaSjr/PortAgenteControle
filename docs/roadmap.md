@@ -329,10 +329,11 @@ possível, mas obriga a manter o original aberto ao lado.
       fechamentos dia a dia, dentro do mês; quando as quinzenas cabem nele,
       com a soma dos relatórios de fechamento, e o teste verifica isso.
 
-- [ ] **arquivar fechamento** — o estado que o original tem depois de
-      fechado.
-      **Pronto quando:** um fechamento arquivado sai da lista do dia a dia e
-      continua consultável.
+- [x] **arquivar fechamento** — o estado que o original tem depois de
+      fechado, aqui como marca e não como status: o arquivado sai da lista das
+      obras, fica numa lista de arquivados de onde abre em qualquer obra, e
+      continua fechado em tudo. Arquivado não reabre — desarquiva antes
+      ([ADR 0018](adr/0018-arquivar-fechamento.md)).
 
 ### Apoio
 

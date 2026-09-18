@@ -153,6 +153,9 @@ model Period {
   startsOn DateTime     @db.Date
   endsOn   DateTime     @db.Date
   status   PeriodStatus
+  /// O dia em que saiu da lista do dia a dia. Só um fechado se arquiva, e
+  /// arquivado continua fechado em tudo — ADR 0018.
+  archivedOn DateTime? @db.Date
 
   entries     DailyEntry[]
   bases       PeriodWageBase[]

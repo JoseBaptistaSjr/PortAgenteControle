@@ -378,6 +378,21 @@ tbody th {
   color: var(--pendente);
 }
 
+/* Arquivar tira da lista do dia a dia: os arquivados ficam recolhidos no fim,
+   a um clique, sem disputar espaço com as quinzenas em uso. */
+.arquivados {
+  margin-top: 2rem;
+  color: var(--pendente);
+}
+
+.arquivados li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.4rem 0;
+}
+
 /* Cobrar é uma decisão, e não consequência de dever: por isso o painel mostra
    o que falta ao lado do que está sendo cobrado, e deixa não cobrar nada. */
 .adiantamentos {
