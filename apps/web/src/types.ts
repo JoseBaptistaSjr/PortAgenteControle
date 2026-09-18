@@ -79,6 +79,8 @@ export interface SiteSummary extends SiteView {
 export interface WorkerTally {
   readonly id: string;
   readonly name: string;
+  /** O recado da quinzena sobre a pessoa. Vazio quando não há. */
+  readonly note: string;
   readonly tally: Tally;
 }
 

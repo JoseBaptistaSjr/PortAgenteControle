@@ -37,6 +37,8 @@ export * as Timesheets from './timesheet.js';
 export type { HalfDays, DayAmount } from './worked-days.js';
 export * as WorkedDays from './worked-days.js';
 
+export { NOTE_LIMIT, periodNote } from './period-note.js';
+
 export type { Period, PeriodStatus, SitePeriod } from './period.js';
 export * as Periods from './period.js';
 

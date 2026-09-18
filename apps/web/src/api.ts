@@ -241,6 +241,13 @@ export const api = {
       { method: 'DELETE' },
     ),
 
+  /** A observação do período. Texto vazio apaga o recado. */
+  saveNote: (periodId: string, workerId: string, text: string) =>
+    request<{ text: string }>(
+      `/periodos/${periodId}/funcionarios/${workerId}/observacao`,
+      { method: 'PUT', body: JSON.stringify({ text }) },
+    ),
+
   /** Criar um fechamento com as datas escolhidas. Ele nasce não aberto. */
   createPeriod: (start: string, end: string) =>
     request<{ id: string; status: string }>('/periodos', {

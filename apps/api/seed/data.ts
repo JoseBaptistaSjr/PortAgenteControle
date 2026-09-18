@@ -101,6 +101,13 @@ export interface SeedWageBase {
 }
 
 /** Um trecho do vínculo de alguém, os dois dias incluídos. */
+/** O recado da quinzena sobre alguém — texto livre, um por par. */
+export interface SeedNote {
+  readonly periodId: string;
+  readonly workerId: string;
+  readonly text: string;
+}
+
 export interface SeedEmployment {
   readonly workerId: string;
   readonly siteId: string;
@@ -185,6 +192,7 @@ export interface SeedData {
   readonly entries: readonly SeedEntry[];
   readonly bases: readonly SeedWageBase[];
   readonly employments: readonly SeedEmployment[];
+  readonly notes: readonly SeedNote[];
 }
 
 export function buildSeedData(): SeedData {
@@ -441,6 +449,21 @@ export function buildSeedData(): SeedData {
     ),
     bases,
     employments,
+    // Dois recados, do tipo que o sistema não modela: é para isso que a
+    // observação existe.
+    notes: [
+      {
+        // Na quinzena em que ele ainda estava: é dela que o recado fala.
+        periodId: 'quinzena-1',
+        workerId: LEAVES.workerId,
+        text: 'Saiu em 07/08; acerto combinado com o escritório.',
+      },
+      {
+        periodId: 'quinzena-2',
+        workerId: 'func-03',
+        text: 'Empréstimo em folha: descontar a partir da próxima quinzena.',
+      },
+    ],
   };
 }
 

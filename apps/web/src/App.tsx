@@ -46,10 +46,17 @@ export function App(): React.JSX.Element {
   }, []);
 
   return (
-    // O cadastro é uma tabela larga — quem a pessoa é, o vínculo e o que ela
-    // recebe, com o botão de salvar no fim da linha —, e ganha a largura que
-    // precisa para o botão não ficar escondido atrás de uma rolagem.
-    <main className={route.name === 'registration' ? 'larga' : undefined}>
+    // Duas telas são tabelas largas — o cadastro, com o vínculo e o que a
+    // pessoa recebe, e a apuração, com um dia por coluna. As duas ganham a
+    // largura que precisam para o que interessa não ficar atrás de uma
+    // rolagem: o botão de salvar numa, o valor a receber na outra.
+    <main
+      className={
+        route.name === 'registration' || route.name === 'period'
+          ? 'larga'
+          : undefined
+      }
+    >
       <header>
         <h1>Controle de diárias</h1>
         {route.name !== 'sites' && (

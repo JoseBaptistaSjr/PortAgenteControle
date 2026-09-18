@@ -21,6 +21,26 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A quinzena ganhou espaço para o que o sistema não modela
+
+**Data:** 2026-09-20
+
+Empréstimo em folha, salário-família, um acordo pontual, a explicação de uma
+falta: coisas que acontecem numa quinzena e que o sistema não tem campo para
+guardar. Agora a grade da apuração tem uma coluna de **observação**, por pessoa
+e por quinzena — `dominio.md` §9.
+
+**Grava ao sair do campo, e só quando o texto mudou.** Apagar o texto apaga o
+recado: observação em branco não é recado nenhum.
+
+**Quinzena fechada não aceita**, como o lançamento: reabra para corrigir.
+
+Ela não se confunde com as observações do cadastro, que falam da pessoa e valem
+para sempre. Esta fala de uma quinzena, e sairá no relatório de fechamento
+quando ele existir.
+
+---
+
 ## O recibo passou a dizer de quem a pessoa recebeu
 
 **Data:** 2026-09-19

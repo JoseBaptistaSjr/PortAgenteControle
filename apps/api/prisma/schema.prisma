@@ -112,6 +112,9 @@ model Worker {
   entries     DailyEntry[]
   bases       PeriodWageBase[]
   advances    Advance[]
+  /// As observações de período desta pessoa — outra coisa que `notes` acima,
+  /// que é o que o cadastro dela diz.
+  periodNotes PeriodNote[]
   /// Where the person works is not a column here: it is the site of each
   /// stretch below, so a transfer on a date has somewhere to be written.
   employments Employment[]
@@ -154,6 +157,7 @@ model Period {
   entries     DailyEntry[]
   bases       PeriodWageBase[]
   instalments AdvanceInstalment[]
+  notes       PeriodNote[]
 
   @@unique([startsOn, endsOn])
 }
@@ -211,6 +215,21 @@ model DailyEntry {
   /// someone writes to the table by hand.
   @@unique([workerId, onDay])
   @@index([periodId])
+}
+
+/// O recado daquela quinzena sobre uma pessoa: texto livre, um por par.
+///
+/// É onde fica o que o sistema não modela — empréstimo, salário-família, um
+/// acordo pontual. Sem linha aqui é sem recado; apagar o texto apaga a linha.
+model PeriodNote {
+  periodId String
+  period   Period @relation(fields: [periodId], references: [id])
+  workerId String
+  worker   Worker @relation(fields: [workerId], references: [id])
+  text     String
+
+  @@id([periodId, workerId])
+  @@index([workerId])
 }
 
 /// The wage base frozen when the period was closed.

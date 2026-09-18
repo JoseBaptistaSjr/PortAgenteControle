@@ -21,6 +21,7 @@ import {
   Receipts,
   Sites,
   Timesheets,
+  periodNote,
   company as buildCompany,
   Wages,
   WorkDates,
@@ -279,6 +280,7 @@ export function registerRoutes(
         workers: inputs.map((input) => ({
           id: input.worker.id,
           name: input.worker.name,
+          note: input.note,
           tally: present.tally(
             Attendance.tallyPeriod(
               record.sitePeriod,
@@ -578,6 +580,34 @@ export function registerRoutes(
         WorkDates.workDate(request.params.day),
       );
       return { ok: true };
+    },
+  );
+
+  /**
+   * A observação do período: o recado daquela quinzena sobre uma pessoa.
+   *
+   * É onde fica o que o sistema não modela — empréstimo, salário-família, um
+   * acordo pontual (`dominio.md` §9). Texto vazio apaga o recado, e não guarda
+   * um em branco.
+   */
+  app.put<{
+    Params: { periodId: string; workerId: string };
+    Body: { text?: string };
+  }>(
+    '/periodos/:periodId/funcionarios/:workerId/observacao',
+    async (request) => {
+      const record = await repository.period(request.params.periodId);
+      if (record.period.status !== 'OPEN') {
+        throw new DomainError(
+          record.period.status === 'CLOSED'
+            ? 'O período está fechado: reabra-o para mudar a observação.'
+            : 'O fechamento ainda não foi aberto: abra-o antes de escrever a observação.',
+        );
+      }
+
+      const text = periodNote(request.body.text ?? '');
+      await repository.saveNote(record.id, request.params.workerId, text);
+      return { text };
     },
   );
 

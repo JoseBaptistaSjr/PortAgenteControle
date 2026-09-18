@@ -1350,6 +1350,80 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('a observação do período', () => {
+    const noteOf = async (worker: string): Promise<string | undefined> => {
+      const body = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/apuracao`,
+        })
+      ).json() as { workers: ReadonlyArray<{ id: string; note: string }> };
+      return body.workers.find((each) => each.id === worker)?.note;
+    };
+
+    it('escreve o recado, e apagar o texto apaga o recado', async () => {
+      const escrita = await app.inject({
+        method: 'PUT',
+        url: `/periodos/${OPEN_PERIOD}/funcionarios/${WORKER}/observacao`,
+        payload: { text: '  Empréstimo em folha:   descontar na próxima.  ' },
+      });
+      expect(escrita.statusCode).toBe(200);
+      // Espaços das pontas e do meio ficam arrumados: é um recado, não um
+      // desenho.
+      expect(await noteOf(WORKER)).toBe(
+        'Empréstimo em folha: descontar na próxima.',
+      );
+
+      await app.inject({
+        method: 'PUT',
+        url: `/periodos/${OPEN_PERIOD}/funcionarios/${WORKER}/observacao`,
+        payload: { text: '   ' },
+      });
+      expect(await noteOf(WORKER)).toBe('');
+      expect(
+        await prisma.periodNote.count({
+          where: { periodId: OPEN_PERIOD, workerId: WORKER },
+        }),
+      ).toBe(0);
+    });
+
+    it('recusa recado longo demais', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/periodos/${OPEN_PERIOD}/funcionarios/${WORKER}/observacao`,
+        payload: { text: 'x'.repeat(501) },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /o limite é 500/,
+      );
+    });
+
+    it('recusa mexer na observação de quinzena fechada', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/periodos/${CLOSED_PERIOD}/funcionarios/${WORKER}/observacao`,
+        payload: { text: 'tarde demais' },
+      });
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /reabra-o para mudar a observação/,
+      );
+    });
+
+    it('mostra na apuração o recado que o seed escreveu', async () => {
+      const body = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/obras/obra-3/apuracao`,
+        })
+      ).json() as { workers: ReadonlyArray<{ note: string }> };
+      expect(
+        body.workers.some((each) => each.note.includes('Empréstimo')),
+      ).toBe(true);
+    });
+  });
+
   describe('a empresa que emite o recibo', () => {
     it('vem do cadastro, com o logo, e aparece no recibo', async () => {
       const cadastro = (

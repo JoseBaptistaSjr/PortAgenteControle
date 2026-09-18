@@ -89,6 +89,24 @@ export function PeriodBoard({
   const open = view.period.status === 'OPEN';
   const closed = view.period.status === 'CLOSED';
 
+  /**
+   * O recado da quinzena sobre uma pessoa.
+   *
+   * Grava ao sair do campo, e só quando mudou: é texto livre, e um pedido por
+   * tecla digitada seria um pedido por tecla digitada.
+   */
+  const saveNote = async (workerId: string, text: string): Promise<void> => {
+    setBusy(true);
+    try {
+      await api.saveNote(periodId, workerId, text);
+      await load();
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const record = async (workerId: string, day: string): Promise<void> => {
     const worker = view.workers.find((each) => each.id === workerId);
     const cell = worker?.tally.days.find((each) => each.day === day);
@@ -165,6 +183,12 @@ export function PeriodBoard({
                 Descontos
               </th>
               <th scope="col">Pendentes</th>
+              <th
+                scope="col"
+                title="O que o sistema não modela: empréstimo, acordo, a explicação de uma falta"
+              >
+                Observação
+              </th>
               {calculation !== undefined && (
                 <th scope="col">
                   A receber
@@ -225,6 +249,17 @@ export function PeriodBoard({
                     )}
                   </td>
                   <td className="numero">{worker.tally.pendingDays}</td>
+                  <td>
+                    <Note
+                      // Recarregar traz o texto gravado; remontar o campo evita
+                      // que ele guarde o que o domínio acabou de arrumar.
+                      key={worker.note}
+                      note={worker.note}
+                      label={`Observação de ${worker.name}`}
+                      editable={open && !busy}
+                      onSave={(text) => void saveNote(worker.id, text)}
+                    />
+                  </td>
                   {calculation !== undefined && (
                     <td className="numero">
                       {wage?.paidAt !== undefined ? (
@@ -322,5 +357,35 @@ export function PeriodBoard({
         </>
       )}
     </section>
+  );
+}
+
+/** O campo da observação: grava ao sair, e só se o texto mudou. */
+function Note({
+  note,
+  label,
+  editable,
+  onSave,
+}: {
+  readonly note: string;
+  readonly label: string;
+  readonly editable: boolean;
+  readonly onSave: (text: string) => void;
+}): React.JSX.Element {
+  const [text, setText] = useState(note);
+
+  return (
+    <input
+      type="text"
+      className="observacao"
+      aria-label={label}
+      value={text}
+      disabled={!editable}
+      placeholder={editable ? 'sem observação' : ''}
+      onChange={(event) => setText(event.target.value)}
+      onBlur={() => {
+        if (text !== note) onSave(text);
+      }}
+    />
   );
 }
