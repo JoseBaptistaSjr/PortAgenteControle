@@ -315,6 +315,9 @@ meio da quinzena, troca de obra, pessoa sem valor de diária, fora do cálculo e
 adiantamento em aberto. Não existe marcação manual — um campo que alguém
 preenche é um campo que alguém esquece, e aí o papel discorda da tela.
 
+Quem trocou de obra na quinzena aparece nas duas, cada uma com **os dias que
+foram dela**; no resumo da empresa, a pessoa conta uma vez.
+
 Sai de fechamento **aberto** também, com os números do momento: ele existe para
 conferir antes de fechar.
 

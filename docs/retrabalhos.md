@@ -45,6 +45,35 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### Quem trocou de obra saía duas vezes no relatório de fechamento
+
+**Quando** · 2026-09-18, ao começar o fechamento mensal. O defeito estava na
+`main` desde o relatório de fechamento (#55).
+
+**A causa** · a apuração de cada obra traz a quinzena **inteira** da pessoa
+transferida, com os dias passados na outra obra marcados como `elsewhere` — é o
+que deixa a grade mostrar esses dias sem clique. O relatório lia os totais da
+apuração, que somam todos os dias, marcados ou não. A pessoa aparecia nas duas
+obras com as mesmas diárias e as mesmas faltas, e o total da empresa a contava
+duas vezes: no seed, 20 pessoas numa quinzena que tem 19.
+
+**Como apareceu** · o critério de pronto do mensal é bater com a soma dos
+fechamentos do mês. Antes de escrever uma linha dele, conferir se os
+fechamentos somavam direito mostrou o Tango Fulano com 8 diárias em cada obra.
+O teste de integração do relatório não pegou porque comparava com a soma das
+apurações por obra — que contam em dobro do mesmo jeito. O teste repetia o
+erro em vez de medi-lo, e rodava só na quinzena sem troca de obra.
+
+**A correção** · cada obra do relatório conta só os dias que foram dela, e a
+empresa conta a pessoa uma vez, pelo identificador.
+
+**O que impede de voltar** · `packages/domain/test/closing-report.test.ts`,
+"quem trocou de obra dentro da quinzena", com a falta num lado e as diárias
+repartidas; e o teste de integração em `apps/api/test/api.test.ts` passa a
+somar a apuração dia por dia, sem os dias de outra obra, e a rodar **também na
+quinzena aberta**, onde a troca está. Sem a correção ele acusa 20 pessoas onde
+há 19.
+
 ### O dinheiro digitado virava outro número, ou nenhum
 
 **Quando** · 2026-09-18, ao estender a tela de cadastro para o funcionário. O

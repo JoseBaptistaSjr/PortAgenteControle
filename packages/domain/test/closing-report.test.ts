@@ -32,6 +32,7 @@ const person = (
 ): ReportPerson => {
   const history = options.history ?? Employments.hire(day('2026-01-05'), SITE);
   return {
+    workerId: workerId(`id-${name}`),
     name,
     tally: Attendance.tallyPeriod(
       Periods.sitePeriod(period, SITE),
@@ -83,6 +84,48 @@ describe('o que o relatório conta', () => {
     expect(report.totals).toEqual(section?.totals);
     // As diárias saem no formato do sistema: meia diária é meia.
     expect(section?.lines[1]?.workedDays).toBe('8,5');
+  });
+});
+
+describe('quem trocou de obra dentro da quinzena', () => {
+  // Cada obra apura a quinzena inteira da pessoa, com os dias da outra obra
+  // marcados. O relatório somava os dois lados, e a mesma falta e as mesmas
+  // diárias apareciam nas duas obras — e duas vezes no total da empresa.
+  const history = Employments.transfer(
+    Employments.hire(day('2026-01-05'), SITE),
+    OTHER,
+    day('2026-09-07'),
+  );
+  const entries = [Entries.absence(WORKER, day('2026-09-02'))];
+  const at = (where: typeof SITE): ReportPerson => ({
+    ...person('Alfa Fulano', { history, entries }),
+    tally: Attendance.tallyPeriod(
+      Periods.sitePeriod(period, where),
+      WORKER,
+      entries,
+      clock,
+      history,
+    ),
+  });
+  const report = ClosingReports.closingReport(period, [
+    { siteId: SITE, siteName: 'Obra Rua Inventada', people: [at(SITE)] },
+    { siteId: OTHER, siteName: 'Obra Travessa Fictícia', people: [at(OTHER)] },
+  ]);
+
+  it('cada obra conta só os dias que foram dela', () => {
+    // 01 a 04/09 na primeira, com a falta do dia 02; 07 a 11/09 na segunda.
+    expect(report.sections[0]?.lines[0]).toMatchObject({
+      workedDays: '3',
+      absentDays: 1,
+    });
+    expect(report.sections[1]?.lines[0]).toMatchObject({
+      workedDays: '5',
+      absentDays: 0,
+    });
+  });
+
+  it('e a empresa conta a pessoa e a falta uma vez só', () => {
+    expect(report.totals).toMatchObject({ people: 1, absentDays: 1 });
   });
 });
 
