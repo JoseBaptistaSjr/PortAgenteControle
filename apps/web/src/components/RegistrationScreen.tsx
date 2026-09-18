@@ -3,11 +3,16 @@ import { api } from '../api.js';
 import type { RegistrationValues } from '../api.js';
 import { BONDS } from '../labels.js';
 import { toCents, toField } from '../money-field.js';
+import {
+  nicknamesChanged,
+  toNicknameField,
+  toNicknames,
+} from '../nickname-field.js';
 import type {
   Bond,
   RegistrationView,
+  SiteDetailView,
   SiteSummary,
-  SiteView,
   WageRegime,
 } from '../types.js';
 import { SiteEditor } from './SiteForm.js';
@@ -24,6 +29,8 @@ interface Draft {
   readonly admittedOn: string;
   readonly leftOn: string;
   readonly name: string;
+  /** Os apelidos, separados por vírgula, como se digitam. */
+  readonly nicknames: string;
   readonly role: string;
   readonly bond: Bond;
   readonly notes: string;
@@ -36,6 +43,7 @@ const EMPTY_DRAFT: Draft = {
   admittedOn: '',
   leftOn: '',
   name: '',
+  nicknames: '',
   role: '',
   bond: 'NAO_INFORMADO',
   notes: '',
@@ -50,6 +58,7 @@ function draftOf(person: RegistrationView): Draft {
     admittedOn: last?.start ?? '',
     leftOn: last?.end ?? '',
     name: person.name,
+    nicknames: toNicknameField(person.nicknames),
     role: person.role,
     bond: person.bond,
     notes: person.notes,
@@ -93,7 +102,7 @@ export function RegistrationScreen({
   readonly onChanged: () => void;
   readonly onError: (message: string) => void;
 }): React.JSX.Element {
-  const [site, setSite] = useState<SiteView | undefined>();
+  const [site, setSite] = useState<SiteDetailView | undefined>();
   const [sites, setSites] = useState<readonly SiteSummary[]>([]);
   const [people, setPeople] = useState<
     readonly RegistrationView[] | undefined
@@ -186,6 +195,11 @@ export function RegistrationScreen({
       await api.correctEmployment(person.id, draft.admittedOn, leftOn);
     }
     await api.updateRegistration(person.id, values);
+    // Os apelidos têm rota própria: são conferidos contra todos os cadastros,
+    // e só vão se mudaram.
+    if (nicknamesChanged(draft.nicknames, person.nicknames)) {
+      await api.setWorkerNicknames(person.id, toNicknames(draft.nicknames));
+    }
   };
 
   /**
@@ -248,7 +262,12 @@ export function RegistrationScreen({
         <table>
           <thead>
             <tr>
-              <th scope="col">Nome</th>
+              <th
+                scope="col"
+                title="O apelido é como a pessoa é chamada; mais de um, separados por vírgula"
+              >
+                Nome e apelidos
+              </th>
               <th scope="col">Admissão</th>
               <th scope="col">Saída</th>
               <th scope="col">Função</th>
@@ -290,13 +309,17 @@ export function RegistrationScreen({
                 busy={busy === 'novo' || busy === 'lote'}
                 isNew
                 onSubmit={(draft) =>
-                  void run('novo', () =>
-                    api.createWorker(
+                  void run('novo', async () => {
+                    const created = await api.createWorker(
                       site.id,
                       valuesOf(draft),
                       draft.admittedOn,
-                    ),
-                  )
+                    );
+                    const nicknames = toNicknames(draft.nicknames);
+                    if (nicknames.length > 0) {
+                      await api.setWorkerNicknames(created.id, nicknames);
+                    }
+                  })
                 }
               />
             )}
@@ -370,6 +393,16 @@ function Row({
           aria-label={labelOf('Nome')}
           value={draft.name}
           onChange={(e) => set({ name: e.target.value })}
+        />
+        {/* Embaixo do nome, e não numa coluna: é onde se procura por ele, e a
+            tabela não cresce a ponto de esconder o botão de salvar. */}
+        <input
+          type="text"
+          className="texto apelidos"
+          placeholder="apelidos"
+          aria-label={labelOf('Apelidos')}
+          value={draft.nicknames}
+          onChange={(e) => set({ nicknames: e.target.value })}
         />
       </td>
       <td>

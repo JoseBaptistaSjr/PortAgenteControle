@@ -48,6 +48,9 @@ export const ACTIONS: Readonly<Record<string, string>> = {
     'Cobrou uma parcela de adiantamento',
   'DELETE /periodos/:periodId/adiantamentos/:advanceId/parcela':
     'Deixou de cobrar a parcela de adiantamento',
+  'PUT /obras/:siteId/apelidos': 'Trocou os apelidos de uma obra',
+  'PUT /funcionarios/:workerId/apelidos':
+    'Trocou os apelidos de um funcionário',
   'POST /lembretes': 'Anotou um lembrete',
   'PUT /lembretes/:reminderId/concluido': 'Marcou um lembrete',
   'DELETE /lembretes/:reminderId': 'Apagou um lembrete',
@@ -149,6 +152,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   id: 'identificador',
   text: 'texto',
   done: 'concluído',
+  nicknames: 'apelidos',
 };
 
 const KINDS: Readonly<Record<string, string>> = {
@@ -194,6 +198,9 @@ function valueOf(key: string, value: unknown): string {
     return 'sem valor';
   }
   if (typeof value === 'boolean') return value ? 'sim' : 'não';
+  if (Array.isArray(value) && value.every((each) => typeof each === 'string')) {
+    return value.length === 0 ? 'nenhum' : value.join(', ');
+  }
   if (key.endsWith('Cents') && typeof value === 'number') {
     return Money.format(Money.cents(value));
   }

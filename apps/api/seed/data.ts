@@ -50,6 +50,8 @@ export interface SeedSite {
   /** O que a obra manda escrever no pé da folha de ponto. */
   readonly footer: string;
   readonly active: boolean;
+  /** Como a obra é chamada no dia a dia. */
+  readonly nicknames: readonly string[];
 }
 
 export interface SeedWorker {
@@ -65,6 +67,8 @@ export interface SeedWorker {
     | 'DIARISTA'
     | 'NAO_INFORMADO';
   readonly notes: string;
+  /** Como a pessoa é chamada na obra. */
+  readonly nicknames: readonly string[];
   /** Como a pessoa é remunerada. Eixo próprio, não derivado do vínculo. */
   readonly regime: 'PROPRIO' | 'SEM_GRATIFICACAO' | 'FORA_DO_CALCULO';
   /** A diária vigente — ausente para quem está fora do cálculo, que é o
@@ -231,6 +235,8 @@ export function buildSeedData(): SeedData {
     attendanceControl: CONTROLS[index % CONTROLS.length] ?? 'INTERNO_DIARIO',
     footer: FOOTERS[index % FOOTERS.length] ?? '',
     active: true,
+    // Um apelido só, na primeira: o bastante para a busca mostrar o que faz.
+    nicknames: index === 0 ? ['a da esquina'] : [],
   }));
 
   /**
@@ -283,6 +289,7 @@ export function buildSeedData(): SeedData {
       role: ROLES[index % ROLES.length] ?? 'Servente',
       bond: BONDS[index % BONDS.length] ?? 'NAO_INFORMADO',
       notes: index === 6 ? 'Prefere receber na obra, não no escritório.' : '',
+      nicknames: index === 0 ? ['Alfinha'] : [],
       regime,
       // Quem está fora do cálculo não tem diária, e isso não é lacuna de
       // cadastro: é o estado normal dessa marcação.

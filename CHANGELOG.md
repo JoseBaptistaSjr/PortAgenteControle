@@ -21,6 +21,24 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Obra e pessoa passaram a ser achadas pelo nome como são chamadas
+
+**Data:** 2026-09-18
+
+Obra e funcionário ganharam **apelidos**: no cadastro da obra, um campo junto
+dos dados dela; na tabela de funcionários, embaixo do nome de cada um — mais de
+um, separados por vírgula. `dominio.md` §2.
+
+Uma **busca** no alto de toda tela acha obra e pessoa pelo nome ou pelo
+apelido — "tiao" acha o Tião, "esquina" acha "a da esquina" —, diz por qual
+apelido achou, e abre o cadastro da obra.
+
+**Dois cadastros não podem ter o mesmo apelido**, nem um apelido pode ser o nome
+oficial de outro — obra e pessoa juntas, porque dividem a mesma busca. A
+comparação é sem acento e sem caixa, como no sistema original.
+
+---
+
 ## A tela inicial ganhou uma agenda
 
 **Data:** 2026-09-18

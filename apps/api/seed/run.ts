@@ -84,7 +84,12 @@ async function main(): Promise<void> {
           logoType: data.company.logoType,
         },
       }),
-      prisma.site.createMany({ data: [...data.sites] }),
+      prisma.site.createMany({
+        data: data.sites.map((site) => ({
+          ...site,
+          nicknames: [...site.nicknames],
+        })),
+      }),
       prisma.worker.createMany({
         data: data.workers.map((worker) => ({
           id: worker.id,
@@ -92,6 +97,7 @@ async function main(): Promise<void> {
           role: worker.role,
           bond: worker.bond,
           notes: worker.notes,
+          nicknames: [...worker.nicknames],
           regime: worker.regime,
           dailyWageCents: worker.dailyWageCents ?? null,
           allowanceCents: worker.allowanceCents,

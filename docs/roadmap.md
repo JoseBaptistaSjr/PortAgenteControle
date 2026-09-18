@@ -354,9 +354,11 @@ possível, mas obriga a manter o original aberto ao lado.
       (`dominio.md` §9). Vários por dia, concluir não apaga, e apagar é para o
       que foi anotado errado.
 
-- [ ] **apelidos de obra e funcionário** — achar pelo nome como ele é falado.
-      **Pronto quando:** a busca encontra obra e pessoa pelo apelido, e dois
-      cadastros não podem ter o mesmo.
+- [x] **apelidos de obra e funcionário** — achar pelo nome como ele é falado
+      (`dominio.md` §2). A busca no alto de toda tela acha obra e pessoa pelo
+      nome ou pelo apelido, sem acento e sem caixa, e abre o cadastro; dois
+      cadastros não podem ter o mesmo apelido, nem um apelido pode ser o nome
+      de outro.
 
 - [ ] **alocações, movimentações temporárias e checkpoints de encarregado**.
       **Pronto quando:** o histórico de onde a pessoa esteve se consulta pela

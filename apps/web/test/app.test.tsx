@@ -80,6 +80,7 @@ const SITE_FIELDS = {
   attendanceControl: 'ENCARREGADO_PERIODICO',
   footer: '',
   active: true,
+  nicknames: ['a da esquina'],
 };
 
 const SITES = [
@@ -132,6 +133,17 @@ const HISTORY = [
     at: '2026-08-26T13:00:00.000Z',
     label: 'Lançou um dia',
     details: ['fechamento: quinzena-2', 'dia: 21/08/2026', 'tipo: atestado'],
+  },
+];
+
+/** O que a busca acha para "alf": a pessoa, pelo apelido. */
+const FOUND = [
+  {
+    kind: 'WORKER',
+    id: 'func-01',
+    name: 'Alfa Fulano',
+    matchedBy: 'Alfinha',
+    siteId: 'obra-1',
   },
 ];
 
@@ -224,6 +236,7 @@ const REGISTRATION = [
     role: 'Pedreiro',
     bond: 'COM_CARTEIRA',
     notes: '',
+    nicknames: ['Alfinha'],
     employments: [{ siteId: 'obra-1', start: '2026-01-05', end: null }],
     regime: 'PROPRIO',
     dailyWage: { cents: 16350, formatted: 'R$ 163,50' },
@@ -235,6 +248,7 @@ const REGISTRATION = [
     role: 'Servente',
     bond: 'TERCEIRIZADO',
     notes: '',
+    nicknames: [],
     employments: [
       { siteId: 'obra-1', start: '2026-01-05', end: '2026-03-10' },
       { siteId: 'obra-1', start: '2026-04-01', end: '2026-08-07' },
@@ -259,7 +273,9 @@ function shared(url: string): Response | undefined {
       ? COMPANY_PERIODS
       : url.startsWith('/api/historico')
         ? HISTORY
-        : undefined;
+        : url.startsWith('/api/busca')
+          ? FOUND
+          : undefined;
   return body === undefined ? undefined : new Response(JSON.stringify(body));
 }
 
@@ -494,6 +510,23 @@ describe('o cadastro de obra', () => {
       expect(posted).toHaveLength(2);
     });
     expect(posted[1]?.url).toBe('/api/obras/obra-1/desativacao');
+  });
+
+  it('troca os apelidos da obra junto com os dados dela', async () => {
+    window.location.hash = '#/obra/obra-1/cadastro';
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Apelidos'), {
+      target: { value: 'a da esquina, a grande' },
+    });
+    fireEvent.click(screen.getByText('Salvar obra'));
+    await waitFor(() => {
+      expect(posted).toHaveLength(2);
+    });
+    expect(posted[1]).toMatchObject({
+      url: '/api/obras/obra-1/apelidos',
+      method: 'PUT',
+      body: { nicknames: ['a da esquina', 'a grande'] },
+    });
   });
 });
 
@@ -816,6 +849,30 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
     await waitFor(() => {
       expect(posted[0]?.url).toBe('/api/periodos/quinzena-2/desarquivamento');
     });
+  });
+});
+
+describe('a busca', () => {
+  it('acha pelo apelido, diz por qual, e abre o cadastro da obra', async () => {
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Buscar obra ou pessoa'), {
+      target: { value: 'alf' },
+    });
+    const achado = await screen.findByRole('button', {
+      name: /Alfa Fulano · pessoa · “Alfinha”/,
+    });
+    achado.click();
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/obra/obra-1/cadastro');
+    });
+  });
+
+  it('uma letra só não pergunta nada', async () => {
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Buscar obra ou pessoa'), {
+      target: { value: 'a' },
+    });
+    expect(screen.queryByText(/Alfa Fulano ·/)).toBeNull();
   });
 });
 
@@ -1408,6 +1465,23 @@ describe('o cadastro de funcionários', () => {
       body: { start: '2026-01-05', end: '2026-08-21' },
     });
     expect(posted[1]?.method).toBe('PATCH');
+  });
+
+  it('troca os apelidos de alguém pela rota deles, só quando mudaram', async () => {
+    await openRegistration();
+    fireEvent.change(screen.getByLabelText('Apelidos de Alfa Fulano'), {
+      target: { value: 'Alfinha, Alfa ' },
+    });
+    fireEvent.click(screen.getAllByText('Salvar')[0] as HTMLElement);
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(2);
+    });
+    expect(posted[1]).toMatchObject({
+      method: 'PUT',
+      url: '/api/funcionarios/func-01/apelidos',
+      body: { nicknames: ['Alfinha', 'Alfa'] },
+    });
   });
 
   it('não mexe no vínculo quando as datas não mudaram', async () => {

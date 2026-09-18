@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { ATTENDANCE_CONTROLS, SHEET_TYPES } from '../labels.js';
-import type { SiteDetails, SiteView } from '../types.js';
+import {
+  nicknamesChanged,
+  toNicknameField,
+  toNicknames,
+} from '../nickname-field.js';
+import type { SiteDetailView, SiteDetails } from '../types.js';
 
 const EMPTY: SiteDetails = {
   name: '',
@@ -141,7 +146,7 @@ export function SiteEditor({
   onChanged,
   onError,
 }: {
-  readonly site: SiteView;
+  readonly site: SiteDetailView;
   readonly onChanged: () => void;
   readonly onError: (message: string) => void;
 }): React.JSX.Element {
@@ -152,6 +157,7 @@ export function SiteEditor({
     attendanceControl: site.attendanceControl,
     footer: site.footer,
   });
+  const [nicknames, setNicknames] = useState(toNicknameField(site.nicknames));
   const [busy, setBusy] = useState(false);
 
   const run = async (action: () => Promise<unknown>): Promise<void> => {
@@ -176,10 +182,25 @@ export function SiteEditor({
         className="formulario-obra"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => api.updateSite(site.id, values));
+          void run(async () => {
+            await api.updateSite(site.id, values);
+            if (nicknamesChanged(nicknames, site.nicknames)) {
+              await api.setSiteNicknames(site.id, toNicknames(nicknames));
+            }
+          });
         }}
       >
         <SiteFields values={values} onChange={setValues} />
+        <label>
+          Apelidos
+          <input
+            type="text"
+            className="texto"
+            title="Como a obra é chamada, separado por vírgula"
+            value={nicknames}
+            onChange={(e) => setNicknames(e.target.value)}
+          />
+        </label>
         <button type="submit" disabled={busy}>
           Salvar obra
         </button>

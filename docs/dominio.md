@@ -137,6 +137,18 @@ também pode.
 deliberada, e quem está assim aparece no relatório marcado, nunca omitido.
 Sumir com alguém seria o sistema esquecendo uma pessoa.
 
+### Apelidos
+
+Obra e funcionário podem ter **apelidos** — o nome como ele é falado: "Tião",
+"a da esquina". Servem para achar pela busca, que olha o nome e os apelidos
+juntos, sem acento e sem caixa.
+
+**Dois cadastros não podem ter o mesmo apelido**, e um apelido não pode ser o
+nome oficial de outro cadastro. Obra e pessoa dividem a mesma busca, então
+dividem a mesma regra: uma busca que devolve duas coisas para um apelido não
+achou nada. Apelido igual ao próprio nome é recusado, porque não acrescenta
+nada.
+
 ---
 
 ## 3. Apuração diária — a regra mais sutil do sistema
