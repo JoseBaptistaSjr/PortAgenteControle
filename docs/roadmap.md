@@ -294,10 +294,10 @@ possível, mas obriga a manter o original aberto ao lado.
       demonstração traz uma empresa inventada, com um logo **desenhado por
       código** — arquivo de imagem versionado seria arquivo de dados.
 
-- [ ] **observação de período** — texto livre por funcionário e fechamento
-      (`dominio.md` §9).
-      **Pronto quando:** a observação aparece na apuração e no relatório de
-      fechamento.
+- [x] **observação de período** — texto livre por funcionário e fechamento
+      (`dominio.md` §9), como coluna editável na apuração. Grava ao sair do
+      campo, e só quando mudou; texto vazio apaga o recado em vez de guardar um
+      em branco. No relatório de fechamento, quando ele existir.
 
 - [ ] **relatório de fechamento** — faltas, atestados e observações por obra,
       com resumo e quadro de atenção.

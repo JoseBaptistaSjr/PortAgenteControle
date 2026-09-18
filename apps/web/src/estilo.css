@@ -305,6 +305,12 @@ tbody th {
   color: var(--pendente);
 }
 
+/* A observação é texto livre no meio de uma grade de números: precisa caber
+   sem empurrar as colunas que se leem de relance. */
+.observacao {
+  width: 14rem;
+}
+
 /* O recibo diz de quem se recebeu, e o logo é da empresa, não da obra. */
 .empresa {
   font-size: 0.8em;

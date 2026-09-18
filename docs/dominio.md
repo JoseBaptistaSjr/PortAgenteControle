@@ -342,10 +342,14 @@ Texto livre por funcionário e por fechamento, **uma por par**. É onde se
 registra o que o sistema não modela: empréstimo, salário-família, acordo
 pontual, explicação de uma falta.
 
-Aparece na tela de apuração e sai no relatório de fechamento.
+Aparece **como coluna editável na grade da apuração**, que é onde se olha a
+quinzena pessoa por pessoa, e sairá no relatório de fechamento quando ele
+existir. Texto vazio não é observação em branco: é observação nenhuma, e o
+sistema apaga o registro.
 
-> **Requisito da reconstrução:** a observação deve ser visível e editável
-> **como coluna na tela de fechamentos**, não apenas na tela de apuração.
+**Não se confunde com as observações do cadastro**, que falam da pessoa e valem
+para sempre; esta fala de uma quinzena. O limite é de 500 caracteres — o que
+precisa de mais espaço que isso precisa de outro lugar.
 
 ---
 

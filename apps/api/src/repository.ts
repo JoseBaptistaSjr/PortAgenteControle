@@ -68,6 +68,8 @@ export interface RegistrationRecord extends WorkerRegistration {
 }
 
 export interface WorkerTallyInput {
+  /** O recado da quinzena sobre esta pessoa, ou vazio quando não há. */
+  readonly note: string;
   /** `worker.siteId` é a obra que paga a quinzena dela. */
   readonly worker: Worker;
   /**
@@ -265,6 +267,7 @@ export class Repository {
       orderBy: { name: 'asc' },
       include: {
         employments: { orderBy: { startsOn: 'asc' } },
+        periodNotes: { where: { periodId: record.id } },
         entries: { where: { periodId: record.id }, orderBy: { onDay: 'asc' } },
         bases: { where: { periodId: record.id } },
         // O adiantamento inteiro, com todas as parcelas: o saldo é derivado
@@ -291,6 +294,7 @@ export class Repository {
       return {
         worker: buildWorker(workerId(row.id), row.name, paying),
         paidHere: paying === site,
+        note: row.periodNotes[0]?.text ?? '',
         history,
         entries: row.entries.map((entry) => {
           const worker = workerId(entry.workerId);
@@ -339,6 +343,30 @@ export class Repository {
         waived: input.waived,
       },
       update: { kind: input.kind, waived: input.waived },
+    });
+  }
+
+  /**
+   * Gravar a observação do período — ou apagá-la, quando o texto ficou vazio.
+   *
+   * Observação em branco não é observação: guardar a linha vazia faria a tela
+   * mostrar um recado que ninguém escreveu.
+   */
+  async saveNote(
+    periodId: string,
+    worker: string,
+    text: string,
+  ): Promise<void> {
+    if (text === '') {
+      await this.prisma.periodNote.deleteMany({
+        where: { periodId, workerId: worker },
+      });
+      return;
+    }
+    await this.prisma.periodNote.upsert({
+      where: { periodId_workerId: { periodId, workerId: worker } },
+      create: { periodId, workerId: worker, text },
+      update: { text },
     });
   }
 

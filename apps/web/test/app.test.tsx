@@ -111,6 +111,7 @@ const TALLY = {
     {
       id: 'func-01',
       name: 'Alfa Fulano',
+      note: 'Empréstimo em folha.',
       tally: {
         days: DAYS,
         workedDays: '1,5',
@@ -532,6 +533,52 @@ describe('recording, on the screen where the fortnight is lived', () => {
       kind: 'HALF_DAY',
       waived: true,
     });
+  });
+});
+
+describe('a observação do período', () => {
+  const openBoard = async (): Promise<void> => {
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+    await screen.findByText(/hoje é 2026-08-26/);
+  };
+
+  it('mostra o recado da quinzena e grava ao sair do campo', async () => {
+    await openBoard();
+    const campo = screen.getByLabelText(
+      'Observação de Alfa Fulano',
+    ) as HTMLInputElement;
+    expect(campo.value).toBe('Empréstimo em folha.');
+
+    fireEvent.change(campo, { target: { value: 'Acordo até o fim do mês.' } });
+    fireEvent.blur(campo);
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      method: 'PUT',
+      url: '/api/periodos/quinzena-2/funcionarios/func-01/observacao',
+      body: { text: 'Acordo até o fim do mês.' },
+    });
+  });
+
+  it('não grava quando o texto não mudou', async () => {
+    // Sair do campo sem ter mexido não é escrever: um pedido por clique seria
+    // um pedido por clique.
+    await openBoard();
+    fireEvent.blur(screen.getByLabelText('Observação de Alfa Fulano'));
+    expect(posted).toHaveLength(0);
+  });
+
+  it('não deixa mexer na quinzena fechada', async () => {
+    stubFetch({ period: { ...TALLY.period, status: 'CLOSED' } });
+    await openBoard();
+    expect(
+      screen
+        .getByLabelText('Observação de Alfa Fulano')
+        .hasAttribute('disabled'),
+    ).toBe(true);
   });
 });
 

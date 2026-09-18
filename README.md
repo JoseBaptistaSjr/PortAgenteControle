@@ -9,7 +9,7 @@ cálculo de remuneração bruta e emissão de recibo.
 > [`docs/roadmap.md`](docs/roadmap.md) — este README descreve o alvo, não o
 > andamento.
 
-![A apuração de uma quinzena em aberto, com a grade de dias em cima e o painel de adiantamentos embaixo](docs/imagens/apuracao.png)
+![A apuração de uma quinzena em aberto, com a grade de dias, a coluna de observação e o painel de adiantamentos embaixo](docs/imagens/apuracao.png)
 
 > A quinzena em apuração: o dia útil sem lançamento vale presença (`●`) desde o
 > primeiro dia, e só a exceção foi escrita — falta (`—`), falta abonada (`⊘`),
@@ -17,6 +17,11 @@ cálculo de remuneração bruta e emissão de recibo.
 > dias hachurados à direita ainda não chegaram: ninguém olha para amanhã, e a
 > tela não deixa lançá-los. Os valores a receber são **prévia** até a quinzena
 > ser fechada.
+>
+> Na coluna **Observação**, o recado daquela quinzena sobre a pessoa —
+> empréstimo em folha, um acordo, a explicação de uma falta. É onde fica o que o
+> sistema não modela, e some ao ser apagado: observação em branco não é recado
+> nenhum.
 >
 > Duas coisas ali valem mais que o resto da tela.
 >
