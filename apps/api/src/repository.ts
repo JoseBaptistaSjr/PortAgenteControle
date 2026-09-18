@@ -406,6 +406,15 @@ export class Repository {
     return toRegistrationRecord(row);
   }
 
+  /** O cadastro de todo mundo, de toda obra, com o histórico de vínculo. */
+  async registrations(): Promise<ReadonlyArray<RegistrationRecord>> {
+    const rows = await this.prisma.worker.findMany({
+      orderBy: { name: 'asc' },
+      include: { employments: { orderBy: { startsOn: 'asc' } } },
+    });
+    return rows.map((row) => toRegistrationRecord(row));
+  }
+
   /** Todo identificador de funcionário já usado, para o novo não repetir. */
   async workerIds(): Promise<ReadonlySet<string>> {
     const rows = await this.prisma.worker.findMany({ select: { id: true } });

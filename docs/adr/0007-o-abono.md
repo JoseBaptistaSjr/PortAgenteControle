@@ -106,3 +106,12 @@ acredita que existe.
 **Fica em aberto:** **meio dia** ainda não zera a gratificação, e no negócio
 zera, como a falta. Quando passar a zerar, ele também precisa poder ser
 abonado — a marca já está no lugar certo para isso.
+
+## Revisto em 2026-09-18
+
+O abono passou a fazer **duas** coisas: poupa a gratificação, como antes, e
+**poupa a cesta básica** — falta e meia diária abonadas não a tiram. O motivo é
+o mesmo do começo deste ADR: o abono é quase sempre feriado, e um feriado
+lançado como falta abonada para todo mundo tiraria a cesta da empresa inteira no
+mês. A marca continua uma só, por pessoa e por dia; o que mudou é quem a lê. A
+decisão, com as alternativas, está no [ADR 0017](0017-cesta-basica.md).

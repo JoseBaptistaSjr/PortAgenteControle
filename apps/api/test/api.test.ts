@@ -1434,6 +1434,109 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('a cesta básica', () => {
+    interface Line {
+      name: string;
+      reasons: string[];
+    }
+    interface Basket {
+      eligible: number;
+      notEligible: number;
+      sections: ReadonlyArray<{
+        site: string;
+        eligible: readonly Line[];
+        notEligible: readonly Line[];
+      }>;
+    }
+    const basketOf = async (query: string): Promise<Basket> =>
+      (
+        await app.inject({ method: 'GET', url: `/cesta-basica${query}` })
+      ).json() as Basket;
+
+    it('tira a cesta de quem tem falta não abonada na apuração do mês', async () => {
+      const basket = await basketOf('?mes=2026-08');
+      const lines = basket.sections.flatMap((each) => [
+        ...each.eligible,
+        ...each.notEligible,
+      ]);
+      // Uma linha por pessoa, mesmo para quem trocou de obra no mês.
+      expect(new Set(lines.map((each) => each.name)).size).toBe(lines.length);
+      expect(basket.eligible + basket.notEligible).toBe(lines.length);
+      expect(basket.eligible).toBeGreaterThan(0);
+
+      // A falta que conta é a mesma que a apuração diz que zera a
+      // gratificação: lançada, em dia útil, e não abonada.
+      const faltosos = new Set<string>();
+      const obras = (
+        await app.inject({ method: 'GET', url: '/obras' })
+      ).json() as ReadonlyArray<{ id: string }>;
+      for (const period of [CLOSED_PERIOD, OPEN_PERIOD]) {
+        for (const { id } of obras) {
+          const apuracao = (
+            await app.inject({
+              method: 'GET',
+              url: `/periodos/${period}/obras/${id}/apuracao`,
+            })
+          ).json() as {
+            workers?: ReadonlyArray<{
+              name: string;
+              tally: {
+                days: ReadonlyArray<{ status: string; forfeits: boolean }>;
+              };
+            }>;
+          };
+          for (const worker of apuracao.workers ?? []) {
+            if (
+              worker.tally.days.some(
+                (day) => day.status === 'ABSENT' && day.forfeits,
+              )
+            ) {
+              faltosos.add(worker.name);
+            }
+          }
+        }
+      }
+      expect(faltosos.size).toBeGreaterThan(0);
+      for (const name of faltosos) {
+        const line = lines.find((each) => each.name === name);
+        expect(line?.reasons, name).toContain('FALTA');
+      }
+    });
+
+    it('diz quem saiu no mês, em vez de sumir com a pessoa', async () => {
+      const basket = await basketOf('?mes=2026-08');
+      const saiu = basket.sections
+        .flatMap((each) => each.notEligible)
+        .filter((each) => each.reasons.includes('SAIU_NO_MES'));
+      expect(saiu.length).toBeGreaterThan(0);
+    });
+
+    it('sai em PDF, da empresa ou de uma obra', async () => {
+      const pdf = await app.inject({
+        method: 'GET',
+        url: '/cesta-basica.pdf?mes=2026-08',
+      });
+      expect(pdf.statusCode).toBe(200);
+      expect(pdf.headers['content-type']).toBe('application/pdf');
+      expect(
+        (await PDFDocument.load(pdf.rawPayload)).getPageCount(),
+      ).toBeGreaterThan(0);
+
+      const umaObra = await basketOf(`?mes=2026-08&obra=${SITE}`);
+      expect(umaObra.sections.length).toBeLessThanOrEqual(1);
+    });
+
+    it('recusa o mês escrito de outro jeito', async () => {
+      for (const mes of ['', '?mes=08/2026', '?mes=2026-13']) {
+        const response = await app.inject({
+          method: 'GET',
+          url: `/cesta-basica${mes}`,
+        });
+        expect(response.statusCode).toBe(400);
+      }
+    });
+  });
+
   describe('o relatório de remuneração', () => {
     interface CalculoWorker {
       name: string;

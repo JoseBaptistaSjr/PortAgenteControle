@@ -247,10 +247,29 @@ afterEach(() => {
 describe('the panel of sites', () => {
   it('lists each site with the company fortnights', async () => {
     render(<App />);
-    expect(await screen.findByText('Obra Rua Inventada')).toBeDefined();
-    expect(screen.getByText('Obra Travessa Fictícia')).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { name: /Obra Rua Inventada/ }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('heading', { name: /Obra Travessa Fictícia/ }),
+    ).toBeDefined();
     // O mesmo intervalo aparece nas duas obras: as datas são da empresa.
     expect(screen.getAllByText('16/08/2026 a 31/08/2026')).toHaveLength(2);
+  });
+
+  it('oferece a cesta do mês da quinzena mais recente, da empresa ou de uma obra', async () => {
+    render(<App />);
+    const link = await screen.findByRole('link', {
+      name: 'quem recebe, e por que não',
+    });
+    expect(link.getAttribute('href')).toBe('/api/cesta-basica.pdf?mes=2026-08');
+
+    fireEvent.change(screen.getByLabelText('Obra da cesta'), {
+      target: { value: 'obra-1' },
+    });
+    expect(link.getAttribute('href')).toBe(
+      '/api/cesta-basica.pdf?mes=2026-08&obra=obra-1',
+    );
   });
 
   it('opens the address with both keys, because neither alone is a screen', async () => {
@@ -331,7 +350,7 @@ describe('o cadastro de obra', () => {
       },
     ]);
     render(<App />);
-    await screen.findByText('Obra Rua Inventada');
+    await screen.findByRole('heading', { name: /Obra Rua Inventada/ });
 
     fireEvent.change(screen.getByLabelText(/Folhas de ponto da semana de/), {
       target: { value: '2026-08-24' },
@@ -359,7 +378,7 @@ describe('o cadastro de obra', () => {
   it('separa as obras inativas, sem os fechamentos delas no caminho', async () => {
     stubSites([SITES[0], { ...SITES[1], active: false }]);
     render(<App />);
-    await screen.findByText('Obra Rua Inventada');
+    await screen.findByRole('heading', { name: /Obra Rua Inventada/ });
 
     const inativas = screen.getByRole('region', { name: 'Obras inativas' });
     expect(inativas.textContent).toContain('Obra Travessa Fictícia');
@@ -399,7 +418,7 @@ describe('criar e abrir um fechamento', () => {
     // O período é do operador, não do calendário: uma quinzena pode começar
     // em agosto e terminar em setembro.
     render(<App />);
-    await screen.findByText('Obra Rua Inventada');
+    await screen.findByRole('heading', { name: /Obra Rua Inventada/ });
 
     const de = screen.getByLabelText('De') as HTMLInputElement;
     const ate = screen.getByLabelText('até') as HTMLInputElement;

@@ -21,6 +21,34 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A cesta básica passou a sair impressa, com o motivo de cada um
+
+**Data:** 2026-09-18
+
+No painel de obras, escolhido o mês, sai a **cesta básica** em PDF — da empresa
+ou de uma obra —, com quem recebe e quem não recebe, e para cada um que não
+recebe, **todos os motivos com os dias**: "falta em 05/08 · atestado em 10/08".
+`dominio.md` §7, [ADR 0017](docs/adr/0017-cesta-basica.md).
+
+O mês é o do calendário, com os dias de toda quinzena que encosta nele. A
+regra pune o que foi lançado, nunca o silêncio.
+
+**Duas regras mudaram em relação ao sistema original**, as duas decididas com o
+dono do produto:
+
+- **a meia diária tira a cesta**, como a falta — ela já zerava a gratificação,
+  e agora pesa nas duas coisas;
+- **falta e meia diária abonadas não tiram**: o abono é quase sempre feriado, e
+  lançado para todo mundo tiraria a cesta da empresa inteira no mês. A falta
+  que conta é a mesma que zera a gratificação.
+
+E duas que o original não tinha como decidir, porque não sabia de datas de
+vínculo: **quem saiu antes do fim do mês** aparece entre os que não recebem, com
+a data, em vez de sumir da lista; e a **readmissão** depois do dia 10 conta como
+admissão, enquanto a **troca de obra** não conta.
+
+---
+
 ## A remuneração passou a sair impressa, com a mesma conta da tela
 
 **Data:** 2026-09-18

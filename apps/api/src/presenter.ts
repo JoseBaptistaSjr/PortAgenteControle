@@ -1,4 +1,6 @@
 import type {
+  BasketLine,
+  BasketReport,
   Cents,
   DayTally,
   Period,
@@ -8,6 +10,7 @@ import type {
   WageReport,
   WageReportLine,
   WageReportTotals,
+  WorkDate,
 } from '@portagentecontrole/domain';
 import { Money, WorkDates, WorkedDays } from '@portagentecontrole/domain';
 import type { RegistrationRecord } from './repository.js';
@@ -88,6 +91,35 @@ export function breakdown(subject: WageBreakdown): Record<string, unknown> {
     advance: amount(subject.advance),
     advanceBalance: amount(subject.advanceBalance),
     toReceive: amount(subject.toReceive),
+  };
+}
+
+/** The food basket on the wire: every date goes out in both shapes. */
+export function basket(subject: BasketReport): Record<string, unknown> {
+  return {
+    month: `${subject.month.year}-${String(subject.month.month).padStart(2, '0')}`,
+    period: period(subject.period),
+    eligible: subject.eligible,
+    notEligible: subject.notEligible,
+    sections: subject.sections.map((section) => ({
+      site: section.siteName,
+      eligible: section.eligible.map(basketLine),
+      notEligible: section.notEligible.map(basketLine),
+    })),
+  };
+}
+
+function basketLine(line: BasketLine): Record<string, unknown> {
+  const dates = (days: readonly WorkDate[]) =>
+    days.map((day) => ({ day, formatted: WorkDates.format(day) }));
+  return {
+    name: line.workerName,
+    reasons: line.reasons,
+    absences: dates(line.absences),
+    halfDays: dates(line.halfDays),
+    sickNotes: dates(line.sickNotes),
+    admission: line.admission,
+    departure: line.departure ?? null,
   };
 }
 
