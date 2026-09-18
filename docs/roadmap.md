@@ -321,9 +321,13 @@ possível, mas obriga a manter o original aberto ao lado.
       diária passa a tirar, como a falta, e o abono passa a poupar — as duas
       com o dono do produto ([ADR 0017](adr/0017-cesta-basica.md)).
 
-- [ ] **fechamento mensal** — `dominio.md` §8, agrega as quinzenas do mês.
-      **Pronto quando:** o relatório do mês bate com a soma dos fechamentos
-      dele.
+- [x] **fechamento mensal** — `dominio.md` §8, agrega as quinzenas no mês
+      do calendário — o mesmo mês da cesta, escolhido com o dono do produto
+      ([ADR 0017](adr/0017-cesta-basica.md)). Em PDF, da empresa ou de uma
+      obra: diárias, faltas, abonos, atestados e meias diárias do mês, as
+      observações das quinzenas e a cesta de cada pessoa. Bate com a soma dos
+      fechamentos dia a dia, dentro do mês; quando as quinzenas cabem nele,
+      com a soma dos relatórios de fechamento, e o teste verifica isso.
 
 - [ ] **arquivar fechamento** — o estado que o original tem depois de
       fechado.

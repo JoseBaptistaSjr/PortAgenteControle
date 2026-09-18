@@ -21,6 +21,28 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O mês passou a ter o seu fechamento, com a cesta de cada pessoa
+
+**Data:** 2026-09-18
+
+No painel de obras, a linha do mês dá dois papéis: a cesta básica, que já
+existia, e agora o **fechamento mensal** em PDF — da empresa ou de uma obra —,
+`dominio.md` §8. Por pessoa: diárias, faltas, abonos, atestados e meias diárias
+do mês, a **cesta básica** com o motivo de quem não recebe, e embaixo as
+**observações** das quinzenas do mês, cada uma com a quinzena em que foi
+escrita.
+
+Não recebe lançamento: é o que as quinzenas já registraram. **O mês é o do
+calendário**, o mesmo da cesta, por escolha do dono do produto
+([ADR 0017](docs/adr/0017-cesta-basica.md)). Quando as quinzenas cabem no mês,
+os totais são a soma dos relatórios de fechamento delas; quando uma cruza a
+virada, entram só os dias dela que caem no mês.
+
+Cada pessoa aparece uma vez, na obra onde terminou o mês, com o mês inteiro —
+o mesmo lugar em que a cesta a põe.
+
+---
+
 ## O relatório de fechamento deixou de contar em dobro quem trocou de obra
 
 **Data:** 2026-09-18

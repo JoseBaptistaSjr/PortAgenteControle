@@ -257,18 +257,26 @@ describe('the panel of sites', () => {
     expect(screen.getAllByText('16/08/2026 a 31/08/2026')).toHaveLength(2);
   });
 
-  it('oferece a cesta do mês da quinzena mais recente, da empresa ou de uma obra', async () => {
+  it('oferece os papéis do mês da quinzena mais recente, da empresa ou de uma obra', async () => {
     render(<App />);
-    const link = await screen.findByRole('link', {
-      name: 'quem recebe, e por que não',
-    });
-    expect(link.getAttribute('href')).toBe('/api/cesta-basica.pdf?mes=2026-08');
+    const cesta = await screen.findByRole('link', { name: 'cesta básica' });
+    const mensal = screen.getByRole('link', { name: 'fechamento mensal' });
+    expect(cesta.getAttribute('href')).toBe(
+      '/api/cesta-basica.pdf?mes=2026-08',
+    );
+    expect(mensal.getAttribute('href')).toBe(
+      '/api/fechamento-mensal.pdf?mes=2026-08',
+    );
 
-    fireEvent.change(screen.getByLabelText('Obra da cesta'), {
+    // A obra escolhida vale para os dois.
+    fireEvent.change(screen.getByLabelText('Obra do mês'), {
       target: { value: 'obra-1' },
     });
-    expect(link.getAttribute('href')).toBe(
+    expect(cesta.getAttribute('href')).toBe(
       '/api/cesta-basica.pdf?mes=2026-08&obra=obra-1',
+    );
+    expect(mensal.getAttribute('href')).toBe(
+      '/api/fechamento-mensal.pdf?mes=2026-08&obra=obra-1',
     );
   });
 

@@ -90,6 +90,16 @@ export type {
 } from './food-basket.js';
 export * as FoodBaskets from './food-basket.js';
 
+export type {
+  MonthlyLine,
+  MonthlyNote,
+  MonthlyPerson,
+  MonthlyReport,
+  MonthlySection,
+  MonthlyTotals,
+} from './monthly-report.js';
+export * as MonthlyReports from './monthly-report.js';
+
 export * as Words from './amount-in-words.js';
 
 export type { Receipt, ReceiptLine, ReceiptInput } from './receipt.js';

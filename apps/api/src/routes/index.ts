@@ -6,6 +6,8 @@ import type {
   AttendanceControl,
   Bond,
   DayTally,
+  MonthlyNote,
+  MonthlyPerson,
   EmploymentHistory,
   WorkDate,
   SheetType,
@@ -20,6 +22,7 @@ import {
   Employments,
   FoodBaskets,
   Money,
+  MonthlyReports,
   Periods,
   Receipts,
   Sites,
@@ -32,12 +35,14 @@ import {
   Workers,
   site as buildSite,
   siteId,
+  workerId as buildWorkerId,
 } from '@portagentecontrole/domain';
 import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
 import { uniqueSlug } from '../slug.js';
 import { basketPdf } from '../pdf/basket-pdf.js';
 import { closingReportPdf } from '../pdf/closing-report-pdf.js';
+import { monthlyPdf } from '../pdf/monthly-pdf.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 import { timesheetsPdf } from '../pdf/timesheet-pdf.js';
 import { wageReportPdf } from '../pdf/wage-report-pdf.js';
@@ -755,17 +760,21 @@ export function registerRoutes(
   );
 
   /**
-   * A cesta básica de um mês (`dominio.md` §7), da empresa ou de uma obra.
+   * O mês que a cesta básica e o fechamento mensal leem, do mesmo jeito.
    *
    * O mês é o do calendário, e os dias vêm de toda quinzena que encosta nele,
    * apurados uma vez por pessoa — na obra que paga a quinzena, que é onde a
    * apuração dela está inteira. Dia que nenhuma quinzena cobre não aparece, e
-   * não pune ninguém.
+   * não pune ninguém. As observações vêm junto, uma por quinzena.
    */
-  const basketOf = async (
+  const monthOf = async (
     monthText: string | undefined,
     onlySite: string | undefined,
-  ): Promise<ReturnType<typeof FoodBaskets.basketReport>> => {
+  ): Promise<{
+    month: ReturnType<typeof FoodBaskets.month>;
+    sites: readonly { siteId: string; siteName: string }[];
+    people: readonly MonthlyPerson[];
+  }> => {
     const match = /^(\d{4})-(\d{2})$/.exec(monthText ?? '');
     if (match === null) {
       throw new DomainError('Informe o mês no formato AAAA-MM, como 2026-08.');
@@ -783,6 +792,7 @@ export function registerRoutes(
     }
 
     const days = new Map<string, DayTally[]>();
+    const notes = new Map<string, MonthlyNote[]>();
     const touching = (await repository.periods()).filter(
       (record) =>
         !WorkDates.isAfter(record.period.start, range.end) &&
@@ -804,23 +814,75 @@ export function registerRoutes(
             ...(days.get(input.worker.id) ?? []),
             ...tally.days,
           ]);
+          notes.set(input.worker.id, [
+            ...(notes.get(input.worker.id) ?? []),
+            { period: record.period, text: input.note },
+          ]);
         }
       }
     }
 
     const people = (await repository.registrations()).map((person) => ({
+      workerId: buildWorkerId(person.id),
       name: person.name,
       bond: person.bond,
       history: person.history,
       days: days.get(person.id) ?? [],
+      notes: notes.get(person.id) ?? [],
     }));
 
-    return FoodBaskets.basketReport(
+    return {
       month,
-      chosen.map((site) => ({ siteId: site.id, siteName: site.name })),
+      sites: chosen.map((site) => ({ siteId: site.id, siteName: site.name })),
       people,
-    );
+    };
   };
+
+  /** A cesta básica de um mês (`dominio.md` §7), da empresa ou de uma obra. */
+  const basketOf = async (
+    monthText: string | undefined,
+    onlySite: string | undefined,
+  ): Promise<ReturnType<typeof FoodBaskets.basketReport>> => {
+    const { month, sites, people } = await monthOf(monthText, onlySite);
+    return FoodBaskets.basketReport(month, sites, people);
+  };
+
+  /**
+   * O fechamento mensal (`dominio.md` §1 e §8): o que as quinzenas lançaram,
+   * junto, no mês do calendário. Não recebe lançamento próprio.
+   */
+  const monthlyOf = async (
+    monthText: string | undefined,
+    onlySite: string | undefined,
+  ): Promise<ReturnType<typeof MonthlyReports.monthlyReport>> => {
+    const { month, sites, people } = await monthOf(monthText, onlySite);
+    return MonthlyReports.monthlyReport(month, sites, people);
+  };
+
+  app.get<{ Querystring: { mes?: string; obra?: string } }>(
+    '/fechamento-mensal',
+    async (request) =>
+      present.monthly(await monthlyOf(request.query.mes, request.query.obra)),
+  );
+
+  app.get<{ Querystring: { mes?: string; obra?: string } }>(
+    '/fechamento-mensal.pdf',
+    async (request, reply) => {
+      const report = await monthlyOf(request.query.mes, request.query.obra);
+      const issuer = await repository.company();
+      const bytes = await monthlyPdf(
+        report,
+        issuer?.company.name ?? 'Empresa não cadastrada',
+      );
+      void reply
+        .type('application/pdf')
+        .header(
+          'Content-Disposition',
+          `inline; filename="fechamento-mensal-${request.query.mes ?? ''}.pdf"`,
+        );
+      return Buffer.from(bytes);
+    },
+  );
 
   app.get<{ Querystring: { mes?: string; obra?: string } }>(
     '/cesta-basica',

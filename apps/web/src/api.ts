@@ -159,6 +159,12 @@ export const api = {
   allDailySheetsUrl: (day: string) =>
     `/api/folhas-diarias.pdf${query('dia', day)}`,
 
+  /** O fechamento mensal (AAAA-MM), da empresa ou de uma obra. */
+  monthlyUrl: (month: string, siteId?: string) =>
+    `/api/fechamento-mensal.pdf${query('mes', month)}${
+      siteId === undefined ? '' : `&obra=${encodeURIComponent(siteId)}`
+    }`,
+
   /** A cesta básica do mês (AAAA-MM), da empresa ou de uma obra. */
   basketUrl: (month: string, siteId?: string) =>
     `/api/cesta-basica.pdf${query('mes', month)}${

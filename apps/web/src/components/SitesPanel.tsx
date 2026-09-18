@@ -112,10 +112,11 @@ function Sheets({
 }
 
 /**
- * A cesta básica: por mês do calendário, e não por quinzena — é ao fim do mês
- * que ela é entregue. O mês começa no da quinzena mais recente.
+ * Os papéis do mês: o fechamento mensal e a cesta básica. Os dois são do mês
+ * do calendário, e não da quinzena — é no fim do mês que alguém os pede. O mês
+ * começa no da quinzena mais recente, e vale para os dois links.
  */
-function Basket({
+function Month({
   sites,
 }: {
   readonly sites: readonly SiteSummary[];
@@ -126,9 +127,9 @@ function Basket({
   const [site, setSite] = useState('');
 
   return (
-    <section className="folhas" aria-label="Cesta básica">
+    <section className="folhas" aria-label="O mês">
       <label>
-        Cesta básica de
+        Mês de
         <input
           type="month"
           value={month}
@@ -137,7 +138,7 @@ function Basket({
       </label>
       <label>
         <select
-          aria-label="Obra da cesta"
+          aria-label="Obra do mês"
           value={site}
           onChange={(e) => setSite(e.target.value)}
         >
@@ -152,13 +153,22 @@ function Basket({
         </select>
       </label>
       {month !== '' && (
-        <a
-          href={api.basketUrl(month, site === '' ? undefined : site)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          quem recebe, e por que não
-        </a>
+        <>
+          <a
+            href={api.monthlyUrl(month, site === '' ? undefined : site)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            fechamento mensal
+          </a>
+          <a
+            href={api.basketUrl(month, site === '' ? undefined : site)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            cesta básica
+          </a>
+        </>
       )}
     </section>
   );
@@ -202,7 +212,7 @@ export function SitesPanel({
       <NewSite onCreated={onChanged} onError={onError} />
       <NewPeriod onCreated={onChanged} onError={onError} />
       <Sheets sites={sites} day={sheetDay} onDay={setSheetDay} />
-      {sites.length > 0 && <Basket sites={sites} />}
+      {sites.length > 0 && <Month sites={sites} />}
       {sites.length === 0 && <p>Nenhuma obra cadastrada.</p>}
       {active.map((site) => (
         <article key={site.id} className="obra">
