@@ -97,6 +97,28 @@ const SITES = [
   },
 ];
 
+/** A agenda de agosto, como a API manda: um concluído e um por vir. */
+const AGENDA = {
+  month: '2026-08',
+  today: '2026-08-26',
+  reminders: [
+    {
+      id: 'lembrete-1',
+      day: '2026-08-24',
+      formatted: '24/08/2026',
+      text: 'Levar as folhas assinadas.',
+      done: true,
+    },
+    {
+      id: 'lembrete-2',
+      day: '2026-08-28',
+      formatted: '28/08/2026',
+      text: 'Reunião com o encarregado.',
+      done: false,
+    },
+  ],
+};
+
 /** Duas linhas do histórico, a mais recente primeiro, como a API manda. */
 const HISTORY = [
   {
@@ -225,10 +247,30 @@ const REGISTRATION = [
 
 const posted: Array<{ url: string; method: string; body: unknown }> = [];
 
+/**
+ * O que o painel inteiro lê, e que todo stub atende igual: a agenda, a lista de
+ * fechamentos e o histórico. Sem isto, cada stub precisaria saber de cada
+ * pedaço novo da tela inicial.
+ */
+function shared(url: string): Response | undefined {
+  const body = url.startsWith('/api/lembretes')
+    ? AGENDA
+    : url === '/api/periodos'
+      ? COMPANY_PERIODS
+      : url.startsWith('/api/historico')
+        ? HISTORY
+        : undefined;
+  return body === undefined ? undefined : new Response(JSON.stringify(body));
+}
+
 function stubFetch(overrides: Record<string, unknown> = {}): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') === 'GET') {
+        const common = shared(url);
+        if (common !== undefined) return common;
+      }
       const method = init?.method ?? 'GET';
       if (method !== 'GET') {
         posted.push({
@@ -245,21 +287,17 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
       const body =
         url === '/api/obras'
           ? SITES
-          : url === '/api/periodos'
-            ? COMPANY_PERIODS
-            : url.startsWith('/api/historico')
-              ? HISTORY
-              : url.endsWith('/apuracao')
-                ? { ...TALLY, ...overrides }
-                : url === '/api/obras/obra-1'
-                  ? { ...SITES[0], periods: undefined }
-                  : url.endsWith('/calculo')
-                    ? CALCULATION
-                    : url.endsWith('/adiantamentos')
-                      ? ADVANCES
-                      : url.endsWith('/funcionarios')
-                        ? REGISTRATION
-                        : {};
+          : url.endsWith('/apuracao')
+            ? { ...TALLY, ...overrides }
+            : url === '/api/obras/obra-1'
+              ? { ...SITES[0], periods: undefined }
+              : url.endsWith('/calculo')
+                ? CALCULATION
+                : url.endsWith('/adiantamentos')
+                  ? ADVANCES
+                  : url.endsWith('/funcionarios')
+                    ? REGISTRATION
+                    : {};
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -329,6 +367,10 @@ describe('o cadastro de obra', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? 'GET') === 'GET') {
+          const common = shared(url);
+          if (common !== undefined) return common;
+        }
         const method = init?.method ?? 'GET';
         if (method !== 'GET') {
           posted.push({
@@ -483,6 +525,10 @@ describe('criar e abrir um fechamento', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? 'GET') === 'GET') {
+          const common = shared(url);
+          if (common !== undefined) return common;
+        }
         const method = init?.method ?? 'GET';
         if (method !== 'GET') {
           posted.push({ url, method, body: undefined });
@@ -773,6 +819,63 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
   });
 });
 
+describe('a agenda', () => {
+  it('mostra o mês com o que foi anotado, e o concluído continua lá', async () => {
+    render(<App />);
+    await screen.findByText('Agenda de Agosto de 2026');
+    const concluido = screen.getByText('Levar as folhas assinadas.');
+    expect(concluido.closest('li')?.className).toBe('feito');
+    expect(screen.getByText('Reunião com o encarregado.')).toBeDefined();
+    // Um ponto no dia 28, que tem um lembrete.
+    expect(
+      screen.getByRole('button', { name: 'Anotar em 28/08/2026' }).textContent,
+    ).toBe('28•');
+  });
+
+  it('anota no dia clicado', async () => {
+    render(<App />);
+    (
+      await screen.findByRole('button', { name: 'Anotar em 27/08/2026' })
+    ).click();
+    await waitFor(() => {
+      expect((screen.getByLabelText('Dia') as HTMLInputElement).value).toBe(
+        '2026-08-27',
+      );
+    });
+    fireEvent.change(screen.getByLabelText('Lembrete'), {
+      target: { value: 'Ligar para o fornecedor' },
+    });
+    screen.getByRole('button', { name: 'Anotar' }).click();
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/lembretes',
+        method: 'POST',
+        body: { day: '2026-08-27', text: 'Ligar para o fornecedor' },
+      });
+    });
+  });
+
+  it('conclui, e só apaga depois de avisar', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    render(<App />);
+    await screen.findByText('Reunião com o encarregado.');
+
+    screen.getByRole('button', { name: 'concluir' }).click();
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/lembretes/lembrete-2/concluido',
+        method: 'PUT',
+        body: { done: true },
+      });
+    });
+
+    screen.getAllByRole('button', { name: 'apagar' })[1]?.click();
+    expect(String(confirm.mock.calls[0])).toMatch(/anotado errado/);
+    expect(posted).toHaveLength(1);
+  });
+});
+
 describe('o histórico de alterações', () => {
   it('abre pelo cabeçalho e mostra o que mudou, do mais recente', async () => {
     render(<App />);
@@ -814,6 +917,10 @@ describe('a empresa que emite o recibo', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? 'GET') === 'GET') {
+          const common = shared(url);
+          if (common !== undefined) return common;
+        }
         const method = init?.method ?? 'GET';
         if (method !== 'GET') {
           posted.push({
@@ -994,6 +1101,8 @@ describe('quem foi transferido no meio da quinzena', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
+        const common = shared(url);
+        if (common !== undefined) return common;
         const body =
           url === '/api/obras'
             ? SITES
@@ -1051,6 +1160,8 @@ describe('o saldo do adiantamento', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
+        const common = shared(url);
+        if (common !== undefined) return common;
         if (url === '/api/obras') return new Response(JSON.stringify(SITES));
         if (url.endsWith('/apuracao'))
           return new Response(
@@ -1101,6 +1212,8 @@ describe('quem está fora do cálculo', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
+        const common = shared(url);
+        if (common !== undefined) return common;
         if (url === '/api/obras') return new Response(JSON.stringify(SITES));
         if (url.endsWith('/apuracao'))
           return new Response(
@@ -1388,6 +1501,10 @@ describe('o cadastro de funcionários', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? 'GET') === 'GET') {
+          const common = shared(url);
+          if (common !== undefined) return common;
+        }
         const method = init?.method ?? 'GET';
         if (method !== 'GET') {
           posted.push({ url, method, body: undefined });

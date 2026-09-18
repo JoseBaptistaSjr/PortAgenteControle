@@ -418,13 +418,27 @@ registra o que o sistema não modela: empréstimo, salário-família, acordo
 pontual, explicação de uma falta.
 
 Aparece **como coluna editável na grade da apuração**, que é onde se olha a
-quinzena pessoa por pessoa, e sairá no relatório de fechamento quando ele
-existir. Texto vazio não é observação em branco: é observação nenhuma, e o
+quinzena pessoa por pessoa, e sai no relatório de fechamento e no fechamento
+mensal. Texto vazio não é observação em branco: é observação nenhuma, e o
 sistema apaga o registro.
 
 **Não se confunde com as observações do cadastro**, que falam da pessoa e valem
 para sempre; esta fala de uma quinzena. O limite é de 500 caracteres — o que
 precisa de mais espaço que isso precisa de outro lugar.
+
+### A agenda
+
+O outro lugar para o que o sistema não sabe: reunião com encarregado,
+vencimento de contrato, entrega combinada. **Lembretes por dia**, vários no mesmo
+dia, com até 200 caracteres — um lembrete é uma linha de agenda.
+
+**Concluir não apaga**: compromisso cumprido é histórico útil, e continua na
+agenda, marcado. Apagar é para o que foi anotado errado.
+
+**O calendário não mostra dado do sistema.** Falta, atestado e fechamento têm
+tela própria; repeti-los na agenda seria uma segunda leitura dos mesmos dados,
+com o risco de as duas discordarem. A agenda mostra só o que alguém escreveu
+nela.
 
 ---
 

@@ -40,6 +40,14 @@ import { toColumnDate, toWorkDate } from './db/mapping.js';
  * file's.
  */
 
+/** Um lembrete da agenda, como sai para a tela. */
+export interface ReminderRecord {
+  readonly id: string;
+  readonly day: WorkDate;
+  readonly text: string;
+  readonly done: boolean;
+}
+
 /** Uma linha do histórico, como sai para a tela. */
 export interface HistoryRecord {
   readonly id: number;
@@ -782,6 +790,52 @@ export class Repository {
       where: { id },
       data: { status: 'OPEN' },
     });
+  }
+
+  /** Os lembretes de um intervalo, por dia e na ordem em que foram anotados. */
+  async reminders(
+    from: WorkDate,
+    to: WorkDate,
+  ): Promise<readonly ReminderRecord[]> {
+    const rows = await this.prisma.reminder.findMany({
+      where: { onDay: { gte: toColumnDate(from), lte: toColumnDate(to) } },
+      orderBy: [{ onDay: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      day: toWorkDate(row.onDay),
+      text: row.text,
+      done: row.done,
+    }));
+  }
+
+  async createReminder(input: {
+    readonly id: string;
+    readonly day: WorkDate;
+    readonly text: string;
+  }): Promise<void> {
+    await this.prisma.reminder.create({
+      data: { id: input.id, onDay: toColumnDate(input.day), text: input.text },
+    });
+  }
+
+  /** Concluir, ou voltar atrás. Concluir não apaga: é histórico da agenda. */
+  async setReminderDone(id: string, done: boolean): Promise<void> {
+    const changed = await this.prisma.reminder.updateMany({
+      where: { id },
+      data: { done },
+    });
+    if (changed.count === 0) {
+      throw new DomainError('Lembrete não encontrado.');
+    }
+  }
+
+  /** Apagar é para o que foi anotado errado. */
+  async deleteReminder(id: string): Promise<void> {
+    const removed = await this.prisma.reminder.deleteMany({ where: { id } });
+    if (removed.count === 0) {
+      throw new DomainError('Lembrete não encontrado.');
+    }
   }
 
   /** Uma linha no histórico. Só se acrescenta: nada aqui atualiza nem apaga. */

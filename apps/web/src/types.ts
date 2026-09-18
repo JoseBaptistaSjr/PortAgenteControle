@@ -52,6 +52,24 @@ export interface PeriodSummary {
   readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
 }
 
+/** Um lembrete da agenda. */
+export interface ReminderView {
+  readonly id: string;
+  /** AAAA-MM-DD. */
+  readonly day: string;
+  /** DD/MM/AAAA. */
+  readonly formatted: string;
+  readonly text: string;
+  readonly done: boolean;
+}
+
+/** O mês da agenda, com o "hoje" da instância para marcar no calendário. */
+export interface AgendaView {
+  readonly month: string;
+  readonly today: string;
+  readonly reminders: readonly ReminderView[];
+}
+
 /** Uma linha do histórico de alterações. */
 export interface HistoryLine {
   readonly id: number;

@@ -349,9 +349,10 @@ possível, mas obriga a manter o original aberto ao lado.
       rotas e rótulos um a um. Sem "quem": a instância é de uma pessoa, sem
       login ([ADR 0019](adr/0019-historico-de-alteracoes.md)).
 
-- [ ] **lembretes e calendário** na tela inicial — só o que foi anotado à mão;
-      o calendário não repete dado que o sistema já mostra em outra tela.
-      **Pronto quando:** dá para anotar, ver no mês e apagar um lembrete.
+- [x] **lembretes e calendário** na tela inicial — só o que foi anotado à mão;
+      o calendário não repete dado que o sistema já mostra em outra tela
+      (`dominio.md` §9). Vários por dia, concluir não apaga, e apagar é para o
+      que foi anotado errado.
 
 - [ ] **apelidos de obra e funcionário** — achar pelo nome como ele é falado.
       **Pronto quando:** a busca encontra obra e pessoa pelo apelido, e dois
