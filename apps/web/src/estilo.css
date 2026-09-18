@@ -462,3 +462,20 @@ tbody th {
 .cadastro select {
   max-width: 12rem;
 }
+
+/* O feriado: um botão pequeno por dia útil, embaixo do número do dia. Abona a
+   coluna inteira; o ↺ só aparece quando há abono no dia a desfazer. */
+.abono-do-dia th,
+.abono-do-dia td {
+  padding-top: 0;
+  padding-bottom: 0.3rem;
+  font-weight: normal;
+  font-size: 0.7rem;
+  color: var(--pendente);
+  white-space: nowrap;
+}
+
+.abono-do-dia button {
+  font-size: 0.7rem;
+  padding: 0 0.2rem;
+}

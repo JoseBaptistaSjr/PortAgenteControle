@@ -45,6 +45,36 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### Desfazer o feriado pagava o dia a quem tinha faltado
+
+**Quando** · 2026-09-18, na primeira versão de abonar a coluna inteira, antes de
+entrar na `main`.
+
+**A causa** · o desfazer lia só a marca de abono: falta abonada voltava a
+presença, meia abonada voltava a meia. Mas a marca não diz **quem** abonou. Uma
+falta de verdade que já estava no dia, abonada pelo gesto, voltava como
+presença — um dia de salário para quem faltou. Uma falta abonada à mão, que não
+paga o dia, também virava presença, que paga. A previsão do ADR 0007 — o gesto
+se construiria "sem mudar o modelo" — só valia para abonar, não para desfazer.
+
+**Como apareceu** · o teste de integração abona e desfaz um dia do seed e
+compara a coluna antes e depois. O dia 20/08 tinha uma falta lançada para a
+func-01, e ela voltou como `WORKED`. O código de domínio tinha sido escrito
+com o limite anotado num comentário — "o desfazer também leva a falta abonada
+de antes à presença" —, e foi o teste que mostrou que o limite era dinheiro.
+
+**A correção** · o lançamento ganhou `columnMark`: `CREATED` quando o gesto
+escreveu num dia vazio, `WAIVED` quando abonou o que havia. Desfazer apaga o
+primeiro e tira o abono do segundo, e não toca em nada sem marca. Um clique à
+mão apaga a marca.
+
+**O que impede de voltar** · `packages/domain/test/column-waiver.test.ts`,
+"desfazer devolve exatamente o que havia", que abona e desfaz uma coluna com um
+lançamento de cada tipo e exige a coluna original; e em
+`apps/api/test/api.test.ts` o teste do dia do seed exige a coluna **idêntica**
+depois de desfazer, e outro confirma que o clique à mão depois do gesto
+sobrevive ao desfazer.
+
 ### Quem trocou de obra saía duas vezes no relatório de fechamento
 
 **Quando** · 2026-09-18, ao começar o fechamento mensal. O defeito estava na

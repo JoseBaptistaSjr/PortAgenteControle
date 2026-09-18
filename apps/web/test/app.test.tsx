@@ -503,6 +503,62 @@ describe('recording, on the screen where the fortnight is lived', () => {
     await screen.findByText(/hoje é 2026-08-26/);
   };
 
+  it('abona o dia da obra inteira num gesto, depois de avisar', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    await openBoard();
+
+    const abonar = screen.getByRole('button', {
+      name: 'Abonar 17/08/2026 para toda a obra',
+    });
+    abonar.click();
+    expect(String(confirm.mock.calls[0])).toMatch(/fica com falta abonada/);
+    expect(posted).toHaveLength(0);
+
+    confirm.mockReturnValue(true);
+    abonar.click();
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/periodos/quinzena-2/obras/obra-1/abono-do-dia',
+        method: 'POST',
+        body: { day: '2026-08-17' },
+      });
+    });
+    // Sem nenhum dia abonado na coluna, não há o que desfazer.
+    expect(
+      screen.queryByRole('button', { name: 'Desfazer o abono de 17/08/2026' }),
+    ).toBeNull();
+  });
+
+  it('desfaz o abono do dia do mesmo jeito', async () => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
+    stubFetch({
+      workers: TALLY.workers.map((worker) => ({
+        ...worker,
+        tally: {
+          ...worker.tally,
+          days: worker.tally.days.map((day) =>
+            day.day === '2026-08-16' ? { ...day, waived: true } : day,
+          ),
+        },
+      })),
+    });
+    await openBoard();
+
+    screen
+      .getByRole('button', { name: 'Desfazer o abono de 16/08/2026' })
+      .click();
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/periodos/quinzena-2/obras/obra-1/abono-do-dia/2026-08-16',
+        method: 'DELETE',
+      });
+    });
+  });
+
   it('shows every day of the period, recorded or not', async () => {
     await openBoard();
     expect(

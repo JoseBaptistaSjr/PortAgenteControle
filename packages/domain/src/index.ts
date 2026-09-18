@@ -48,6 +48,9 @@ export * as Advances from './advance.js';
 export type { DailyEntry } from './entry.js';
 export * as Entries from './entry.js';
 
+export type { ColumnCell, ColumnChange, ColumnMark } from './column-waiver.js';
+export * as ColumnWaivers from './column-waiver.js';
+
 export type { DayStatus, DayTally, PeriodTally } from './attendance.js';
 
 export type {

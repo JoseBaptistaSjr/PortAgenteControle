@@ -39,6 +39,16 @@ enum EntryKind {
   ABSENCE
 }
 
+/// What the gesture of waiving a whole day did to an entry, so that undoing it
+/// gives back exactly what was there. CREATED: the day was empty — undoing
+/// removes the entry. WAIVED: an absence or half day was there — undoing takes
+/// the waiver off. A click by hand clears the mark: the entry is then the
+/// clicker's, and the undo leaves it alone.
+enum ColumnMark {
+  CREATED
+  WAIVED
+}
+
 /// A empresa que emite o recibo — uma linha só, com id fixo.
 ///
 /// Não é constante no código: o nome de uma empresa de verdade é dado real, e
@@ -97,27 +107,27 @@ enum Bond {
 /// O cálculo nunca lê daqui: ele lê a cópia congelada no período. Quem recebe
 /// aumento não pode ver a quinzena passada mudar de valor.
 model Worker {
-  id      String           @id
-  name    String
-  role    String
-  bond    Bond             @default(NAO_INFORMADO)
-  notes   String           @default("")
+  id    String @id
+  name  String
+  role  String
+  bond  Bond   @default(NAO_INFORMADO)
+  notes String @default("")
 
   /// Como a pessoa é remunerada hoje.
-  regime         WageRegime @default(PROPRIO)
+  regime         WageRegime       @default(PROPRIO)
   /// A diária vigente, ou **nada**. Ausente não é zero: zero seria uma
   /// resposta, e ausente é o cadastro nunca ter tido o valor.
   dailyWageCents Int?
-  allowanceCents Int        @default(0)
-  entries     DailyEntry[]
-  bases       PeriodWageBase[]
-  advances    Advance[]
+  allowanceCents Int              @default(0)
+  entries        DailyEntry[]
+  bases          PeriodWageBase[]
+  advances       Advance[]
   /// As observações de período desta pessoa — outra coisa que `notes` acima,
   /// que é o que o cadastro dela diz.
-  periodNotes PeriodNote[]
+  periodNotes    PeriodNote[]
   /// Where the person works is not a column here: it is the site of each
   /// stretch below, so a transfer on a date has somewhere to be written.
-  employments Employment[]
+  employments    Employment[]
 }
 
 /// One stretch of a person's tie with the company, both days included.
@@ -149,13 +159,13 @@ model Employment {
 /// Closing is the company's review of all of them at once, and what freezes
 /// the wage bases below. See ADR 0014.
 model Period {
-  id       String       @id
-  startsOn DateTime     @db.Date
-  endsOn   DateTime     @db.Date
-  status   PeriodStatus
+  id         String       @id
+  startsOn   DateTime     @db.Date
+  endsOn     DateTime     @db.Date
+  status     PeriodStatus
   /// O dia em que saiu da lista do dia a dia. Só um fechado se arquiva, e
   /// arquivado continua fechado em tudo — ADR 0018.
-  archivedOn DateTime? @db.Date
+  archivedOn DateTime?    @db.Date
 
   entries     DailyEntry[]
   bases       PeriodWageBase[]
@@ -186,11 +196,11 @@ model Advance {
 /// cobrá-la naquele período. Um fechamento sem linha aqui não desconta nada,
 /// e isso é um mês normal.
 model AdvanceInstalment {
-  id          String   @id
+  id          String  @id
   advanceId   String
-  advance     Advance  @relation(fields: [advanceId], references: [id])
+  advance     Advance @relation(fields: [advanceId], references: [id])
   periodId    String
-  period      Period   @relation(fields: [periodId], references: [id])
+  period      Period  @relation(fields: [periodId], references: [id])
   amountCents Int
 
   @@unique([advanceId, periodId])
@@ -198,20 +208,22 @@ model AdvanceInstalment {
 }
 
 model DailyEntry {
-  id       String     @id
-  workerId String
-  worker   Worker     @relation(fields: [workerId], references: [id])
-  periodId String
-  period   Period     @relation(fields: [periodId], references: [id])
-  onDay    DateTime   @db.Date
-  kind     EntryKind
+  id         String      @id
+  workerId   String
+  worker     Worker      @relation(fields: [workerId], references: [id])
+  periodId   String
+  period     Period      @relation(fields: [periodId], references: [id])
+  onDay      DateTime    @db.Date
+  kind       EntryKind
   /// Whether a shortfall was excused — typically a holiday.
   ///
   /// It does exactly one thing: stop this day from wiping the bonus of the
   /// period. Never true for anything but an absence or half a day, and the
   /// default is the honest one: a shortfall is unexcused until somebody says
   /// otherwise.
-  waived   Boolean    @default(false)
+  waived     Boolean     @default(false)
+  /// Set only by waiving a whole day at once; null for anything by hand.
+  columnMark ColumnMark?
 
   /// One entry per person per day. The domain refuses a second one, and so
   /// does the database — a rule kept in one place only is a rule kept until
