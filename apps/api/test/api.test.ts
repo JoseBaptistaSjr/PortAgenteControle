@@ -43,6 +43,9 @@ withDatabase('the API over a seeded database', () => {
   });
 
   afterAll(async () => {
+    // O seed não tem histórico nenhum: as linhas que os testes escreveram
+    // saem, para a demonstração não mostrar alterações que ninguém fez nela.
+    await prisma.historyEntry.deleteMany();
     // The write test leaves a row behind, and the seed has to stay what it
     // says it is.
     await prisma.dailyEntry.deleteMany({
@@ -1459,6 +1462,102 @@ withDatabase('the API over a seeded database', () => {
       expect((response.json() as { erro: string }).erro).toMatch(
         /não há relatório a imprimir/,
       );
+    });
+  });
+
+  describe('o histórico de alterações', () => {
+    interface Line {
+      id: number;
+      at: string;
+      action: string;
+      label: string;
+      params: Record<string, string>;
+      body: Record<string, unknown> | null;
+    }
+    const historyOf = async (query = ''): Promise<readonly Line[]> =>
+      (
+        await app.inject({ method: 'GET', url: `/historico${query}` })
+      ).json() as readonly Line[];
+
+    it('toda escrita que deu certo deixa uma linha, e a recusada não', async () => {
+      const antes = await prisma.historyEntry.count();
+
+      const lancou = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos`,
+        payload: { workerId: WORKER, day: '2026-08-21', kind: 'SICK_NOTE' },
+      });
+      expect(lancou.statusCode).toBe(201);
+      const apagou = await app.inject({
+        method: 'DELETE',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos/${WORKER}/2026-08-21`,
+      });
+      expect(apagou.statusCode).toBe(200);
+
+      // Recusada: sábado não se abona, e nada muda — nada a registrar.
+      const recusada = await app.inject({
+        method: 'POST',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia`,
+        payload: { day: '2026-08-22' },
+      });
+      expect(recusada.statusCode).toBe(400);
+
+      expect(await prisma.historyEntry.count()).toBe(antes + 2);
+      const [ultima, penultima] = await historyOf();
+      expect(ultima).toMatchObject({
+        action:
+          'DELETE /periodos/:periodId/obras/:siteId/lancamentos/:workerId/:day',
+        label: 'Apagou o lançamento de um dia',
+        params: {
+          periodId: OPEN_PERIOD,
+          siteId: SITE,
+          workerId: WORKER,
+          day: '2026-08-21',
+        },
+      });
+      expect(penultima).toMatchObject({
+        label: 'Lançou um dia',
+        body: { workerId: WORKER, day: '2026-08-21', kind: 'SICK_NOTE' },
+      });
+      expect(Number.isNaN(Date.parse(ultima?.at ?? ''))).toBe(false);
+    });
+
+    it('guarda o que mudou na empresa, mas não a imagem do logo', async () => {
+      const empresa = (
+        await app.inject({ method: 'GET', url: '/empresa' })
+      ).json() as { name: string; city: string };
+      const logo = await app.inject({ method: 'GET', url: '/empresa/logo' });
+      const dataUrl = `data:${String(logo.headers['content-type'])};base64,${logo.rawPayload.toString('base64')}`;
+
+      const salvou = await app.inject({
+        method: 'PUT',
+        url: '/empresa',
+        payload: { name: empresa.name, city: empresa.city, logo: dataUrl },
+      });
+      expect(salvou.statusCode).toBe(200);
+
+      const [ultima] = await historyOf();
+      expect(ultima).toMatchObject({
+        label: 'Alterou os dados da empresa',
+        body: { name: empresa.name, city: empresa.city, logo: '[imagem]' },
+      });
+    });
+
+    it('sai do mais recente para o mais antigo, uma página por vez', async () => {
+      const primeira = await historyOf('?limite=2');
+      expect(primeira).toHaveLength(2);
+      expect((primeira[0]?.id ?? 0) > (primeira[1]?.id ?? 0)).toBe(true);
+
+      const seguinte = await historyOf(`?limite=2&antes=${primeira[1]?.id}`);
+      expect(seguinte.every((line) => line.id < (primeira[1]?.id ?? 0))).toBe(
+        true,
+      );
+
+      const errado = await app.inject({
+        method: 'GET',
+        url: '/historico?limite=0',
+      });
+      expect(errado.statusCode).toBe(400);
     });
   });
 

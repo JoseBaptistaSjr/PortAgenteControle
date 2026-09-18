@@ -97,6 +97,22 @@ const SITES = [
   },
 ];
 
+/** Duas linhas do histórico, a mais recente primeiro, como a API manda. */
+const HISTORY = [
+  {
+    id: 2,
+    at: '2026-08-26T14:05:00.000Z',
+    label: 'Fechou a quinzena',
+    details: ['fechamento: quinzena-1'],
+  },
+  {
+    id: 1,
+    at: '2026-08-26T13:00:00.000Z',
+    label: 'Lançou um dia',
+    details: ['fechamento: quinzena-2', 'dia: 21/08/2026', 'tipo: atestado'],
+  },
+];
+
 /** A lista inteira da empresa: a quinzena em uso e uma arquivada. */
 const COMPANY_PERIODS = [
   { ...PERIOD, archivedOn: null },
@@ -231,17 +247,19 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
           ? SITES
           : url === '/api/periodos'
             ? COMPANY_PERIODS
-            : url.endsWith('/apuracao')
-              ? { ...TALLY, ...overrides }
-              : url === '/api/obras/obra-1'
-                ? { ...SITES[0], periods: undefined }
-                : url.endsWith('/calculo')
-                  ? CALCULATION
-                  : url.endsWith('/adiantamentos')
-                    ? ADVANCES
-                    : url.endsWith('/funcionarios')
-                      ? REGISTRATION
-                      : {};
+            : url.startsWith('/api/historico')
+              ? HISTORY
+              : url.endsWith('/apuracao')
+                ? { ...TALLY, ...overrides }
+                : url === '/api/obras/obra-1'
+                  ? { ...SITES[0], periods: undefined }
+                  : url.endsWith('/calculo')
+                    ? CALCULATION
+                    : url.endsWith('/adiantamentos')
+                      ? ADVANCES
+                      : url.endsWith('/funcionarios')
+                        ? REGISTRATION
+                        : {};
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -752,6 +770,23 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
     await waitFor(() => {
       expect(posted[0]?.url).toBe('/api/periodos/quinzena-2/desarquivamento');
     });
+  });
+});
+
+describe('o histórico de alterações', () => {
+  it('abre pelo cabeçalho e mostra o que mudou, do mais recente', async () => {
+    render(<App />);
+    (await screen.findByRole('button', { name: 'histórico' })).click();
+
+    await screen.findByText('Fechou a quinzena');
+    expect(window.location.hash).toBe('#/historico');
+    const linhas = screen.getAllByRole('row').slice(1);
+    expect(linhas[0]?.textContent).toContain('Fechou a quinzena');
+    expect(linhas[1]?.textContent).toContain(
+      'fechamento: quinzena-2 · dia: 21/08/2026 · tipo: atestado',
+    );
+    // Página incompleta: não há mais antigas a pedir.
+    expect(screen.queryByText('Mostrar mais antigas')).toBeNull();
   });
 });
 

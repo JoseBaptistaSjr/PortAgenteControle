@@ -19,6 +19,7 @@ export type Route =
     }
   | { readonly name: 'registration'; readonly siteId: string }
   | { readonly name: 'company' }
+  | { readonly name: 'history' }
   | {
       readonly name: 'receipt';
       readonly periodId: string;
@@ -32,6 +33,7 @@ export function parseRoute(hash: string): Route {
   // O fechamento é da empresa e a apuração é de uma obra dentro dele, então o
   // endereço carrega os dois: nenhum dos dois sozinho identifica uma tela.
   if (parts[0] === 'empresa') return { name: 'company' };
+  if (parts[0] === 'historico') return { name: 'history' };
 
   if (
     parts[0] === 'obra' &&
@@ -63,6 +65,7 @@ export function parseRoute(hash: string): Route {
 
 export function toHash(route: Route): string {
   if (route.name === 'company') return '#/empresa';
+  if (route.name === 'history') return '#/historico';
   if (route.name === 'registration') {
     return `#/obra/${route.siteId}/cadastro`;
   }

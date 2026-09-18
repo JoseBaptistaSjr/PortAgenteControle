@@ -149,7 +149,9 @@ presença em todo dia útil que passou, e o valor a receber de cada pessoa como
 Lance as exceções — um clique num dia percorre falta → falta abonada →
 atestado → meia diária → meia abonada → volta a presente — e a prévia
 acompanha. O feriado se abona de uma vez, na linha **Feriado** da grade, e se
-desfaz do mesmo jeito, devolvendo exatamente o que havia no dia. Mudar a diária no cadastro também alcança a quinzena aberta. Quando
+desfaz do mesmo jeito, devolvendo exatamente o que havia no dia. E toda
+alteração fica no **histórico**, um botão no alto de toda tela: o que mudou, e
+quando. Mudar a diária no cadastro também alcança a quinzena aberta. Quando
 a quinzena termina, **Fechar quinzena** congela os valores; antes do último dia,
 o sistema recusa e diz quantos faltam. Fechada, ela reabre para correção, com
 um aviso antes — ou é **arquivada**, e sai da lista das obras sem deixar de ser

@@ -8,6 +8,7 @@ import type {
   SiteDetails,
   SiteSummary,
   CompanyPeriod,
+  HistoryLine,
   SiteView,
 } from './types.js';
 import type { EntryChoice } from './labels.js';
@@ -63,6 +64,12 @@ function kindOf(choice: EntryChoice): string {
 
 export const api = {
   sites: () => request<readonly SiteSummary[]>('/obras'),
+
+  /** O histórico, do mais recente; `before` é o id da última linha já lida. */
+  history: (limit: number, before?: number) =>
+    request<readonly HistoryLine[]>(
+      `/historico?limite=${limit}${before === undefined ? '' : `&antes=${before}`}`,
+    ),
 
   /** Todos os fechamentos da empresa, os arquivados inclusive. */
   periods: () => request<readonly CompanyPeriod[]>('/periodos'),

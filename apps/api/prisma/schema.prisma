@@ -270,3 +270,23 @@ model PeriodWageBase {
 
   @@id([periodId, workerId])
 }
+
+/// One write to the instance: what was done, to what, and when.
+///
+/// Written by the server for every write route that succeeded — not by each
+/// route, which could forget. It is append-only: nothing updates or deletes a
+/// row here, and there is no route that would.
+model HistoryEntry {
+  id     Int      @id @default(autoincrement())
+  at     DateTime @default(now())
+  /// The route, as registered: `POST /periodos/:periodId/fechamento`.
+  action String
+  /// What the action means, in Portuguese, at the time it was recorded.
+  label  String
+  /// The values of the route parameters: which period, site, person, day.
+  params Json
+  /// What was sent, without what would only weigh: a logo is not kept here.
+  body   Json?
+
+  @@index([at])
+}

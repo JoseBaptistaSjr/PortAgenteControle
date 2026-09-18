@@ -52,6 +52,16 @@ export interface PeriodSummary {
   readonly status: 'NOT_OPENED' | 'OPEN' | 'CLOSED';
 }
 
+/** Uma linha do histórico de alterações. */
+export interface HistoryLine {
+  readonly id: number;
+  /** O instante, em ISO. */
+  readonly at: string;
+  readonly label: string;
+  /** Os detalhes já redigidos pela API: "dia: 21/08/2026". */
+  readonly details: readonly string[];
+}
+
 /** Um fechamento da empresa, arquivado ou não — a lista inteira. */
 export interface CompanyPeriod extends PeriodSummary {
   readonly archivedOn: string | null;

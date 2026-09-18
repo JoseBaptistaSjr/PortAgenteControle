@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { PeriodBoard } from './components/PeriodBoard.js';
 import { RegistrationScreen } from './components/RegistrationScreen.js';
 import { CompanyScreen } from './components/CompanyScreen.js';
+import { HistoryScreen } from './components/HistoryScreen.js';
 import { ReceiptScreen } from './components/ReceiptScreen.js';
 import { SitesPanel } from './components/SitesPanel.js';
 import { parseRoute, toHash } from './route.js';
@@ -73,6 +74,15 @@ export function App(): React.JSX.Element {
             empresa
           </button>
         )}
+        {route.name !== 'history' && (
+          <button
+            type="button"
+            className="ver-empresa"
+            onClick={() => go({ name: 'history' })}
+          >
+            histórico
+          </button>
+        )}
       </header>
 
       {error !== undefined && (
@@ -114,6 +124,8 @@ export function App(): React.JSX.Element {
       )}
 
       {route.name === 'company' && <CompanyScreen onError={setError} />}
+
+      {route.name === 'history' && <HistoryScreen onError={setError} />}
 
       {route.name === 'registration' && (
         <RegistrationScreen

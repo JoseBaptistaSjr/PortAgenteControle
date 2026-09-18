@@ -40,6 +40,7 @@ import {
 } from '@portagentecontrole/domain';
 import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
+import { details as historyDetails } from '../history.js';
 import { uniqueSlug } from '../slug.js';
 import { basketPdf } from '../pdf/basket-pdf.js';
 import { closingReportPdf } from '../pdf/closing-report-pdf.js';
@@ -104,6 +105,33 @@ export function registerRoutes(
     void reply.type(issuer.logo.type);
     return Buffer.from(issuer.logo.bytes);
   });
+
+  /**
+   * O histórico de alterações, do mais recente para o mais antigo, uma página
+   * por vez: `antes` é o número da última linha da página anterior.
+   */
+  app.get<{ Querystring: { antes?: string; limite?: string } }>(
+    '/historico',
+    async (request) => {
+      const limit = Number(request.query.limite ?? '100');
+      if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+        throw new DomainError('O limite do histórico vai de 1 a 500 linhas.');
+      }
+      const before =
+        request.query.antes === undefined
+          ? undefined
+          : Number(request.query.antes);
+      if (before !== undefined && !Number.isInteger(before)) {
+        throw new DomainError('Informe em "antes" o número de uma linha.');
+      }
+      // Os detalhes já redigidos: data e dinheiro se formatam aqui, num lugar
+      // só, como em toda resposta desta API.
+      return (await repository.history(limit, before)).map((record) => ({
+        ...record,
+        details: historyDetails(record),
+      }));
+    },
+  );
 
   /**
    * The company's periods, with no site in sight — archived ones included,
