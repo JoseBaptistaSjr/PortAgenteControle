@@ -93,6 +93,8 @@ model Site {
   /// regra é do domínio, que compara sem acento e sem caixa.
   nicknames         String[]          @default([])
   employments       Employment[]
+  movementsFrom     Movement[]        @relation("MovementFrom")
+  movementsTo       Movement[]        @relation("MovementTo")
 }
 
 /// The tie a person has with the company. Not how they are paid — that is
@@ -133,6 +135,7 @@ model Worker {
   /// Where the person works is not a column here: it is the site of each
   /// stretch below, so a transfer on a date has somewhere to be written.
   employments    Employment[]
+  movements      Movement[]
 }
 
 /// One stretch of a person's tie with the company, both days included.
@@ -307,4 +310,32 @@ model Reminder {
   done  Boolean  @default(false)
 
   @@index([onDay])
+}
+
+/// Where the source of a temporary movement came from. "Planilha" was in the
+/// original system and did not come: spreadsheet analysis was not ported.
+enum MovementSource {
+  MANUAL
+  FOLHA_ASSINADA
+  ENCARREGADO
+  AJUSTE
+}
+
+/// A few days on another site, and back. **Record only**: the tie, the grid
+/// and who pays the fortnight do not change — a real move is a transfer.
+model Movement {
+  id         String         @id
+  workerId   String
+  worker     Worker         @relation(fields: [workerId], references: [id])
+  fromSiteId String
+  fromSite   Site           @relation("MovementFrom", fields: [fromSiteId], references: [id])
+  toSiteId   String
+  toSite     Site           @relation("MovementTo", fields: [toSiteId], references: [id])
+  startsOn   DateTime       @db.Date
+  endsOn     DateTime       @db.Date
+  reason     String         @default("")
+  reportedBy String         @default("")
+  source     MovementSource
+
+  @@index([workerId])
 }

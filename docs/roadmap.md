@@ -363,6 +363,10 @@ possível, mas obriga a manter o original aberto ao lado.
 - [ ] **alocações, movimentações temporárias e checkpoints de encarregado**.
       **Pronto quando:** o histórico de onde a pessoa esteve se consulta pela
       tela, sem mudar a obra do cadastro.
+      Feito: a alocação principal é o vínculo com datas, que já existia, e a
+      **movimentação temporária** entrou como registro, com a tela de onde a
+      pessoa esteve (`dominio.md` §2). Falta: os **checkpoints de encarregado**,
+      sem a situação "usado no fechamento", que era da conferência por obra.
 
 ---
 

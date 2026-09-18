@@ -51,6 +51,10 @@ export const ACTIONS: Readonly<Record<string, string>> = {
   'PUT /obras/:siteId/apelidos': 'Trocou os apelidos de uma obra',
   'PUT /funcionarios/:workerId/apelidos':
     'Trocou os apelidos de um funcionário',
+  'POST /funcionarios/:workerId/movimentacoes':
+    'Registrou uma movimentação temporária',
+  'DELETE /funcionarios/:workerId/movimentacoes/:movementId':
+    'Apagou uma movimentação temporária',
   'POST /lembretes': 'Anotou um lembrete',
   'PUT /lembretes/:reminderId/concluido': 'Marcou um lembrete',
   'DELETE /lembretes/:reminderId': 'Apagou um lembrete',
@@ -128,6 +132,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   workerId: 'funcionário',
   advanceId: 'adiantamento',
   reminderId: 'lembrete',
+  movementId: 'movimentação',
+  toSiteId: 'destino',
   day: 'dia',
   kind: 'tipo',
   waived: 'abonado',
@@ -153,9 +159,16 @@ const FIELDS: Readonly<Record<string, string>> = {
   text: 'texto',
   done: 'concluído',
   nicknames: 'apelidos',
+  reason: 'motivo',
+  reportedBy: 'quem informou',
+  source: 'fonte',
 };
 
 const KINDS: Readonly<Record<string, string>> = {
+  MANUAL: 'manual',
+  FOLHA_ASSINADA: 'folha assinada',
+  ENCARREGADO: 'encarregado',
+  AJUSTE: 'ajuste',
   ABSENCE: 'falta',
   HALF_DAY: 'meia diária',
   SICK_NOTE: 'atestado',

@@ -6,6 +6,7 @@ import { CompanyScreen } from './components/CompanyScreen.js';
 import { HistoryScreen } from './components/HistoryScreen.js';
 import { ReceiptScreen } from './components/ReceiptScreen.js';
 import { Search } from './components/Search.js';
+import { WhereaboutsScreen } from './components/WhereaboutsScreen.js';
 import { SitesPanel } from './components/SitesPanel.js';
 import { parseRoute, toHash } from './route.js';
 import type { Route } from './route.js';
@@ -132,10 +133,15 @@ export function App(): React.JSX.Element {
 
       {route.name === 'history' && <HistoryScreen onError={setError} />}
 
+      {route.name === 'whereabouts' && (
+        <WhereaboutsScreen workerId={route.workerId} onError={setError} />
+      )}
+
       {route.name === 'registration' && (
         <RegistrationScreen
           siteId={route.siteId}
           onChanged={loadSites}
+          onWhereabouts={(workerId) => go({ name: 'whereabouts', workerId })}
           onError={setError}
         />
       )}

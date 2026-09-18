@@ -5,6 +5,7 @@ import type {
   DailyEntry,
   EmploymentHistory,
   Findable,
+  Movement,
   Period,
   SheetCandidate,
   Company,
@@ -40,6 +41,11 @@ import { toColumnDate, toWorkDate } from './db/mapping.js';
  * gives back a result; fetching and storing is this file's job, and only this
  * file's.
  */
+
+/** Uma movimentação temporária guardada, com o identificador dela. */
+export interface MovementRecord extends Movement {
+  readonly id: string;
+}
 
 /** Um lembrete da agenda, como sai para a tela. */
 export interface ReminderRecord {
@@ -185,6 +191,54 @@ export class Repository {
       throw new DomainError(`Obra ${id} não encontrada.`);
     }
     return toSite(row);
+  }
+
+  /** As movimentações temporárias de alguém, da mais antiga à mais nova. */
+  async movementsOf(workerId: string): Promise<readonly MovementRecord[]> {
+    const rows = await this.prisma.movement.findMany({
+      where: { workerId },
+      orderBy: { startsOn: 'asc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      from: siteId(row.fromSiteId),
+      to: siteId(row.toSiteId),
+      start: toWorkDate(row.startsOn),
+      end: toWorkDate(row.endsOn),
+      reason: row.reason,
+      reportedBy: row.reportedBy,
+      source: row.source,
+    }));
+  }
+
+  async createMovement(
+    id: string,
+    workerId: string,
+    subject: Movement,
+  ): Promise<void> {
+    await this.prisma.movement.create({
+      data: {
+        id,
+        workerId,
+        fromSiteId: subject.from,
+        toSiteId: subject.to,
+        startsOn: toColumnDate(subject.start),
+        endsOn: toColumnDate(subject.end),
+        reason: subject.reason,
+        reportedBy: subject.reportedBy,
+        source: subject.source,
+      },
+    });
+  }
+
+  /** Apagar é para o que foi registrado errado. */
+  async deleteMovement(workerId: string, id: string): Promise<void> {
+    const removed = await this.prisma.movement.deleteMany({
+      where: { id, workerId },
+    });
+    if (removed.count === 0) {
+      throw new DomainError('Movimentação não encontrada.');
+    }
   }
 
   /** Os apelidos de uma obra. */

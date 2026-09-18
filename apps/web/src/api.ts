@@ -11,6 +11,8 @@ import type {
   HistoryLine,
   AgendaView,
   FoundView,
+  MovementSource,
+  WhereaboutsView,
   SiteDetailView,
   ReminderView,
   SiteView,
@@ -128,6 +130,33 @@ export const api = {
     request<{ nicknames: readonly string[] }>(
       `/funcionarios/${workerId}/apelidos`,
       { method: 'PUT', body: JSON.stringify({ nicknames }) },
+    ),
+
+  /** Onde a pessoa esteve: vínculo e movimentações temporárias. */
+  whereabouts: (workerId: string) =>
+    request<WhereaboutsView>(`/funcionarios/${workerId}/onde-esteve`),
+
+  /** Registro, e só registro: não muda a obra, a grade nem o pagamento. */
+  addMovement: (
+    workerId: string,
+    movement: {
+      readonly toSiteId: string;
+      readonly start: string;
+      readonly end: string;
+      readonly reason: string;
+      readonly reportedBy: string;
+      readonly source: MovementSource;
+    },
+  ) =>
+    request<{ id: string }>(`/funcionarios/${workerId}/movimentacoes`, {
+      method: 'POST',
+      body: JSON.stringify(movement),
+    }),
+
+  deleteMovement: (workerId: string, movementId: string) =>
+    request<{ ok: boolean }>(
+      `/funcionarios/${workerId}/movimentacoes/${movementId}`,
+      { method: 'DELETE' },
     ),
 
   /** Obra ou pessoa pelo nome, ou como é chamada. */

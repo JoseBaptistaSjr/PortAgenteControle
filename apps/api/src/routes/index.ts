@@ -25,6 +25,7 @@ import {
   FoodBaskets,
   Money,
   MonthlyReports,
+  Movements,
   Nicknames,
   Periods,
   Receipts,
@@ -288,6 +289,103 @@ export function registerRoutes(
         request.params.workerId,
         request.body.nicknames,
       ),
+  );
+
+  /**
+   * Onde a pessoa esteve: os trechos do vínculo e as movimentações
+   * temporárias, numa linha só. Registro — nada aqui muda a obra do cadastro,
+   * a grade ou quem paga a quinzena.
+   */
+  app.get<{ Params: { workerId: string } }>(
+    '/funcionarios/:workerId/onde-esteve',
+    async (request) => {
+      const person = await repository.registrationOf(request.params.workerId);
+      const names = new Map<string, string>(
+        (await repository.sites()).map((each) => [each.id, each.name] as const),
+      );
+      const nameOf = (id: string): string => names.get(id) ?? id;
+      const movements = await repository.movementsOf(person.id);
+      return {
+        worker: { id: person.id, name: person.name, siteId: person.siteId },
+        whereabouts: Movements.whereabouts(person.history, movements).map(
+          (each) =>
+            each.kind === 'VINCULO'
+              ? {
+                  kind: each.kind,
+                  site: nameOf(each.site),
+                  start: each.start,
+                  end: each.end ?? null,
+                  formatted: `${WorkDates.format(each.start)} a ${
+                    each.end === undefined ? 'hoje' : WorkDates.format(each.end)
+                  }`,
+                }
+              : {
+                  kind: each.kind,
+                  id: each.id,
+                  from: nameOf(each.from),
+                  site: nameOf(each.to),
+                  start: each.start,
+                  end: each.end,
+                  formatted: `${WorkDates.format(each.start)} a ${WorkDates.format(each.end)}`,
+                  reason: each.reason,
+                  reportedBy: each.reportedBy,
+                  source: each.source,
+                },
+        ),
+      };
+    },
+  );
+
+  app.post<{
+    Params: { workerId: string };
+    Body: {
+      toSiteId?: string;
+      start?: string;
+      end?: string;
+      reason?: string;
+      reportedBy?: string;
+      source?: string;
+    };
+  }>('/funcionarios/:workerId/movimentacoes', async (request, reply) => {
+    const body = request.body;
+    if (
+      body.toSiteId === undefined ||
+      body.start === undefined ||
+      body.end === undefined
+    ) {
+      throw new DomainError(
+        'Informe a obra de destino e o primeiro e o último dia da movimentação.',
+      );
+    }
+    const person = await repository.registrationOf(request.params.workerId);
+    const destination = await repository.site(body.toSiteId);
+    const subject = Movements.movement(
+      {
+        to: destination.id,
+        start: WorkDates.workDate(body.start),
+        end: WorkDates.workDate(body.end),
+        reason: body.reason ?? '',
+        reportedBy: body.reportedBy ?? '',
+        source: sourceOf(body.source),
+      },
+      person.history,
+      await repository.movementsOf(person.id),
+    );
+    const id = `movimentacao-${subject.start}-${randomUUID().slice(0, 8)}`;
+    await repository.createMovement(id, person.id, subject);
+    reply.code(201);
+    return { id };
+  });
+
+  app.delete<{ Params: { workerId: string; movementId: string } }>(
+    '/funcionarios/:workerId/movimentacoes/:movementId',
+    async (request) => {
+      await repository.deleteMovement(
+        request.params.workerId,
+        request.params.movementId,
+      );
+      return { ok: true };
+    },
   );
 
   /**
@@ -1941,4 +2039,18 @@ function monthFrom(
     throw new DomainError('Informe o mês no formato AAAA-MM, como 2026-08.');
   }
   return FoodBaskets.month(Number(match[1]), Number(match[2]));
+}
+
+const SOURCES = ['MANUAL', 'FOLHA_ASSINADA', 'ENCARREGADO', 'AJUSTE'] as const;
+
+/** De onde veio a informação — sem ela, é o próprio escritório: manual. */
+function sourceOf(value: string | undefined): (typeof SOURCES)[number] {
+  if (value === undefined || value === '') return 'MANUAL';
+  const found = SOURCES.find((each) => each === value);
+  if (found === undefined) {
+    throw new DomainError(
+      `Fonte "${value}" não existe: use manual, folha assinada, encarregado ou ajuste.`,
+    );
+  }
+  return found;
 }
