@@ -197,6 +197,16 @@ meias diárias e a observação — e, no fim, o quadro de atenção.
 > lançado, e por isso o papel não consegue discordar da tela. Ele sai de
 > quinzena aberta também: serve para conferir *antes* de fechar.
 
+A conta de cada pessoa também sai impressa, no **relatório de remuneração** — de
+uma obra ou da empresa inteira, com os totais de cada obra e da empresa.
+
+![O relatório de remuneração em PDF: uma tabela por obra com dias, diária, salário, gratificação, auxílio, bruto, desconto e o valor a receber, a composição dos dias embaixo de cada nome, e quem ficou fora do cálculo listado pelo nome](docs/imagens/remuneracao.png)
+
+> Cada número é o da tela, ao centavo — é a mesma conta, e o teste compara as
+> duas linha a linha. O que o papel acrescenta é o motivo: embaixo de cada nome,
+> os dias que compõem o pagamento e por que uma gratificação zerou; e quem não
+> foi calculado aparece pelo nome, nunca como um zero.
+
 A obra se cadastra no próprio painel — nome, local, tipo de folha e como a
 frequência chega —, e o **cadastro** de cada uma fica no link ao lado do nome
 dela: os dados da obra, desativar e reativar, e quem trabalha nela — nome,

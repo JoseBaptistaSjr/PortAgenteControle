@@ -1434,6 +1434,120 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('o relatório de remuneração', () => {
+    interface CalculoWorker {
+      name: string;
+      breakdown: {
+        outOfCalculation: boolean;
+        toReceive: { cents: number };
+      } | null;
+      paidAt?: string;
+    }
+    interface ReportLine {
+      kind: string;
+      name: string;
+      breakdown?: unknown;
+      paidAt?: string;
+    }
+    interface Report {
+      provisional: boolean;
+      sections: ReadonlyArray<{ site: string; lines: readonly ReportLine[] }>;
+      totals: { toReceive: { cents: number }; people: number };
+    }
+
+    const reportOf = async (period: string, query = ''): Promise<Report> =>
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${period}/relatorio-remuneracao${query}`,
+        })
+      ).json() as Report;
+
+    it.each([
+      ['fechada', CLOSED_PERIOD, false],
+      ['aberta', OPEN_PERIOD, true],
+    ])(
+      'na quinzena %s, cada linha é a da tela, ao centavo',
+      async (_label, period, provisional) => {
+        const report = await reportOf(period);
+        expect(report.provisional).toBe(provisional);
+
+        // Todas as obras cadastradas, e não uma lista fixa: outro teste desta
+        // suíte pode ter criado uma, e o relatório é da empresa inteira.
+        const obras = (
+          await app.inject({ method: 'GET', url: '/obras' })
+        ).json() as ReadonlyArray<{ id: string }>;
+
+        let totalDaTela = 0;
+        let pessoas = 0;
+        for (const { id: site } of obras) {
+          const calculo = (
+            await app.inject({
+              method: 'GET',
+              url: `/periodos/${period}/obras/${site}/calculo`,
+            })
+          ).json() as {
+            period: { site: string };
+            workers: readonly CalculoWorker[];
+          };
+          const section = report.sections.find(
+            (each) => each.site === calculo.period.site,
+          );
+          // Obra sem ninguém na quinzena não tem seção: nada a pagar nela.
+          if (calculo.workers.length === 0) continue;
+          expect(section).toBeDefined();
+
+          for (const worker of calculo.workers) {
+            pessoas += 1;
+            const line = section?.lines.find(
+              (each) => each.name === worker.name,
+            );
+            if (worker.breakdown === null) {
+              expect(line).toMatchObject({
+                kind: 'PAID_ELSEWHERE',
+                paidAt: worker.paidAt,
+              });
+            } else if (worker.breakdown.outOfCalculation) {
+              expect(line?.kind).toBe('OUT_OF_CALCULATION');
+            } else {
+              // O mesmo objeto, campo a campo: o papel não tem conta própria.
+              expect(line?.kind).toBe('CALCULATED');
+              expect(line?.breakdown).toEqual(worker.breakdown);
+              totalDaTela += worker.breakdown.toReceive.cents;
+            }
+          }
+        }
+
+        expect(report.totals.people).toBe(pessoas);
+        expect(report.totals.toReceive.cents).toBe(totalDaTela);
+      },
+    );
+
+    it('sai em PDF, da empresa inteira ou de uma obra só', async () => {
+      const inteiro = await app.inject({
+        method: 'GET',
+        url: `/periodos/${CLOSED_PERIOD}/relatorio-remuneracao.pdf`,
+      });
+      expect(inteiro.statusCode).toBe(200);
+      expect(inteiro.headers['content-type']).toBe('application/pdf');
+      expect(
+        (await PDFDocument.load(inteiro.rawPayload)).getPageCount(),
+      ).toBeGreaterThan(0);
+
+      const umaObra = await reportOf(CLOSED_PERIOD, `?obra=${SITE}`);
+      expect(umaObra.sections).toHaveLength(1);
+
+      const inexistente = await app.inject({
+        method: 'GET',
+        url: `/periodos/${CLOSED_PERIOD}/relatorio-remuneracao?obra=obra-que-nao-existe`,
+      });
+      expect(inexistente.statusCode).toBe(400);
+      expect((inexistente.json() as { erro: string }).erro).toMatch(
+        /não encontrada/,
+      );
+    });
+  });
+
   describe('a observação do período', () => {
     const noteOf = async (worker: string): Promise<string | undefined> => {
       const body = (

@@ -245,6 +245,12 @@ export const api = {
   closingReportUrl: (periodId: string) =>
     `/api/periodos/${periodId}/relatorio-fechamento.pdf`,
 
+  /** O relatório de remuneração em PDF: de uma obra, ou da empresa inteira. */
+  wageReportUrl: (periodId: string, siteId?: string) =>
+    `/api/periodos/${periodId}/relatorio-remuneracao.pdf${
+      siteId === undefined ? '' : `?obra=${encodeURIComponent(siteId)}`
+    }`,
+
   /** A observação do período. Texto vazio apaga o recado. */
   saveNote: (periodId: string, workerId: string, text: string) =>
     request<{ text: string }>(

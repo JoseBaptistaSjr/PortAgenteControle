@@ -25,6 +25,7 @@ import {
   periodNote,
   company as buildCompany,
   Wages,
+  WageReports,
   WorkDates,
   Workers,
   site as buildSite,
@@ -36,6 +37,7 @@ import { uniqueSlug } from '../slug.js';
 import { closingReportPdf } from '../pdf/closing-report-pdf.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 import { timesheetsPdf } from '../pdf/timesheet-pdf.js';
+import { wageReportPdf } from '../pdf/wage-report-pdf.js';
 
 /**
  * The vertical slice, over HTTP.
@@ -654,6 +656,95 @@ export function registerRoutes(
         .header(
           'Content-Disposition',
           `inline; filename="fechamento-${request.params.periodId}.pdf"`,
+        );
+      return Buffer.from(bytes);
+    },
+  );
+
+  /**
+   * O relatório de remuneração: a fórmula do `dominio.md` §5, por pessoa.
+   *
+   * Monta cada linha com a mesma entrada do cálculo e do recibo, e a conta é a
+   * do `Wages.calculate` — por isso o papel bate com a tela ao centavo. A obra
+   * é opcional: sem ela, sai a empresa inteira, uma seção por obra.
+   */
+  const wageReportOf = async (
+    periodId: string,
+    onlySite: string | undefined,
+  ): Promise<ReturnType<typeof WageReports.wageReport>> => {
+    const record = await repository.period(periodId);
+    const sites = await repository.sites();
+    const names = new Map(sites.map((each) => [each.id, each.name] as const));
+    const chosen =
+      onlySite === undefined
+        ? sites
+        : sites.filter((each) => each.id === onlySite);
+    if (chosen.length === 0) {
+      throw new DomainError(`Obra ${onlySite ?? ''} não encontrada.`);
+    }
+
+    const sections = [];
+    for (const site of chosen) {
+      const sitePeriod = await repository.sitePeriod(record.id, site.id);
+      const inputs = await repository.tallyInputs(sitePeriod);
+      if (inputs.length === 0) continue;
+
+      sections.push({
+        siteName: site.name,
+        people: inputs.map((input) => ({
+          name: input.worker.name,
+          base: input.base,
+          tally: Attendance.tallyPeriod(
+            sitePeriod.sitePeriod,
+            input.worker.id,
+            input.entries,
+            clock,
+            input.history,
+          ),
+          advance: input.advance,
+          ...(input.paidHere
+            ? {}
+            : {
+                paidAt: names.get(input.worker.siteId) ?? input.worker.siteId,
+              }),
+        })),
+      });
+    }
+
+    if (sections.length === 0) {
+      throw new DomainError(
+        'Ninguém trabalhou neste fechamento: não há remuneração a imprimir.',
+      );
+    }
+
+    return WageReports.wageReport(record.period, sections);
+  };
+
+  app.get<{ Params: { periodId: string }; Querystring: { obra?: string } }>(
+    '/periodos/:periodId/relatorio-remuneracao',
+    async (request) =>
+      present.wageReport(
+        await wageReportOf(request.params.periodId, request.query.obra),
+      ),
+  );
+
+  app.get<{ Params: { periodId: string }; Querystring: { obra?: string } }>(
+    '/periodos/:periodId/relatorio-remuneracao.pdf',
+    async (request, reply) => {
+      const report = await wageReportOf(
+        request.params.periodId,
+        request.query.obra,
+      );
+      const issuer = await repository.company();
+      const bytes = await wageReportPdf(
+        report,
+        issuer?.company.name ?? 'Empresa não cadastrada',
+      );
+      void reply
+        .type('application/pdf')
+        .header(
+          'Content-Disposition',
+          `inline; filename="remuneracao-${request.params.periodId}.pdf"`,
         );
       return Buffer.from(bytes);
     },

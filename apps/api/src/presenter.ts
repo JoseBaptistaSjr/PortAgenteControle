@@ -5,6 +5,9 @@ import type {
   PeriodTally,
   Receipt,
   WageBreakdown,
+  WageReport,
+  WageReportLine,
+  WageReportTotals,
 } from '@portagentecontrole/domain';
 import { Money, WorkDates, WorkedDays } from '@portagentecontrole/domain';
 import type { RegistrationRecord } from './repository.js';
@@ -84,6 +87,63 @@ export function breakdown(subject: WageBreakdown): Record<string, unknown> {
     gross: amount(subject.gross),
     advance: amount(subject.advance),
     advanceBalance: amount(subject.advanceBalance),
+    toReceive: amount(subject.toReceive),
+  };
+}
+
+/**
+ * The wage report on the wire.
+ *
+ * Every calculated line carries the same `breakdown` shape as `/calculo`, so a
+ * client can compare the two field by field — and the test does.
+ */
+export function wageReport(subject: WageReport): Record<string, unknown> {
+  return {
+    period: period(subject.period),
+    provisional: subject.provisional,
+    sections: subject.sections.map((section) => ({
+      site: section.siteName,
+      lines: section.lines.map(wageLine),
+      totals: wageTotals(section.totals),
+    })),
+    totals: wageTotals(subject.totals),
+  };
+}
+
+function wageLine(line: WageReportLine): Record<string, unknown> {
+  switch (line.kind) {
+    case 'CALCULATED':
+      return {
+        kind: line.kind,
+        name: line.workerName,
+        regime: line.regime,
+        dailyWage: amount(line.dailyWage),
+        fullWorkedDays: line.tally.fullWorkedDays,
+        absentDays: line.tally.absentDays,
+        partialDays: line.tally.partialDays,
+        waivedDays: line.tally.waivedDays,
+        breakdown: breakdown(line.breakdown),
+      };
+    case 'PAID_ELSEWHERE':
+      return { kind: line.kind, name: line.workerName, paidAt: line.paidAt };
+    case 'OUT_OF_CALCULATION':
+    case 'MISSING_WAGE':
+      return { kind: line.kind, name: line.workerName };
+  }
+}
+
+function wageTotals(subject: WageReportTotals): Record<string, unknown> {
+  return {
+    people: subject.people,
+    calculated: subject.calculated,
+    outOfCalculation: subject.outOfCalculation,
+    missingWage: subject.missingWage,
+    paidElsewhere: subject.paidElsewhere,
+    wages: amount(subject.wages),
+    bonus: amount(subject.bonus),
+    allowance: amount(subject.allowance),
+    gross: amount(subject.gross),
+    advance: amount(subject.advance),
     toReceive: amount(subject.toReceive),
   };
 }

@@ -311,6 +311,26 @@ preenche é um campo que alguém esquece, e aí o papel discorda da tela.
 Sai de fechamento **aberto** também, com os números do momento: ele existe para
 conferir antes de fechar.
 
+### O relatório de remuneração
+
+A conta da seção 5, pessoa por pessoa: dias pagos, diária, salário,
+gratificação, auxílio, bruto, desconto do adiantamento e o que resta a receber,
+com o total de cada obra e, quando há mais de uma, o da empresa. Sai de uma
+obra ou da empresa inteira.
+
+**Não tem conta própria.** Cada linha é o mesmo cálculo da tela e do recibo — um
+segundo jeito de somar os mesmos números seria uma segunda resposta.
+
+O que ele acrescenta é **quem não foi calculado, e por quê**, pelo nome e em
+separado: fora do cálculo é decisão, e falta de diária é pendência a corrigir
+no cadastro — misturar as duas manda corrigir o que nunca esteve errado, ou
+esconde o que está. Quem trocou de obra aparece na obra de onde saiu, dizendo
+onde é pago, e só soma lá. Gratificação zerada diz o motivo: perdida por falta
+ou meia diária, ou inexistente no regime.
+
+Quinzena aberta sai marcada como **prévia** em toda página, e o pé repete a
+fronteira da seção 5: é bruto, para conferência humana.
+
 ### O recibo
 
 Esqueleto fixo com três cláusulas opcionais:
@@ -481,14 +501,15 @@ junto saiu depois, e o fechamento passou a ser a revisão da empresa inteira
 
 ### 11.6 Os documentos da seção 8 que o código ainda não gera
 
-Cesta básica (seção 7), relatório mensal e relatório de remuneração impresso.
-Estavam fora do escopo por decisão; com o
+Cesta básica (seção 7) e relatório mensal. Estavam fora do escopo por
+decisão; com o
 [ADR 0013](adr/0013-uso-real.md) entraram, e o estado de cada um está no
 roadmap.
 
 As **folhas de ponto** saíram desta lista: semanal e diária são impressas em
 PDF, com quem estava na obra em cada dia. O **relatório de fechamento** também
-saiu: está impresso, com o quadro de atenção descrito na seção 8.
+saiu: está impresso, com o quadro de atenção descrito na seção 8. E o
+**relatório de remuneração**, impresso com a mesma conta da tela.
 
 Continuam fora: distinção entre primeira e segunda quinzena, empréstimo e
 salário-família.

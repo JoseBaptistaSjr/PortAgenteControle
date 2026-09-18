@@ -69,6 +69,16 @@ export { wageBase, BONUS_PER_DAY } from './wage-base.js';
 export type { WageBreakdown } from './wage.js';
 export * as Wages from './wage.js';
 
+export type {
+  WagePerson,
+  WageReport,
+  WageReportLine,
+  WageReportSection,
+  WageReportTotals,
+  WageSite,
+} from './wage-report.js';
+export * as WageReports from './wage-report.js';
+
 export * as Words from './amount-in-words.js';
 
 export type { Receipt, ReceiptLine, ReceiptInput } from './receipt.js';

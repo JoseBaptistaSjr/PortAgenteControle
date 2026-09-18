@@ -329,7 +329,23 @@ export function PeriodBoard({
               o relatório do fechamento
             </a>
             : ele mostra a quinzena inteira, obra por obra, com um quadro de
-            atenção.
+            atenção. A conta de cada pessoa sai no{' '}
+            <a
+              href={api.wageReportUrl(periodId, siteId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              relatório de remuneração da obra
+            </a>{' '}
+            ou{' '}
+            <a
+              href={api.wageReportUrl(periodId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              da empresa inteira
+            </a>
+            , também como prévia.
           </p>
           <button
             type="button"
@@ -360,6 +376,22 @@ export function PeriodBoard({
               rel="noreferrer"
             >
               o relatório do fechamento
+            </a>
+            . A conta de cada pessoa está no{' '}
+            <a
+              href={api.wageReportUrl(periodId, siteId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              relatório de remuneração da obra
+            </a>{' '}
+            e no{' '}
+            <a
+              href={api.wageReportUrl(periodId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              da empresa inteira
             </a>
             .
           </p>
