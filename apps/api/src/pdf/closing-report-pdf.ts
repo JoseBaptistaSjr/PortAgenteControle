@@ -6,9 +6,17 @@ import type {
   ReportTotals,
 } from '@portagentecontrole/domain';
 import { WorkDates } from '@portagentecontrole/domain';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import type { PDFFont, PDFPage } from 'pdf-lib';
-import { toWinAnsi, wrap } from './layout.js';
+import type { PDFDocument } from 'pdf-lib';
+import type { Fonts } from './report-sheet.js';
+import {
+  FADED,
+  INK,
+  MARGIN,
+  RULE,
+  ReportSheet,
+  WARNING,
+  openReport,
+} from './report-sheet.js';
 
 /**
  * O relatório do fechamento, como papel.
@@ -16,13 +24,6 @@ import { toWinAnsi, wrap } from './layout.js';
  * Nada é decidido aqui: as contagens e o quadro de atenção vêm do domínio.
  * Este arquivo mede, escreve e vira a página.
  */
-
-const A4 = { width: 595.28, height: 841.89 } as const;
-const MARGIN = 40;
-const INK = rgb(0.11, 0.11, 0.11);
-const FADED = rgb(0.42, 0.4, 0.37);
-const RULE = rgb(0.6, 0.58, 0.55);
-const WARNING = rgb(0.62, 0.16, 0.12);
 
 /** O que cada motivo do quadro de atenção quer dizer, em português. */
 const REASONS: Record<Attention, string> = {
@@ -61,24 +62,11 @@ const COLUMNS = [
 /** Respiro à direita de cada número, para ele não encostar no que vem depois. */
 const GUTTER = 8;
 
-interface Fonts {
-  readonly regular: PDFFont;
-  readonly bold: PDFFont;
-}
-
 export async function closingReportPdf(
   report: ClosingReport,
   companyName: string,
 ): Promise<Uint8Array> {
-  const document = await PDFDocument.create();
-  document.setTitle('Relatório de fechamento');
-  document.setProducer('PortAgenteControle');
-  document.setCreator('PortAgenteControle');
-
-  const fonts: Fonts = {
-    regular: await document.embedFont(StandardFonts.Helvetica),
-    bold: await document.embedFont(StandardFonts.HelveticaBold),
-  };
+  const { document, fonts } = await openReport('Relatório de fechamento');
 
   const sheet = new Sheet(document, fonts, report, companyName);
   sheet.summary();
@@ -88,20 +76,17 @@ export async function closingReportPdf(
   return document.save();
 }
 
-/** A folha que se escreve de cima para baixo, virando a página quando acaba. */
-class Sheet {
-  private page: PDFPage;
-  private y = 0;
-  private readonly width = A4.width - MARGIN * 2;
-
+class Sheet extends ReportSheet {
   constructor(
-    private readonly document: PDFDocument,
-    private readonly fonts: Fonts,
+    document: PDFDocument,
+    fonts: Fonts,
     private readonly report: ClosingReport,
-    private readonly companyName: string,
+    companyName: string,
   ) {
-    this.page = document.addPage([A4.width, A4.height]);
-    this.y = this.header();
+    super(document, fonts, {
+      title: 'RELATÓRIO DE FECHAMENTO',
+      subtitle: `${companyName} · ${WorkDates.format(report.period.start)} a ${WorkDates.format(report.period.end)}`,
+    });
   }
 
   summary(): void {
@@ -155,56 +140,15 @@ class Sheet {
     }
   }
 
-  /** O cabeçalho, repetido em toda página: uma folha solta tem de se explicar. */
-  private header(): number {
-    let y = A4.height - MARGIN;
-    const title = 'RELATÓRIO DE FECHAMENTO';
-    const width = this.fonts.bold.widthOfTextAtSize(toWinAnsi(title), 14);
-    this.page.drawText(toWinAnsi(title), {
-      x: MARGIN + (this.width - width) / 2,
-      y,
-      size: 14,
-      font: this.fonts.bold,
-      color: INK,
-    });
-    y -= 18;
-
-    const when = `${WorkDates.format(this.report.period.start)} a ${WorkDates.format(this.report.period.end)}`;
-    const subtitle = `${this.companyName} · ${when}`;
-    const subtitleWidth = this.fonts.regular.widthOfTextAtSize(
-      toWinAnsi(subtitle),
-      9,
-    );
-    this.page.drawText(toWinAnsi(subtitle), {
-      x: MARGIN + (this.width - subtitleWidth) / 2,
-      y,
-      size: 9,
-      font: this.fonts.regular,
-      color: FADED,
-    });
-    y -= 14;
-    this.page.drawLine({
-      start: { x: MARGIN, y },
-      end: { x: MARGIN + this.width, y },
-      thickness: 0.7,
-      color: INK,
-    });
-    return y - 16;
-  }
-
   private columns(): void {
     let x = MARGIN;
     for (const column of COLUMNS) {
       const width = this.width * column.share;
-      this.write(
-        column.label,
-        column.align === 'right'
-          ? x + width - GUTTER - this.textWidth(column.label, 8, true)
-          : x,
-        8,
-        true,
-        FADED,
-      );
+      if (column.align === 'right') {
+        this.writeRight(column.label, x + width - GUTTER, 8, true, FADED);
+      } else {
+        this.write(column.label, x, 8, true, FADED);
+      }
       x += width;
     }
     this.y -= 4;
@@ -240,70 +184,19 @@ class Sheet {
       const color = line.attention.length > 0 && index === 0 ? WARNING : INK;
 
       if (column === NOTE_COLUMN) {
-        this.y = top;
         for (const part of note) {
           this.write(part, x + GUTTER, 8, false, color);
           this.y -= 11;
         }
         this.y = top;
+      } else if (column.align === 'right') {
+        this.writeRight(value, x + width - GUTTER, 8, false, color);
       } else {
-        this.write(
-          value,
-          column.align === 'right'
-            ? x + width - GUTTER - this.textWidth(value, 8)
-            : x,
-          8,
-          false,
-          color,
-        );
+        this.write(value, x, 8, false, color);
       }
       x += width;
     });
     this.y = top - Math.max(13, note.length * 11 + 2);
-  }
-
-  private paragraph(text: string, width: number): readonly string[] {
-    if (text === '') return [];
-    return wrap(text, width, (part) =>
-      this.fonts.regular.widthOfTextAtSize(toWinAnsi(part), 8),
-    );
-  }
-
-  /** Vira a página quando o que vem não cabe, e reescreve o cabeçalho. */
-  private room(needed: number): void {
-    if (this.y - needed > MARGIN) return;
-    this.page = this.document.addPage([A4.width, A4.height]);
-    this.y = this.header();
-  }
-
-  private write(
-    text: string,
-    x: number,
-    size: number,
-    bold = false,
-    color = INK,
-  ): void {
-    this.page.drawText(toWinAnsi(text), {
-      x,
-      y: this.y,
-      size,
-      font: bold ? this.fonts.bold : this.fonts.regular,
-      color,
-    });
-  }
-
-  private textWidth(text: string, size: number, bold = false): number {
-    const font = bold ? this.fonts.bold : this.fonts.regular;
-    return font.widthOfTextAtSize(toWinAnsi(text), size);
-  }
-
-  private rule(color = INK): void {
-    this.page.drawLine({
-      start: { x: MARGIN, y: this.y },
-      end: { x: MARGIN + this.width, y: this.y },
-      thickness: 0.7,
-      color,
-    });
   }
 }
 

@@ -21,6 +21,29 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A remuneração passou a sair impressa, com a mesma conta da tela
+
+**Data:** 2026-09-18
+
+A conta de cada pessoa — dias pagos, diária, salário, gratificação, auxílio,
+bruto, desconto e o que resta a receber — sai agora num **relatório de
+remuneração** em PDF, de uma obra ou da empresa inteira, com o total de cada
+obra e o da empresa — `dominio.md` §8.
+
+**Não é uma segunda conta.** Cada linha vem do mesmo cálculo da tela e do
+recibo, e o teste compara os dois campo a campo: o papel não tem como dar um
+centavo diferente.
+
+**Ninguém some.** Quem está fora do cálculo, quem está sem valor de diária e
+quem é pago em outra obra aparecem pelo nome, cada um com o seu motivo — e
+uma pessoa sem diária não impede o relatório de sair, porque essa lista é
+justamente o que o escritório precisa ver inteira. Gratificação zerada diz se
+foi perdida ou se o regime da pessoa não tem gratificação.
+
+Quinzena aberta sai marcada como **prévia** em toda página.
+
+---
+
 ## O fechamento passou a sair impresso, com o que merece atenção separado
 
 **Data:** 2026-09-18

@@ -306,9 +306,13 @@ possível, mas obriga a manter o original aberto ao lado.
       cálculo, adiantamento em aberto —, nunca de uma marcação à mão. A
       observação do período sai inteira, na linha da pessoa.
 
-- [ ] **relatório de remuneração impresso** — a fórmula do §5, por
-      funcionário.
-      **Pronto quando:** os valores impressos são os da tela, ao centavo.
+- [x] **relatório de remuneração impresso** — a fórmula do §5, por
+      funcionário, em PDF: de uma obra ou da empresa inteira, com o total de
+      cada obra e o da empresa. Cada valor sai da mesma conta da tela e do
+      recibo, e o teste compara os dois campo a campo. Quem ficou fora do
+      cálculo, quem está sem diária e quem é pago em outra obra aparecem pelo
+      nome, separados; gratificação zerada diz se foi perdida ou se o regime
+      não a tem. Quinzena aberta sai marcada como prévia.
 
 - [ ] **cesta básica** — `dominio.md` §7, divergência 11.6. Traz a regra da
       admissão depois do dia 10, e o meio dia passa a desclassificar — o que
