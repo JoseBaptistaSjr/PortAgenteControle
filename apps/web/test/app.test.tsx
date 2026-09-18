@@ -585,6 +585,78 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
   });
 });
 
+describe('a empresa que emite o recibo', () => {
+  const stubCompany = (company: unknown): void => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        if (method !== 'GET') {
+          posted.push({
+            url,
+            method,
+            body:
+              init?.body === undefined
+                ? undefined
+                : JSON.parse(String(init.body)),
+          });
+          return new Response(JSON.stringify({ ok: true }));
+        }
+        return new Response(
+          JSON.stringify(url === '/api/empresa' ? company : SITES),
+        );
+      }),
+    );
+  };
+
+  it('salva nome e cidade, e diz que sem ela não sai recibo', async () => {
+    stubCompany({ configured: false, name: '', city: '', hasLogo: false });
+    window.location.hash = '#/empresa';
+    render(<App />);
+    await screen.findByText('Empresa que emite o recibo');
+    expect(screen.getByText(/Sem este cadastro não sai/)).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('Nome'), {
+      target: { value: 'Construtora Exemplo Ltda' },
+    });
+    fireEvent.change(screen.getByLabelText('Cidade'), {
+      target: { value: 'Cidade Inventada' },
+    });
+    fireEvent.click(screen.getByText('Salvar empresa'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      method: 'PUT',
+      url: '/api/empresa',
+      // Sem escolher arquivo, o logo que está não é tocado.
+      body: { name: 'Construtora Exemplo Ltda', city: 'Cidade Inventada' },
+    });
+    expect(posted[0]?.body).not.toHaveProperty('logo');
+  });
+
+  it('tira o logo mandando ausência, e não um arquivo vazio', async () => {
+    stubCompany({
+      configured: true,
+      name: 'Construtora Exemplo Ltda',
+      city: 'Cidade Inventada',
+      hasLogo: true,
+    });
+    window.location.hash = '#/empresa';
+    render(<App />);
+    await screen.findByText('Empresa que emite o recibo');
+
+    fireEvent.click(screen.getByText('Tirar o logo'));
+    fireEvent.click(screen.getByText('Salvar empresa'));
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.body).toMatchObject({ logo: null });
+  });
+});
+
 describe('o recibo de uma quinzena aberta', () => {
   it('diz que é prévia antes de qualquer outra coisa', async () => {
     vi.stubGlobal(
@@ -600,6 +672,8 @@ describe('o recibo de uma quinzena aberta', () => {
               total: { cents: 34388, formatted: 'R$ 343,88' },
               totalInWords: 'trezentos e quarenta e três reais',
               statement: 'Recebi de Obra Rua Inventada…',
+              company: 'Construtora Exemplo Ltda',
+              place: 'CIDADE INVENTADA, 26/08/2026',
               notice: 'Documento de conferência.',
               provisional:
                 'PRÉVIA — a quinzena ainda está aberta e os valores podem mudar até o fechamento.',

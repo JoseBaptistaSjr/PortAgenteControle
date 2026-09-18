@@ -12,6 +12,9 @@ export * as WorkDates from './work-date.js';
 export type { SiteId, WorkerId } from './ids.js';
 export { siteId, workerId } from './ids.js';
 
+export type { Company } from './company.js';
+export { company } from './company.js';
+
 export type {
   AttendanceControl,
   SheetType,

@@ -9,6 +9,7 @@ import * as Money from '../src/money.js';
 import * as Periods from '../src/period.js';
 import type { PeriodStatus } from '../src/period.js';
 import * as Receipts from '../src/receipt.js';
+import { company } from '../src/company.js';
 import { site } from '../src/site.js';
 import * as WorkDates from '../src/work-date.js';
 import { wageBase } from '../src/wage-base.js';
@@ -35,6 +36,7 @@ const siteNamed = (id: ReturnType<typeof siteId>, name: string) =>
   });
 
 const SITE = siteNamed(SITE_ID, 'Obra Rua Inventada');
+const COMPANY = company('Construtora Exemplo Ltda', 'Cidade Inventada');
 const WORKER = worker(WORKER_ID, 'Fulano de Tal', SITE_ID);
 
 const day = (text: string) => WorkDates.workDate(text);
@@ -87,6 +89,8 @@ const build = (options: {
     Advances.paidInFull(options.advance ?? Money.brl(0)),
   );
   return Receipts.receipt({
+    company: COMPANY,
+    issuedOn: day('2026-08-20'),
     worker: WORKER,
     site: SITE,
     period,
@@ -213,7 +217,15 @@ describe('what the receipt refuses to be', () => {
     );
 
     expect(() =>
-      Receipts.receipt({ worker: WORKER, site: SITE, period, base, breakdown }),
+      Receipts.receipt({
+        company: COMPANY,
+        issuedOn: day('2026-08-20'),
+        worker: WORKER,
+        site: SITE,
+        period,
+        base,
+        breakdown,
+      }),
     ).toThrow(/fora do cálculo neste período/);
   });
 
@@ -228,6 +240,8 @@ describe('what the receipt refuses to be', () => {
 
     expect(() =>
       Receipts.receipt({
+        company: COMPANY,
+        issuedOn: day('2026-08-20'),
         worker: WORKER,
         site: other,
         period,
@@ -243,12 +257,18 @@ describe('the wording', () => {
     // The ordinary fortnight: closed, nothing written down, ten workdays paid.
     const receipt = build({});
 
+    // Quem paga é a empresa, e é o nome dela que abre a frase; a obra diz de
+    // onde vieram as diárias.
     expect(receipt.statement).toBe(
-      'Recebi de Obra Rua Inventada a importância de R$ 1.375,50 ' +
+      'Recebi de Construtora Exemplo Ltda a importância de R$ 1.375,50 ' +
         '(mil trezentos e setenta e cinco reais e cinquenta centavos), ' +
-        'referente às diárias apuradas no período de 01/08/2026 a 15/08/2026, ' +
-        'pelo que firmo o presente recibo.',
+        'referente às diárias apuradas na obra Obra Rua Inventada no período ' +
+        'de 01/08/2026 a 15/08/2026, pelo que firmo o presente recibo.',
     );
+    expect(receipt.companyName).toBe('Construtora Exemplo Ltda');
+    // A praça e a data fecham o documento, e a cidade vai em maiúsculas.
+    expect(receipt.place).toBe('CIDADE INVENTADA, 20/08/2026');
+    expect(Receipts.render(receipt)).toContain('CIDADE INVENTADA, 20/08/2026');
     expect(receipt.notice).toMatch(/Não substitui folha de pagamento/);
   });
 

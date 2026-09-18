@@ -2,6 +2,7 @@ import type {
   AdvanceView,
   RegistrationView,
   CalculationView,
+  CompanyView,
   PeriodTallyView,
   ReceiptView,
   SiteDetails,
@@ -61,6 +62,23 @@ function kindOf(choice: EntryChoice): string {
 
 export const api = {
   sites: () => request<readonly SiteSummary[]>('/obras'),
+
+  /** A empresa que emite o recibo. */
+  company: () => request<CompanyView>('/empresa'),
+
+  /** Gravar a empresa. `logo` ausente mantém o que está; `null` tira. */
+  saveCompany: (values: {
+    readonly name: string;
+    readonly city: string;
+    readonly logo?: string | null;
+  }) =>
+    request<CompanyView>('/empresa', {
+      method: 'PUT',
+      body: JSON.stringify(values),
+    }),
+
+  /** O logo, por endereço — é imagem, e quem exibe é o navegador. */
+  companyLogoUrl: () => '/api/empresa/logo',
 
   site: (siteId: string) => request<SiteView>(`/obras/${siteId}`),
 

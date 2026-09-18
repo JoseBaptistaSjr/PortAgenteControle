@@ -39,6 +39,19 @@ enum EntryKind {
   ABSENCE
 }
 
+/// A empresa que emite o recibo — uma linha só, com id fixo.
+///
+/// Não é constante no código: o nome de uma empresa de verdade é dado real, e
+/// este repositório é público. Fica aqui, cadastrado pela tela, e entra no
+/// backup com o resto. O logo é opcional — recibo sem logo é recibo.
+model Company {
+  id       String  @id
+  name     String
+  city     String
+  logo     Bytes?
+  logoType String?
+}
+
 /// Which attendance sheet a site prints.
 enum SheetType {
   SEMANAL

@@ -134,7 +134,16 @@ export interface CalculationView {
   }>;
 }
 
+/** Quem emite o recibo. Sem ela, não há recibo a emitir. */
+export interface CompanyView {
+  readonly configured: boolean;
+  readonly name: string;
+  readonly city: string;
+  readonly hasLogo: boolean;
+}
+
 export interface ReceiptView {
+  readonly company: string;
   readonly worker: string;
   readonly site: string;
   readonly lines: ReadonlyArray<{
@@ -146,6 +155,8 @@ export interface ReceiptView {
   readonly total: Amount;
   readonly totalInWords: string;
   readonly statement: string;
+  /** A praça e a data: "CIDADE INVENTADA, 19/09/2026". */
+  readonly place: string;
   readonly notice: string;
   /** Presente enquanto a quinzena está aberta: o recibo é prévia e diz isso. */
   readonly provisional?: string;

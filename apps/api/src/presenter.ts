@@ -91,6 +91,7 @@ export function breakdown(subject: WageBreakdown): Record<string, unknown> {
 export function receipt(subject: Receipt): Record<string, unknown> {
   return {
     worker: subject.workerName,
+    company: subject.companyName,
     site: subject.siteName,
     start: subject.start,
     end: subject.end,
@@ -105,6 +106,7 @@ export function receipt(subject: Receipt): Record<string, unknown> {
     total: amount(subject.total),
     totalInWords: subject.totalInWords,
     statement: subject.statement,
+    place: subject.place,
     notice: subject.notice,
     ...(subject.provisional === undefined
       ? {}

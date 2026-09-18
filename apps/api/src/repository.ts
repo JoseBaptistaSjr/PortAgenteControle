@@ -4,6 +4,7 @@ import type {
   EmploymentHistory,
   Period,
   SheetCandidate,
+  Company,
   Site,
   SiteDetails,
   SitePeriod,
@@ -15,6 +16,7 @@ import type {
 import {
   Advances,
   BONUS_PER_DAY,
+  company as buildCompany,
   DomainError,
   Employments,
   Entries,
@@ -46,6 +48,15 @@ export interface SitePeriodRecord {
   readonly id: string;
   readonly siteName: string;
   readonly sitePeriod: SitePeriod;
+}
+
+/** A linha única da empresa: só existe uma, e o id dela é fixo. */
+const COMPANY_ID = 'empresa';
+
+/** A empresa e, se houver, o logo que o recibo imprime. */
+export interface CompanyRecord {
+  readonly company: Company;
+  readonly logo?: { readonly bytes: Uint8Array; readonly type: string };
 }
 
 /** O cadastro de uma pessoa, como está guardado. */
@@ -81,6 +92,53 @@ export interface WorkerTallyInput {
 
 export class Repository {
   constructor(private readonly prisma: PrismaClient) {}
+
+  /**
+   * A empresa que emite o recibo, com o logo se houver.
+   *
+   * Uma linha só, de id fixo: o sistema atende uma empresa. Ausente até alguém
+   * cadastrar — e ausente não é erro aqui, é o que bloqueia o recibo com
+   * explicação.
+   */
+  async company(): Promise<CompanyRecord | undefined> {
+    const row = await this.prisma.company.findUnique({
+      where: { id: COMPANY_ID },
+    });
+    if (row === null) return undefined;
+    return {
+      company: buildCompany(row.name, row.city),
+      ...(row.logo !== null && row.logoType !== null
+        ? { logo: { bytes: row.logo, type: row.logoType } }
+        : {}),
+    };
+  }
+
+  /**
+   * Gravar a empresa. `logo` ausente mantém o que estava; `null` tira o logo.
+   */
+  async saveCompany(
+    subject: Company,
+    logo:
+      { readonly bytes: Uint8Array; readonly type: string } | null | undefined,
+  ): Promise<void> {
+    const image =
+      logo === undefined
+        ? {}
+        : logo === null
+          ? { logo: null, logoType: null }
+          : { logo: Buffer.from(logo.bytes), logoType: logo.type };
+
+    await this.prisma.company.upsert({
+      where: { id: COMPANY_ID },
+      create: {
+        id: COMPANY_ID,
+        name: subject.name,
+        city: subject.city,
+        ...image,
+      },
+      update: { name: subject.name, city: subject.city, ...image },
+    });
+  }
 
   /** Every site, active or not, by name. */
   async sites(): Promise<readonly Site[]> {

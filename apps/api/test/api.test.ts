@@ -1350,6 +1350,102 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('a empresa que emite o recibo', () => {
+    it('vem do cadastro, com o logo, e aparece no recibo', async () => {
+      const cadastro = (
+        await app.inject({ method: 'GET', url: '/empresa' })
+      ).json() as { configured: boolean; name: string; hasLogo: boolean };
+      expect(cadastro).toMatchObject({
+        configured: true,
+        name: 'Construtora Exemplo Ltda',
+        hasLogo: true,
+      });
+
+      const logo = await app.inject({ method: 'GET', url: '/empresa/logo' });
+      expect(logo.statusCode).toBe(200);
+      expect(logo.headers['content-type']).toBe('image/png');
+
+      const recibo = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/funcionarios/${WORKER}/recibo`,
+        })
+      ).json() as { text: string; place: string };
+      // Quem paga abre a frase, e a praça fecha o documento.
+      expect(recibo.text).toContain('Recebi de Construtora Exemplo Ltda');
+      expect(recibo.place).toBe('CIDADE INVENTADA, 26/08/2026');
+    });
+
+    it('recusa nome ou cidade em branco', async () => {
+      const semNome = await app.inject({
+        method: 'PUT',
+        url: '/empresa',
+        payload: { name: '  ', city: 'Cidade Inventada' },
+      });
+      expect(semNome.statusCode).toBe(400);
+      expect((semNome.json() as { erro: string }).erro).toMatch(
+        /Nome da empresa não pode ser vazio/,
+      );
+
+      const semCidade = await app.inject({
+        method: 'PUT',
+        url: '/empresa',
+        payload: { name: 'Construtora Exemplo Ltda', city: '' },
+      });
+      expect((semCidade.json() as { erro: string }).erro).toMatch(
+        /é a praça do recibo/,
+      );
+    });
+
+    it('recusa logo que não é imagem, e o grande demais', async () => {
+      const tipo = await app.inject({
+        method: 'PUT',
+        url: '/empresa',
+        payload: {
+          name: 'Construtora Exemplo Ltda',
+          city: 'Cidade Inventada',
+          logo: 'data:application/pdf;base64,QQ==',
+        },
+      });
+      expect(tipo.statusCode).toBe(400);
+      expect((tipo.json() as { erro: string }).erro).toMatch(/PNG ou JPEG/);
+
+      const grande = await app.inject({
+        method: 'PUT',
+        url: '/empresa',
+        payload: {
+          name: 'Construtora Exemplo Ltda',
+          city: 'Cidade Inventada',
+          logo: `data:image/png;base64,${'A'.repeat(500_000)}`,
+        },
+      });
+      expect(grande.statusCode).toBe(400);
+      expect((grande.json() as { erro: string }).erro).toMatch(
+        /o limite é 300 KB/,
+      );
+    });
+
+    it('sem empresa cadastrada, não há recibo a emitir', async () => {
+      // O papel diria de quem a pessoa recebeu sem dizer de quem.
+      const guardada = await prisma.company.findUnique({
+        where: { id: 'empresa' },
+      });
+      await prisma.company.deleteMany();
+      try {
+        const response = await app.inject({
+          method: 'GET',
+          url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/funcionarios/${WORKER}/recibo`,
+        });
+        expect(response.statusCode).toBe(400);
+        expect((response.json() as { erro: string }).erro).toMatch(
+          /Cadastre os dados da empresa antes de emitir recibo/,
+        );
+      } finally {
+        if (guardada !== null) await prisma.company.create({ data: guardada });
+      }
+    });
+  });
+
   describe('as folhas de ponto', () => {
     // A obra 1 é de folha semanal; a 2, diária; a 3 não usa folha.
     const paginas = async (url: string): Promise<number> => {

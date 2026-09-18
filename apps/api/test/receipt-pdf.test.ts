@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import type { Receipt } from '@portagentecontrole/domain';
 import { Money, WorkDates } from '@portagentecontrole/domain';
+import { inventedLogo } from '../seed/logo.js';
 import { receiptsPdf } from '../src/pdf/receipt-pdf.js';
 
 const receipt = (worker: string, withAdvance = false): Receipt =>
   ({
+    companyName: 'Construtora Exemplo Ltda',
+    place: 'CIDADE INVENTADA, 20/08/2026',
     workerName: worker,
     siteName: 'Obra Rua Inventada',
     start: WorkDates.workDate('2026-08-01'),
@@ -63,6 +66,20 @@ describe('the receipt as a sheet', () => {
       },
     ]);
     expect(await pageCount(bytes)).toBe(1);
+  });
+
+  it('imprime o logo da empresa quando há um', async () => {
+    // O logo é embutido uma vez e usado nas páginas; sem ele, a folha sai
+    // igual, e continua sendo recibo.
+    const logo = inventedLogo();
+    const comLogo = await receiptsPdf([receipt('Alfa Fulano')], {
+      bytes: logo,
+      type: 'image/png',
+    });
+    const semLogo = await receiptsPdf([receipt('Alfa Fulano')]);
+
+    expect(await pageCount(comLogo)).toBe(1);
+    expect(comLogo.byteLength).toBeGreaterThan(semLogo.byteLength);
   });
 
   it('says there is nothing to sign instead of handing over an empty file', async () => {

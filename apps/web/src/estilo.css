@@ -305,6 +305,29 @@ tbody th {
   color: var(--pendente);
 }
 
+/* O recibo diz de quem se recebeu, e o logo é da empresa, não da obra. */
+.empresa {
+  font-size: 0.8em;
+  font-weight: normal;
+  color: var(--pendente);
+}
+
+.praca {
+  margin-top: 1rem;
+  text-transform: none;
+}
+
+.logo {
+  max-height: 3rem;
+  vertical-align: middle;
+  margin-right: 0.6rem;
+}
+
+.ver-empresa {
+  margin-left: 0.4rem;
+  font-size: 0.8rem;
+}
+
 /* As folhas saem de uma data escolhida uma vez, e valem para todos os links. */
 .folhas {
   display: flex;
