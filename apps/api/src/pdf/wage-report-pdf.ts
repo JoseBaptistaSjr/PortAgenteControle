@@ -190,6 +190,11 @@ class Sheet extends ReportSheet {
     this.write(
       [
         daysDetail(line.tally),
+        // O dia abonado que foi pago — só regime próprio com carteira: sem
+        // dizer, "Dias" maior que os dias trabalhados parece erro de conta.
+        ...(breakdown.waivedPaidHalfDays > 0
+          ? [`${WorkedDays.format(breakdown.waivedPaidHalfDays)} de abono pago`]
+          : []),
         ...(breakdown.bonusForfeited ? ['gratificação perdida'] : []),
         ...(line.regime === 'SEM_GRATIFICACAO'
           ? ['sem gratificação no regime']

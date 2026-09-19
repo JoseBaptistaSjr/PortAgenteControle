@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Bond } from '../src/worker.js';
 import * as Advances from '../src/advance.js';
 import * as Attendance from '../src/attendance.js';
 import { fixedClock } from '../src/clock.js';
@@ -58,6 +59,7 @@ const build = (options: {
    * now, so a receipt for one day asks for a one-day period. */
   readonly from?: string;
   readonly to?: string;
+  readonly bond?: Bond;
 }) => {
   const status = options.status ?? 'CLOSED';
   const period =
@@ -75,6 +77,8 @@ const build = (options: {
     Money.brl(137, 55),
     options.bonusPerDay ?? Money.brl(0),
     options.allowance ?? Money.brl(0),
+    'PROPRIO',
+    options.bond ?? 'NAO_INFORMADO',
   );
   const tally = Attendance.tallyPeriod(
     period,
@@ -146,6 +150,23 @@ describe('the optional clauses', () => {
       'Auxílio',
     ]);
     expect(receipt.advance).toBe(2000);
+  });
+
+  it('diz quantas das diárias são de abono, quando o abono paga', () => {
+    // Um dia que ninguém trabalhou, pago: sem dizer, o papel parece errado.
+    const receipt = build({
+      entries: [Entries.absence(WORKER_ID, day('2026-08-03'), true)],
+      bond: 'COM_CARTEIRA',
+    });
+    expect(receipt.lines[0]?.label).toBe(
+      'Diárias (10 × R$ 137,55, 1 de abono)',
+    );
+
+    // Para quem o abono não paga, o dia some, e não há o que dizer.
+    const other = build({
+      entries: [Entries.absence(WORKER_ID, day('2026-08-03'), true)],
+    });
+    expect(other.lines[0]?.label).toBe('Diárias (9 × R$ 137,55)');
   });
 
   it('drops the bonus clause entirely when an absence wiped it', () => {

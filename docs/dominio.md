@@ -239,8 +239,19 @@ Um dia de `FALTA` ou `MEIO_DIA` pode ser marcado como **abonado**. O abono tem
 impede aquele dia de zerar a gratificação do período, e impede aquele dia de
 tirar a cesta básica (seção 7, [ADR 0017](adr/0017-cesta-basica.md)).
 
-Ele **não** transforma o dia em `OK`, **não** acrescenta dia ao salário e
-**não** altera nenhum outro valor. É deliberadamente estreito.
+**O que o dia abonado paga depende de quem é a pessoa** — decisão do dono do
+produto em 2026-09-19:
+
+| Quem | Falta abonada | Meia diária abonada |
+|---|---|---|
+| regime **próprio** e **com carteira** | a diária inteira | a diária inteira |
+| todos os outros — sem gratificação, terceirizado, sem carteira, diarista | nada: um dia a menos | meia diária, como sem o abono |
+
+Em nenhum caso o dia abonado ganha a gratificação daquele dia: ela premia o dia
+trabalhado. E para ninguém ele zera a gratificação da quinzena. O vínculo que
+vale é o **congelado** no fechamento, como a diária (seção 4).
+
+Ele **não** transforma o dia em `OK` e **não** altera nenhum outro valor.
 
 **O feriado se abona de uma vez.** Na quinzena aberta, um dia útil de uma obra
 inteira se abona num gesto: quem não tem lançamento fica com falta abonada, e
@@ -257,8 +268,9 @@ Enquanto a quinzena está aberta, o cálculo lê o **cadastro como ele está**, 
 conta é prévia: uma diária mudada no meio da quinzena alcança a quinzena.
 
 Quando a quinzena é **fechada**, os valores vigentes no cadastro de cada
-funcionário são **copiados** para ela: valor da diária, regime, auxílio e a
-gratificação do projeto. Dali em diante o cálculo dela lê a **cópia**, nunca o
+funcionário são **copiados** para ela: valor da diária, regime, auxílio, a
+gratificação do projeto e o **vínculo** — que decide se o dia abonado é pago
+(seção 3). Dali em diante o cálculo dela lê a **cópia**, nunca o
 cadastro atual — inclusive se ela for reaberta para correção: a cópia fica, e
 fechar de novo só copia de quem ainda não tinha.
 
@@ -275,6 +287,8 @@ Se o valor da diária estiver ausente no momento do congelamento, a base guarda
 
 ```
 dias contados  = dias OK + dias ATESTADO + 0,5 × dias MEIO_DIA
+                 + (só regime próprio com carteira)
+                   dias FALTA abonados + 0,5 × dias MEIO_DIA abonados
 salário        = diária congelada × dias contados
 gratificação   = 30 × dias OK
                  zerada no período inteiro se houver

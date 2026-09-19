@@ -234,7 +234,9 @@ export function PeriodBoard({
           exceção — falta → falta abonada → atestado → meia diária → meia
           abonada → volta a presente. <strong>Clique direito</strong> (ou
           Shift+clique) volta um passo. Dia que ainda não chegou não se lança.
-          Uma falta zera a gratificação da quinzena inteira; abonada, não.{' '}
+          Uma falta zera a gratificação da quinzena inteira; abonada, não. O dia
+          abonado paga a diária só a quem é do regime próprio com carteira — sem
+          a gratificação dele —; para os demais, é um dia a menos.{' '}
           <strong>Os valores são prévia</strong>: lançamentos, cadastro e
           cobranças podem mudar até você fechar a quinzena.
         </p>

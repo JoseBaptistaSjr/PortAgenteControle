@@ -141,7 +141,13 @@ function linesOf(
   // chegar aqui sem ela é impossível, e o tipo é que ainda não sabe disso.
   if (breakdown.paidHalfDays > 0 && base.dailyWage !== undefined) {
     lines.push({
-      label: `Diárias (${WorkedDays.format(breakdown.paidHalfDays)} × ${Money.format(base.dailyWage)})`,
+      // Quando o abono pagou algum dia, o papel diz quantos: um dia que
+      // ninguém trabalhou, pago sem explicação, parece erro de conta.
+      label: `Diárias (${WorkedDays.format(breakdown.paidHalfDays)} × ${Money.format(base.dailyWage)}${
+        breakdown.waivedPaidHalfDays > 0
+          ? `, ${WorkedDays.format(breakdown.waivedPaidHalfDays)} de abono`
+          : ''
+      })`,
       amount: breakdown.wages,
     });
   }

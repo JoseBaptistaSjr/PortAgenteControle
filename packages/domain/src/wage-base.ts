@@ -2,6 +2,7 @@ import { DomainError } from './errors.js';
 import type { Cents } from './money.js';
 import { ZERO } from './money.js';
 import * as Money from './money.js';
+import type { Bond } from './worker.js';
 
 /**
  * How one person is paid — and it is an axis of its own.
@@ -59,6 +60,13 @@ export interface WageBase {
   readonly bonusPerDay: Cents;
   /** A fixed amount for the period, independent of days worked. */
   readonly allowance: Cents;
+  /**
+   * The tie with the company, frozen with the rest — because it changes money:
+   * only `PROPRIO` with `COM_CARTEIRA` is paid for an excused day (ADR 0007,
+   * revised). Read live, changing someone's tie tomorrow would change a
+   * fortnight already settled.
+   */
+  readonly bond: Bond;
 }
 
 /**
@@ -75,16 +83,37 @@ export interface WageBase {
  */
 export const BONUS_PER_DAY: Cents = Money.brl(30);
 
+/**
+ * A base for one period.
+ *
+ * The tie defaults to `NAO_INFORMADO`, the cautious reading: whoever it is not
+ * said to be on the books is not paid for an excused day.
+ */
 export function wageBase(
   dailyWage: Cents | undefined,
   bonusPerDay: Cents = ZERO,
   allowance: Cents = ZERO,
   regime: WageRegime = 'PROPRIO',
+  bond: Bond = 'NAO_INFORMADO',
 ): WageBase {
   if (dailyWage !== undefined) refuseNegative(dailyWage, 'A diária');
   refuseNegative(bonusPerDay, 'A gratificação por diária');
   refuseNegative(allowance, 'O auxílio');
-  return { regime, dailyWage, bonusPerDay, allowance };
+  return { regime, dailyWage, bonusPerDay, allowance, bond };
+}
+
+/**
+ * Whether an excused day is paid — the product owner's rule (ADR 0007,
+ * revised on 2026-09-19).
+ *
+ * Only the ordinary regime **on the books** is: an excused absence pays the
+ * whole daily wage, and an excused half day is completed to a whole one —
+ * without the bonus of that day, which rewards a day worked. Everybody else —
+ * without bonus, outsourced, off the books, day labourers — loses the day,
+ * and keeps the bonus of the fortnight, which is what the abono is for.
+ */
+export function waiverPays(base: WageBase): boolean {
+  return base.regime === 'PROPRIO' && base.bond === 'COM_CARTEIRA';
 }
 
 function refuseNegative(value: Cents, subject: string): void {

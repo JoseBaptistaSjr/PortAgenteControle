@@ -21,6 +21,29 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O dia abonado passou a pagar a diária a quem é do regime próprio com carteira
+
+**Data:** 2026-09-19
+
+O abono — feriado ou outro motivo — sempre impediu o dia de zerar a
+gratificação da quinzena, e só. Agora ele também paga, **conforme quem é a
+pessoa**, pela regra do dono do produto:
+
+- **regime próprio e com carteira**: a falta abonada paga a **diária inteira**,
+  e a meia diária abonada é completada ao dia inteiro;
+- **todos os outros** — sem gratificação, terceirizado, sem carteira, diarista:
+  o dia abonado continua sendo um dia a menos.
+
+Em nenhum caso o dia abonado ganha a gratificação dele. O recibo diz quantas das
+diárias são de abono — "Diárias (10 × R$ 137,55, 1 de abono)" —, e o relatório
+de remuneração também.
+
+O **vínculo** passa a ser congelado no fechamento, junto da diária: mudar o
+vínculo de alguém depois não muda uma quinzena já fechada. `dominio.md` §3 e §5,
+[ADR 0007](docs/adr/0007-o-abono.md), revisto.
+
+---
+
 ## O clique errado no dia passou a se desfazer com um gesto
 
 **Data:** 2026-09-19

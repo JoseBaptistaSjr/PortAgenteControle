@@ -107,6 +107,27 @@ acredita que existe.
 zera, como a falta. Quando passar a zerar, ele também precisa poder ser
 abonado — a marca já está no lugar certo para isso.
 
+## Revisto em 2026-09-19 — o dia abonado paga a diária a quem tem carteira
+
+A primeira linha deste ADR dizia que o abono **não acrescenta dia ao salário**.
+Com a instância real em uso, o dono do produto disse como o negócio paga o
+feriado, e não é igual para todos:
+
+- regime **próprio** e **com carteira**: o dia abonado **paga a diária
+  inteira** — a falta abonada vale o dia, e a meia diária abonada é completada
+  ao dia inteiro;
+- **todos os outros** — sem gratificação, terceirizado, sem carteira, diarista:
+  o dia abonado é um dia a menos, e a meia abonada continua pagando meia.
+
+O que não muda: o dia abonado não ganha a gratificação dele, que premia o dia
+trabalhado; e para ninguém ele zera a gratificação da quinzena.
+
+**O vínculo passa a ser congelado** com a base da quinzena, junto da diária e do
+regime: agora ele muda dinheiro, e lido do cadastro de hoje, mudar o vínculo de
+alguém mudaria uma quinzena já fechada. A migração preenche as bases que já
+existiam com o vínculo de hoje. O recibo diz quantas das diárias são de abono,
+para um dia que ninguém trabalhou não parecer erro de conta.
+
 ## Revisto em 2026-09-18 — abonar a coluna inteira
 
 A alternativa **adiada** acima — abonar a coluna inteira de uma vez — foi feita,

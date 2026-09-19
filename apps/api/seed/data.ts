@@ -102,6 +102,8 @@ export interface SeedWageBase {
   readonly dailyWageCents: number | undefined;
   readonly bonusPerDayCents: number;
   readonly allowanceCents: number;
+  /** O vínculo, congelado junto: ele decide se o dia abonado é pago. */
+  readonly bond: SeedWorker['bond'];
 }
 
 /** Um trecho do vínculo de alguém, os dois dias incluídos. */
@@ -431,6 +433,7 @@ export function buildSeedData(): SeedData {
           // escolhe quanto é, então ninguém escolhe errado — ADR 0009.
           bonusPerDayCents: BONUS_PER_DAY,
           allowanceCents: worker.allowanceCents,
+          bond: worker.bond,
         })),
     );
 
