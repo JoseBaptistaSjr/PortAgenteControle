@@ -4,6 +4,7 @@ import { AdvancesPanel } from './AdvancesPanel.js';
 import {
   canRecord,
   nextChoice,
+  previousChoice,
   statusDetail,
   statusMark,
   statusTitle,
@@ -163,14 +164,25 @@ export function PeriodBoard({
     }
   };
 
-  const record = async (workerId: string, day: string): Promise<void> => {
+  /** Um passo no ciclo do dia: para a frente, ou para trás. */
+  const record = async (
+    workerId: string,
+    day: string,
+    backwards = false,
+  ): Promise<void> => {
     const worker = view.workers.find((each) => each.id === workerId);
     const cell = worker?.tally.days.find((each) => each.day === day);
     if (cell === undefined) return;
 
     setBusy(true);
     try {
-      await api.record(periodId, siteId, workerId, day, nextChoice(cell));
+      await api.record(
+        periodId,
+        siteId,
+        workerId,
+        day,
+        backwards ? previousChoice(cell) : nextChoice(cell),
+      );
       await load();
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
@@ -219,9 +231,10 @@ export function PeriodBoard({
       {open && (
         <p className="ajuda">
           Dia útil sem lançamento vale presença. Clique num dia para registrar a
-          exceção — falta → falta abonada → atestado → meia diária → volta a
-          presente. Dia que ainda não chegou não se lança. Uma falta zera a
-          gratificação da quinzena inteira; abonada, não.{' '}
+          exceção — falta → falta abonada → atestado → meia diária → meia
+          abonada → volta a presente. <strong>Clique direito</strong> (ou
+          Shift+clique) volta um passo. Dia que ainda não chegou não se lança.
+          Uma falta zera a gratificação da quinzena inteira; abonada, não.{' '}
           <strong>Os valores são prévia</strong>: lançamentos, cadastro e
           cobranças podem mudar até você fechar a quinzena.
         </p>
@@ -326,7 +339,18 @@ export function PeriodBoard({
                           disabled={!editable || busy}
                           title={statusDetail(day)}
                           aria-label={`${worker.name}, ${statusTitle(day)}`}
-                          onClick={() => void record(worker.id, day.day)}
+                          // Clique anda para a frente; clique direito, ou
+                          // Shift+clique, volta um passo — o clique errado
+                          // se desfaz sem dar a volta inteira no ciclo.
+                          onClick={(event) =>
+                            void record(worker.id, day.day, event.shiftKey)
+                          }
+                          onContextMenu={(event) => {
+                            event.preventDefault();
+                            if (editable && !busy) {
+                              void record(worker.id, day.day, true);
+                            }
+                          }}
                         >
                           {statusMark(day)}
                         </button>

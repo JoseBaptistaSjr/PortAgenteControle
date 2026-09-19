@@ -757,6 +757,35 @@ describe('recording, on the screen where the fortnight is lived', () => {
     });
   });
 
+  it('clique direito volta um passo: a falta volta a presente', async () => {
+    await openBoard();
+    fireEvent.contextMenu(
+      screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta'),
+    );
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    // Voltar a presente é tirar o lançamento: só a exceção se grava.
+    expect(posted[0]).toMatchObject({
+      method: 'DELETE',
+      url: '/api/periodos/quinzena-2/obras/obra-1/lancamentos/func-01/2026-08-16',
+    });
+  });
+
+  it('Shift+clique também volta, para quem não tem botão direito', async () => {
+    await openBoard();
+    fireEvent.click(
+      screen.getByLabelText('Alfa Fulano, 19/08/2026 — Atestado'),
+      { shiftKey: true },
+    );
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
+  });
+
   it('offers the abono right after the falta', async () => {
     // O gesto de quem acabou de lançar um feriado: marcar a falta e, no
     // clique seguinte, dizer que ela não custa a gratificação.

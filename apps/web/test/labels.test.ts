@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canRecord,
   nextChoice,
+  previousChoice,
   statusDetail,
   statusMark,
   statusTitle,
@@ -82,6 +83,50 @@ describe('what a click means next', () => {
     expect(nextChoice(day({ status: 'WEEKEND', ...saturday }))).toBe('FULL');
     expect(
       nextChoice(day({ status: 'WORKED', halfDays: 2, ...saturday })),
+    ).toBe('NONE');
+  });
+});
+
+describe('voltar um passo', () => {
+  const CYCLE = [
+    day({ status: 'WORKED', halfDays: 2 }),
+    day({ status: 'ABSENT' }),
+    day({ status: 'ABSENT', waived: true }),
+    day({ status: 'SICK_NOTE' }),
+    day({ status: 'HALF_DAY', halfDays: 1 }),
+    day({ status: 'HALF_DAY', halfDays: 1, waived: true }),
+  ];
+  /** O que cada escolha vira, na grade, para comparar com o passo de antes. */
+  const CHOICE_OF: readonly string[] = [
+    'NONE',
+    'ABSENCE',
+    'ABSENCE_WAIVED',
+    'SICK_NOTE',
+    'HALF_DAY',
+    'HALF_DAY_WAIVED',
+  ];
+
+  it('desfaz exatamente o passo para a frente, em todo ponto do ciclo', () => {
+    CYCLE.forEach((each, index) => {
+      const before = CHOICE_OF[(index - 1 + CYCLE.length) % CYCLE.length];
+      expect(previousChoice(each), each.status).toBe(before);
+    });
+  });
+
+  it('falta volta a presente, e falta abonada volta a falta', () => {
+    expect(previousChoice(day({ status: 'ABSENT' }))).toBe('NONE');
+    expect(previousChoice(day({ status: 'ABSENT', waived: true }))).toBe(
+      'ABSENCE',
+    );
+  });
+
+  it('no fim de semana continua sem poder pôr falta', () => {
+    const saturday = { weekend: true } as const;
+    expect(previousChoice(day({ status: 'WEEKEND', ...saturday }))).toBe(
+      'FULL',
+    );
+    expect(
+      previousChoice(day({ status: 'WORKED', halfDays: 2, ...saturday })),
     ).toBe('NONE');
   });
 });
