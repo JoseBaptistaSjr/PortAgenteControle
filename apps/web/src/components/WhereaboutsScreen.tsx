@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import type { MovementSource, SiteSummary, WhereaboutsView } from '../types.js';
+import type {
+  LeaveKind,
+  LeaveView,
+  MovementSource,
+  SiteSummary,
+  WhereaboutsView,
+} from '../types.js';
 
 const SOURCES: ReadonlyArray<{
   readonly value: MovementSource;
@@ -236,6 +242,181 @@ export function WhereaboutsScreen({
           disabled={busy || to === '' || start === '' || end === ''}
         >
           Registrar
+        </button>
+      </form>
+
+      <Leaves workerId={workerId} leaves={view.leaves} busy={busy} act={act} />
+    </section>
+  );
+}
+
+const LEAVE_KINDS: ReadonlyArray<{
+  readonly value: LeaveKind;
+  readonly label: string;
+}> = [
+  { value: 'AFASTADO', label: 'afastado' },
+  { value: 'FERIAS', label: 'férias' },
+  { value: 'SUMIDO', label: 'sumido (sem informação)' },
+];
+
+const LEAVE_LABEL = Object.fromEntries(
+  LEAVE_KINDS.map((each) => [each.value, each.label]),
+) as Record<LeaveKind, string>;
+
+/**
+ * Afastado, de férias ou sumido: períodos em que a pessoa não trabalha.
+ *
+ * Preenchem os dias sem lançamento da grade. Nenhum paga a diária; só o sumido
+ * zera a gratificação; afastado e sumido tiram a cesta. O fim pode ficar em
+ * aberto — o sumido continua sumido até alguém decidir — e se dá depois.
+ */
+function Leaves({
+  workerId,
+  leaves,
+  busy,
+  act,
+}: {
+  readonly workerId: string;
+  readonly leaves: readonly LeaveView[];
+  readonly busy: boolean;
+  readonly act: (action: () => Promise<unknown>) => Promise<boolean>;
+}): React.JSX.Element {
+  const [kind, setKind] = useState<LeaveKind>('SUMIDO');
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [note, setNote] = useState('');
+  const [ends, setEnds] = useState<Record<string, string>>({});
+
+  const register = async (): Promise<void> => {
+    const done = await act(() =>
+      api.addLeave(workerId, { kind, start, end, note }),
+    );
+    if (done) {
+      setStart('');
+      setEnd('');
+      setNote('');
+    }
+  };
+
+  return (
+    <section className="periodos-fora" aria-label="Afastado, férias ou sumido">
+      <h3>Afastado, férias ou sumido</h3>
+      <p className="ajuda">
+        Os dias sem lançamento do período não pagam a diária. O{' '}
+        <strong>sumido</strong> zera a gratificação da quinzena, como a falta;
+        afastado e sumido tiram a cesta do mês; férias, não. O que foi lançado
+        num dia continua valendo. Um período não alcança quinzena fechada.
+      </p>
+      {leaves.length > 0 && (
+        <table className="historico">
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col">O quê</th>
+              <th scope="col">Observação</th>
+              <th scope="col" />
+            </tr>
+          </thead>
+          <tbody>
+            {leaves.map((leave) => (
+              <tr key={leave.id}>
+                <td>{leave.formatted}</td>
+                <td>{LEAVE_LABEL[leave.kind]}</td>
+                <td className="detalhes">{leave.note}</td>
+                <td>
+                  <input
+                    type="date"
+                    aria-label={`Fim de ${LEAVE_LABEL[leave.kind]} desde ${leave.start.split('-').reverse().join('/')}`}
+                    value={ends[leave.id] ?? leave.end ?? ''}
+                    onChange={(e) =>
+                      setEnds((current) => ({
+                        ...current,
+                        [leave.id]: e.target.value,
+                      }))
+                    }
+                  />{' '}
+                  <button
+                    type="button"
+                    disabled={busy || (ends[leave.id] ?? '') === ''}
+                    onClick={() =>
+                      void act(() =>
+                        api.endLeave(workerId, leave.id, ends[leave.id] ?? ''),
+                      )
+                    }
+                  >
+                    {leave.end === null ? 'dar fim' : 'mudar o fim'}
+                  </button>{' '}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          `Apagar ${LEAVE_LABEL[leave.kind]} de ${leave.formatted}? Apagar é para o que foi registrado errado.`,
+                        )
+                      ) {
+                        return;
+                      }
+                      void act(() => api.deleteLeave(workerId, leave.id));
+                    }}
+                  >
+                    apagar
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <form
+        className="formulario-obra"
+        aria-label="Marcar afastado, férias ou sumido"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void register();
+        }}
+      >
+        <label>
+          O quê
+          <select
+            value={kind}
+            onChange={(e) => setKind(e.target.value as LeaveKind)}
+          >
+            {LEAVE_KINDS.map((each) => (
+              <option key={each.value} value={each.value}>
+                {each.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Desde
+          <input
+            type="date"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+          />
+        </label>
+        <label>
+          até
+          <input
+            type="date"
+            title="Em branco: em aberto"
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+          />
+        </label>
+        <label>
+          Observação
+          <input
+            type="text"
+            maxLength={200}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={busy || start === ''}>
+          Marcar
         </button>
       </form>
     </section>

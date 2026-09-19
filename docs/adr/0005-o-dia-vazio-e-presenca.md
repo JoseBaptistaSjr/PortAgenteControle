@@ -129,3 +129,11 @@ A regra 3 saiu. A conferência não é mais o ato que autoriza o padrão: enquan
 quinzena está aberta a presença é prévia, e o fechamento, no fim, é a revisão
 que a torna definitiva. O motivo, medido contra o uso real, está no
 [ADR 0014](0014-fechar-e-a-revisao.md).
+
+## Revisto em 2026-09-19 — a exceção do período
+
+O dia útil vazio continua sendo presença, **fora** de um período de
+afastamento, férias ou sumiço. Dentro de um, o dia vazio é o estado do período,
+e não paga: quem some não continua sendo pago porque ninguém lançou a falta. O
+dia lançado à mão vence o período. A decisão está no
+[ADR 0020](0020-afastado-ferias-sumido.md).

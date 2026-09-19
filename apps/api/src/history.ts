@@ -60,6 +60,12 @@ export const ACTIONS: Readonly<Record<string, string>> = {
     'Mudou a situação de um checkpoint',
   'DELETE /obras/:siteId/checkpoints/:checkpointId':
     'Apagou um checkpoint de encarregado',
+  'POST /funcionarios/:workerId/situacoes':
+    'Marcou afastamento, férias ou sumiço',
+  'PUT /funcionarios/:workerId/situacoes/:leaveId/fim':
+    'Deu fim a um afastamento, férias ou sumiço',
+  'DELETE /funcionarios/:workerId/situacoes/:leaveId':
+    'Apagou um afastamento, férias ou sumiço',
   'POST /lembretes': 'Anotou um lembrete',
   'PUT /lembretes/:reminderId/concluido': 'Marcou um lembrete',
   'DELETE /lembretes/:reminderId': 'Apagou um lembrete',
@@ -139,6 +145,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   reminderId: 'lembrete',
   movementId: 'movimentação',
   checkpointId: 'checkpoint',
+  leaveId: 'período',
   toSiteId: 'destino',
   day: 'dia',
   kind: 'tipo',
@@ -174,6 +181,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   receivedBy: 'quem recebeu',
   summary: 'resumo',
   status: 'situação',
+  note: 'observação',
 };
 
 const KINDS: Readonly<Record<string, string>> = {
@@ -189,6 +197,9 @@ const KINDS: Readonly<Record<string, string>> = {
   PENDENTE: 'pendente',
   CONFERIDO: 'conferido',
   DESCARTADO: 'descartado',
+  AFASTADO: 'afastado',
+  FERIAS: 'férias',
+  SUMIDO: 'sumido',
   ABSENCE: 'falta',
   HALF_DAY: 'meia diária',
   SICK_NOTE: 'atestado',

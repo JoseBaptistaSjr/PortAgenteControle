@@ -73,6 +73,9 @@ export function tally(subject: PeriodTally): Record<string, unknown> {
     pendingDays: subject.pendingDays,
     weekendDays: subject.weekendDays,
     outsideDays: subject.outsideDays,
+    awayDays: subject.awayDays,
+    vacationDays: subject.vacationDays,
+    missingDays: subject.missingDays,
   };
 }
 

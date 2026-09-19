@@ -4,6 +4,7 @@ import {
   Checkpoints,
   Employments,
   Entries,
+  Leaves,
   Movements,
   Periods,
   WorkedDays,
@@ -548,6 +549,24 @@ describe('os checkpoints do seed', () => {
       });
       const site = data.sites.find((other) => other.id === each.siteId);
       expect(site?.attendanceControl).toBe('ENCARREGADO_PERIODICO');
+    }
+  });
+});
+
+describe('os afastamentos, férias e sumiços do seed', () => {
+  it('são os que o sistema aceitaria, e não alcançam quinzena fechada', () => {
+    expect(data.leaves.length).toBeGreaterThan(0);
+    const closed = data.periods
+      .filter((period) => period.status === 'CLOSED')
+      .map((period) => ({ ...period, status: 'CLOSED' as const }));
+    for (const each of data.leaves) {
+      const others = data.leaves.filter(
+        (other) => other.workerId === each.workerId && other !== each,
+      );
+      // A mesma regra das rotas: vínculo, sobreposição e quinzena fechada.
+      const accepted = Leaves.leave(each, historyOf(each.workerId), others);
+      expect(accepted.kind).toBe(each.kind);
+      expect(() => Leaves.refuseReachingClosed(each, closed)).not.toThrow();
     }
   });
 });

@@ -31,6 +31,10 @@ export const ADMISSION_CUTOFF_DAY = 10;
  *                      the original system; it does here, because it costs the
  *                      bonus exactly like an absence (ADR 0017).
  * `ATESTADO`         — any sick note.
+ * `AFASTADO`         — a day of the month inside a period away (leave.ts).
+ * `SUMIDO`           — a day of the month missing, without information.
+ *                      Vacation does not take the basket — the product
+ *                      owner's decision, 2026-09-19.
  *
  * An **excused** absence or half day does not disqualify: the abono is most
  * often a holiday, and a holiday cannot take everybody's basket (ADR 0017).
@@ -42,7 +46,9 @@ export type BasketReason =
   | 'SAIU_NO_MES'
   | 'FALTA'
   | 'MEIA_DIARIA'
-  | 'ATESTADO';
+  | 'ATESTADO'
+  | 'AFASTADO'
+  | 'SUMIDO';
 
 export interface Month {
   readonly year: number;
@@ -69,6 +75,8 @@ export interface BasketLine {
   readonly absences: readonly WorkDate[];
   readonly halfDays: readonly WorkDate[];
   readonly sickNotes: readonly WorkDate[];
+  readonly away: readonly WorkDate[];
+  readonly missing: readonly WorkDate[];
   /** The admission of the tie current in the month. */
   readonly admission: WorkDate;
   /** The departure, when it fell before the month ended. */
@@ -164,6 +172,12 @@ export function evaluate(person: BasketPerson, period: Period): BasketLine {
   const sickNotes = days
     .filter((day) => day.status === 'SICK_NOTE')
     .map((day) => day.date);
+  const away = days
+    .filter((day) => day.status === 'AFASTADO')
+    .map((day) => day.date);
+  const missing = days
+    .filter((day) => day.status === 'SUMIDO')
+    .map((day) => day.date);
 
   const tie = currentTie(person.history, period);
   const cutoff = WorkDates.of(
@@ -183,6 +197,8 @@ export function evaluate(person: BasketPerson, period: Period): BasketLine {
   if (absences.length > 0) reasons.push('FALTA');
   if (halfDays.length > 0) reasons.push('MEIA_DIARIA');
   if (sickNotes.length > 0) reasons.push('ATESTADO');
+  if (away.length > 0) reasons.push('AFASTADO');
+  if (missing.length > 0) reasons.push('SUMIDO');
 
   return {
     workerName: person.name,
@@ -190,6 +206,8 @@ export function evaluate(person: BasketPerson, period: Period): BasketLine {
     absences,
     halfDays,
     sickNotes,
+    away,
+    missing,
     admission: tie.start,
     departure,
   };

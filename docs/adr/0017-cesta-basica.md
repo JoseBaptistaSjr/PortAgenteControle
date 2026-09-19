@@ -127,3 +127,9 @@ relatórios de fechamento das quinzenas que o tocam — é a soma deles **dia a
 dia, dentro do mês**. Quando as quinzenas cabem inteiras no mês, as duas coisas
 coincidem, e o teste de integração verifica exatamente isso sobre agosto no
 seed.
+
+## Revisto em 2026-09-19 — afastado e sumido tiram a cesta
+
+Com os períodos do [ADR 0020](0020-afastado-ferias-sumido.md), dois motivos
+novos tiram a cesta do mês: dias de **afastamento** e dias de **sumiço**, com os
+dias escritos, como a falta. **Férias não tiram** — decisão do dono do produto.

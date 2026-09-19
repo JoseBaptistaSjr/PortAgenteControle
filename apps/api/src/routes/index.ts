@@ -9,6 +9,7 @@ import type {
   DayTally,
   MonthlyNote,
   MonthlyPerson,
+  Period,
   EmploymentHistory,
   WorkDate,
   SheetType,
@@ -25,6 +26,7 @@ import {
   FoodBaskets,
   Money,
   Checkpoints,
+  Leaves,
   MonthlyReports,
   Movements,
   Nicknames,
@@ -389,8 +391,22 @@ export function registerRoutes(
       );
       const nameOf = (id: string): string => names.get(id) ?? id;
       const movements = await repository.movementsOf(person.id);
+      const leaves = await repository.leavesOf(person.id);
       return {
         worker: { id: person.id, name: person.name, siteId: person.siteId },
+        // Afastado, férias e sumido: à parte da linha do tempo de onde ela
+        // esteve, porque não dizem onde, e sim que não estava trabalhando.
+        leaves: leaves.map((each) => ({
+          id: each.id,
+          kind: each.kind,
+          start: each.start,
+          end: each.end ?? null,
+          formatted:
+            each.end === undefined
+              ? `desde ${WorkDates.format(each.start)}, em aberto`
+              : `${WorkDates.format(each.start)} a ${WorkDates.format(each.end)}`,
+          note: each.note,
+        })),
         whereabouts: Movements.whereabouts(person.history, movements).map(
           (each) =>
             each.kind === 'VINCULO'
@@ -417,6 +433,93 @@ export function registerRoutes(
                 },
         ),
       };
+    },
+  );
+
+  /**
+   * Afastado, de férias ou sumido: períodos da pessoa, com o fim em aberto
+   * enquanto ninguém sabe. Nada aqui alcança uma quinzena fechada — mudaria o
+   * valor dela depois de fechada.
+   */
+  const closedPeriods = async (): Promise<readonly Period[]> =>
+    (await repository.periods())
+      .filter((record) => record.period.status === 'CLOSED')
+      .map((record) => record.period);
+
+  app.post<{
+    Params: { workerId: string };
+    Body: { kind?: string; start?: string; end?: string; note?: string };
+  }>('/funcionarios/:workerId/situacoes', async (request, reply) => {
+    const body = request.body;
+    if (body.start === undefined) {
+      throw new DomainError('Informe o primeiro dia do período.');
+    }
+    const person = await repository.registrationOf(request.params.workerId);
+    const subject = Leaves.leave(
+      {
+        kind: leaveKindOf(body.kind),
+        start: WorkDates.workDate(body.start),
+        end:
+          body.end === undefined || body.end === ''
+            ? undefined
+            : WorkDates.workDate(body.end),
+        note: body.note ?? '',
+      },
+      person.history,
+      await repository.leavesOf(person.id),
+    );
+    Leaves.refuseReachingClosed(subject, await closedPeriods());
+    const id = `situacao-${subject.start}-${randomUUID().slice(0, 8)}`;
+    await repository.createLeave(id, person.id, subject);
+    reply.code(201);
+    return { id };
+  });
+
+  /**
+   * Dar fim a um período — o sumido que voltou, o afastado que teve alta — ou
+   * corrigir o fim. Só os dias que mudam são conferidos contra as quinzenas
+   * fechadas: o período pode ter atravessado uma que fechou com ele em aberto.
+   */
+  app.put<{
+    Params: { workerId: string; leaveId: string };
+    Body: { end?: string };
+  }>('/funcionarios/:workerId/situacoes/:leaveId/fim', async (request) => {
+    if (request.body.end === undefined || request.body.end === '') {
+      throw new DomainError('Informe o último dia do período.');
+    }
+    const end = WorkDates.workDate(request.body.end);
+    const person = await repository.registrationOf(request.params.workerId);
+    const all = await repository.leavesOf(person.id);
+    const current = all.find((each) => each.id === request.params.leaveId);
+    if (current === undefined) {
+      throw new DomainError('Período não encontrado.');
+    }
+    const changed = Leaves.leave(
+      { ...current, end },
+      person.history,
+      all.filter((each) => each.id !== current.id),
+    );
+    const moved =
+      current.end !== undefined && WorkDates.isBefore(current.end, end)
+        ? { start: WorkDates.nextDay(current.end), end }
+        : { start: WorkDates.nextDay(end), end: current.end };
+    Leaves.refuseReachingClosed(moved, await closedPeriods());
+    await repository.setLeaveEnd(current.id, end);
+    return { id: current.id, end: changed.end };
+  });
+
+  app.delete<{ Params: { workerId: string; leaveId: string } }>(
+    '/funcionarios/:workerId/situacoes/:leaveId',
+    async (request) => {
+      const current = (await repository.leavesOf(request.params.workerId)).find(
+        (each) => each.id === request.params.leaveId,
+      );
+      if (current === undefined) {
+        throw new DomainError('Período não encontrado.');
+      }
+      Leaves.refuseReachingClosed(current, await closedPeriods());
+      await repository.deleteLeave(request.params.workerId, current.id);
+      return { ok: true };
     },
   );
 
@@ -661,6 +764,7 @@ export function registerRoutes(
               input.entries,
               clock,
               input.history,
+              input.leaves,
             ),
           ),
         })),
@@ -719,6 +823,7 @@ export function registerRoutes(
                   input.entries,
                   clock,
                   input.history,
+                  input.leaves,
                 ),
                 input.advance,
               ),
@@ -792,6 +897,7 @@ export function registerRoutes(
             input.entries,
             clock,
             input.history,
+            input.leaves,
           ),
           input.advance,
         ),
@@ -1060,6 +1166,7 @@ export function registerRoutes(
             input.entries,
             clock,
             input.history,
+            input.leaves,
           ),
           base: input.base,
           history: input.history,
@@ -1142,6 +1249,7 @@ export function registerRoutes(
             input.entries,
             clock,
             input.history,
+            input.leaves,
           ),
           advance: input.advance,
           ...(input.paidHere
@@ -1238,6 +1346,7 @@ export function registerRoutes(
             input.entries,
             clock,
             input.history,
+            input.leaves,
           );
           days.set(input.worker.id, [
             ...(days.get(input.worker.id) ?? []),
@@ -2169,6 +2278,16 @@ function checkpointStatusOf(
     throw new DomainError(
       'A situação de um checkpoint é pendente, conferido ou descartado.',
     );
+  }
+  return found;
+}
+
+const LEAVE_KINDS = ['AFASTADO', 'FERIAS', 'SUMIDO'] as const;
+
+function leaveKindOf(value: string | undefined): (typeof LEAVE_KINDS)[number] {
+  const found = LEAVE_KINDS.find((each) => each === value);
+  if (found === undefined) {
+    throw new DomainError('Informe o tipo: afastado, férias ou sumido.');
   }
   return found;
 }

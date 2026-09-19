@@ -147,6 +147,16 @@ export interface SeedCheckpoint {
   readonly status: 'PENDENTE' | 'CONFERIDO' | 'DESCARTADO';
 }
 
+/** Afastado, de férias ou sumido: um período em que a pessoa não trabalha. */
+export interface SeedLeave {
+  readonly id: string;
+  readonly workerId: string;
+  readonly kind: 'AFASTADO' | 'FERIAS' | 'SUMIDO';
+  readonly start: WorkDate;
+  readonly end: WorkDate | undefined;
+  readonly note: string;
+}
+
 /** Uma linha da agenda do escritório. */
 export interface SeedReminder {
   readonly id: string;
@@ -243,6 +253,7 @@ export interface SeedData {
   readonly reminders: readonly SeedReminder[];
   readonly movements: readonly SeedMovement[];
   readonly checkpoints: readonly SeedCheckpoint[];
+  readonly leaves: readonly SeedLeave[];
 }
 
 export function buildSeedData(): SeedData {
@@ -564,6 +575,18 @@ export function buildSeedData(): SeedData {
         summary: 'Uma falta na segunda; atestado a confirmar.',
         notes: 'Ligar de volta para confirmar o atestado.',
         status: 'PENDENTE',
+      },
+    ],
+    // Alguém que sumiu na quinzena aberta, e ninguém sabe até quando: o período
+    // fica em aberto, zera a gratificação e aparece no quadro de atenção.
+    leaves: [
+      {
+        id: 'situacao-2026-08-24-1',
+        workerId: 'func-05',
+        kind: 'SUMIDO',
+        start: WorkDates.workDate('2026-08-24'),
+        end: undefined,
+        note: 'Não aparece desde segunda; o encarregado não tem notícia.',
       },
     ],
     reminders: [

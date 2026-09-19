@@ -66,7 +66,10 @@ export type Attention =
   | 'TROCOU_DE_OBRA'
   | 'SEM_DIARIA'
   | 'FORA_DO_CALCULO'
-  | 'ADIANTAMENTO_EM_ABERTO';
+  | 'ADIANTAMENTO_EM_ABERTO'
+  | 'AFASTADO'
+  | 'FERIAS'
+  | 'SUMIDO';
 
 export interface AttentionItem {
   readonly siteName: string;
@@ -210,6 +213,14 @@ function reasonsFor(
     !Money.isNegative(person.advanceBalance)
   ) {
     reasons.push('ADIANTAMENTO_EM_ABERTO');
+  }
+
+  // Quem esteve fora do trabalho na quinzena. O sumido principalmente: ele
+  // continua sumido até alguém decidir, e é aqui que alguém vai ver.
+  for (const kind of ['AFASTADO', 'FERIAS', 'SUMIDO'] as const) {
+    if (person.tally.days.some((day) => day.status === kind)) {
+      reasons.push(kind);
+    }
   }
 
   return reasons;

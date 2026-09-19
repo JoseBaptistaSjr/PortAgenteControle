@@ -34,6 +34,9 @@ const REASONS: Record<Attention, string> = {
   SEM_DIARIA: 'sem valor de diária',
   FORA_DO_CALCULO: 'fora do cálculo',
   ADIANTAMENTO_EM_ABERTO: 'adiantamento em aberto',
+  AFASTADO: 'afastado',
+  FERIAS: 'de férias',
+  SUMIDO: 'sumido, sem informação',
 };
 
 /** A última coluna é a que manda na altura da linha, e por isso tem nome. */

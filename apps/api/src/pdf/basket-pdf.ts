@@ -176,6 +176,10 @@ function reasonText(reason: BasketReason, line: BasketLine): string {
       return `meia diária em ${days(line.halfDays)}`;
     case 'ATESTADO':
       return `atestado em ${days(line.sickNotes)}`;
+    case 'AFASTADO':
+      return `afastado em ${days(line.away)}`;
+    case 'SUMIDO':
+      return `sumido em ${days(line.missing)}`;
   }
 }
 

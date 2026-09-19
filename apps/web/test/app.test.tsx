@@ -167,6 +167,16 @@ const CHECKPOINTS = [
 /** Onde a Alfa esteve: o vínculo, e dois dias emprestada à outra obra. */
 const WHEREABOUTS = {
   worker: { id: 'func-01', name: 'Alfa Fulano', siteId: 'obra-1' },
+  leaves: [
+    {
+      id: 'situacao-1',
+      kind: 'SUMIDO',
+      start: '2026-08-24',
+      end: null,
+      formatted: 'desde 24/08/2026, em aberto',
+      note: 'Não aparece desde segunda.',
+    },
+  ],
   whereabouts: [
     {
       kind: 'VINCULO',
@@ -1059,9 +1069,50 @@ describe('onde a pessoa esteve', () => {
       });
     });
 
-    screen.getByRole('button', { name: 'apagar' }).click();
+    // O primeiro "apagar" é o da movimentação; o segundo, o do período.
+    screen.getAllByRole('button', { name: 'apagar' })[0]?.click();
     expect(String(confirm.mock.calls[0])).toMatch(/registrado errado/);
     expect(posted).toHaveLength(1);
+  });
+
+  it('marca sumido desde um dia, em aberto, e dá fim depois', async () => {
+    window.location.hash = '#/funcionario/func-01/onde-esteve';
+    render(<App />);
+    expect(
+      await screen.findByText('sumido (sem informação)', { selector: 'td' }),
+    ).toBeDefined();
+
+    const form = screen.getByRole('form', {
+      name: 'Marcar afastado, férias ou sumido',
+    });
+    fireEvent.change(form.querySelector('select') as HTMLSelectElement, {
+      target: { value: 'FERIAS' },
+    });
+    const [desde] = Array.from(form.querySelectorAll('input'));
+    fireEvent.change(desde as HTMLInputElement, {
+      target: { value: '2026-10-01' },
+    });
+    screen.getByRole('button', { name: 'Marcar' }).click();
+    await waitFor(() => {
+      expect(posted[0]).toMatchObject({
+        url: '/api/funcionarios/func-01/situacoes',
+        method: 'POST',
+        body: { kind: 'FERIAS', start: '2026-10-01', end: '', note: '' },
+      });
+    });
+
+    fireEvent.change(
+      screen.getByLabelText('Fim de sumido (sem informação) desde 24/08/2026'),
+      { target: { value: '2026-08-26' } },
+    );
+    screen.getByRole('button', { name: 'dar fim' }).click();
+    await waitFor(() => {
+      expect(posted[1]).toMatchObject({
+        url: '/api/funcionarios/func-01/situacoes/situacao-1/fim',
+        method: 'PUT',
+        body: { end: '2026-08-26' },
+      });
+    });
   });
 
   it('abre a partir do cadastro da obra', async () => {

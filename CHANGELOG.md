@@ -21,6 +21,32 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Afastado, de férias e sumido passaram a existir
+
+**Data:** 2026-09-19
+
+Na tela **onde esteve** de cada pessoa, uma seção nova marca um período de
+**afastamento**, **férias** ou **sumiço** (sem informação) — desde um dia, até
+outro ou em aberto, com observação. O fim se dá depois, na mesma lista.
+
+Nos dias **sem lançamento** do período, a grade mostra o estado — "Af", "Fé",
+"S?" — no lugar da presença. Era o risco que isto fecha: dia útil vazio vale
+presença, então quem sumia e ninguém lançava continuava sendo pago.
+
+| Estado | Paga a diária | Zera a gratificação | Tira a cesta |
+|---|---|---|---|
+| afastado | não | não | sim |
+| férias | não | não | não |
+| sumido | não | **sim**, como a falta | sim |
+
+O dia lançado à mão vence o período — e o primeiro clique num dia desses lança
+que a pessoa veio trabalhar. Quem esteve fora aparece no quadro de atenção do
+relatório de fechamento, e a cesta diz os dias. Um período não alcança
+quinzena fechada: reabre-se a quinzena. `dominio.md` §3,
+[ADR 0020](docs/adr/0020-afastado-ferias-sumido.md).
+
+---
+
 ## O dia abonado passou a pagar a diária a quem é do regime próprio com carteira
 
 **Data:** 2026-09-19

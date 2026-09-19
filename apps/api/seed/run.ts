@@ -64,6 +64,7 @@ async function main(): Promise<void> {
       // voltar ao começo, e o começo não tem alteração nenhuma.
       prisma.historyEntry.deleteMany(),
       prisma.movement.deleteMany(),
+      prisma.leave.deleteMany(),
       prisma.checkpoint.deleteMany(),
       prisma.reminder.deleteMany(),
       prisma.advanceInstalment.deleteMany(),
@@ -157,6 +158,16 @@ async function main(): Promise<void> {
           summary: each.summary,
           notes: each.notes,
           status: each.status,
+        })),
+      }),
+      prisma.leave.createMany({
+        data: data.leaves.map((each) => ({
+          id: each.id,
+          workerId: each.workerId,
+          kind: each.kind,
+          startsOn: toColumnDate(each.start),
+          endsOn: each.end === undefined ? null : toColumnDate(each.end),
+          note: each.note,
         })),
       }),
       prisma.reminder.createMany({
