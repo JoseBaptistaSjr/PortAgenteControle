@@ -627,3 +627,21 @@ tbody th {
 .checkpoints .formulario-obra {
   margin-top: 1rem;
 }
+
+/* Os dias fora do trabalho: nenhum paga, então nenhum é verde. O sumido tem a
+   cor da falta, porque custa a gratificação como ela. */
+.dia-afastado button,
+.dia-ferias button {
+  color: var(--pendente);
+  font-size: 0.75rem;
+}
+
+.dia-sumido button {
+  color: var(--falta);
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.periodos-fora .formulario-obra {
+  margin-top: 1rem;
+}

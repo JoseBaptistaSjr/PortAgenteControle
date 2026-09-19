@@ -368,6 +368,19 @@ possível, mas obriga a manter o original aberto ao lado.
       (`dominio.md` §2). Nada disso muda a obra do cadastro, a grade ou o
       pagamento.
 
+### Pedidos do uso real
+
+O que apareceu com a instância real em uso, pedido pelo dono do produto.
+
+- [x] **voltar um passo no dia** — o clique direito, ou Shift+clique, desfaz o
+      último clique na grade, sem dar a volta inteira no ciclo.
+- [x] **o dia abonado paga a diária a quem é do regime próprio com carteira** —
+      os demais perdem o dia; o vínculo passa a ser congelado no fechamento
+      ([ADR 0007](adr/0007-o-abono.md), revisto).
+- [x] **afastado, férias e sumido** — períodos da pessoa que tiram a presença
+      do dia vazio; nenhum paga, só o sumido zera a gratificação, e afastado e
+      sumido tiram a cesta ([ADR 0020](adr/0020-afastado-ferias-sumido.md)).
+
 ---
 
 ## Fora de escopo

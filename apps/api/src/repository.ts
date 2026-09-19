@@ -7,6 +7,7 @@ import type {
   DailyEntry,
   EmploymentHistory,
   Findable,
+  Leave,
   Movement,
   Period,
   SheetCandidate,
@@ -43,6 +44,11 @@ import { toColumnDate, toWorkDate } from './db/mapping.js';
  * gives back a result; fetching and storing is this file's job, and only this
  * file's.
  */
+
+/** Um período fora do trabalho guardado, com o identificador dele. */
+export interface LeaveRecord extends Leave {
+  readonly id: string;
+}
 
 /** Uma movimentação temporária guardada, com o identificador dela. */
 export interface MovementRecord extends Movement {
@@ -124,6 +130,8 @@ export interface WorkerTallyInput {
   readonly entries: readonly DailyEntry[];
   /** Os dias em que a pessoa pertencia — antes e depois disso ninguém a paga. */
   readonly history: EmploymentHistory;
+  /** Afastada, de férias ou sumida: os períodos preenchem os dias sem lançamento. */
+  readonly leaves: readonly Leave[];
   /**
    * What this person is priced by in this period.
    *
@@ -263,6 +271,50 @@ export class Repository {
     });
     if (removed.count === 0) {
       throw new DomainError('Checkpoint não encontrado.');
+    }
+  }
+
+  /** Os períodos fora do trabalho de alguém, do mais antigo ao mais novo. */
+  async leavesOf(workerId: string): Promise<readonly LeaveRecord[]> {
+    const rows = await this.prisma.leave.findMany({
+      where: { workerId },
+      orderBy: { startsOn: 'asc' },
+    });
+    return rows.map((row) => ({ id: row.id, ...toLeave(row) }));
+  }
+
+  async createLeave(
+    id: string,
+    workerId: string,
+    subject: Leave,
+  ): Promise<void> {
+    await this.prisma.leave.create({
+      data: {
+        id,
+        workerId,
+        kind: subject.kind,
+        startsOn: toColumnDate(subject.start),
+        endsOn: subject.end === undefined ? null : toColumnDate(subject.end),
+        note: subject.note,
+      },
+    });
+  }
+
+  /** Dar fim a um período em aberto — ou corrigir o fim. */
+  async setLeaveEnd(id: string, end: WorkDate): Promise<void> {
+    await this.prisma.leave.update({
+      where: { id },
+      data: { endsOn: toColumnDate(end) },
+    });
+  }
+
+  /** Apagar é para o que foi registrado errado. */
+  async deleteLeave(workerId: string, id: string): Promise<void> {
+    const removed = await this.prisma.leave.deleteMany({
+      where: { id, workerId },
+    });
+    if (removed.count === 0) {
+      throw new DomainError('Período não encontrado.');
     }
   }
 
@@ -470,6 +522,7 @@ export class Repository {
       orderBy: { name: 'asc' },
       include: {
         employments: { orderBy: { startsOn: 'asc' } },
+        leaves: true,
         periodNotes: { where: { periodId: record.id } },
         entries: { where: { periodId: record.id }, orderBy: { onDay: 'asc' } },
         bases: { where: { periodId: record.id } },
@@ -500,6 +553,7 @@ export class Repository {
         paidHere: paying === site,
         note: row.periodNotes[0]?.text ?? '',
         history,
+        leaves: row.leaves.map(toLeave),
         entries: row.entries.map((entry) => {
           const worker = workerId(entry.workerId);
           const onDay = toWorkDate(entry.onDay);
@@ -1098,6 +1152,20 @@ function waivedOf(entry: DailyEntry): boolean {
   return entry.kind === 'ABSENCE' || entry.kind === 'HALF_DAY'
     ? entry.waived
     : false;
+}
+
+function toLeave(row: {
+  kind: Leave['kind'];
+  startsOn: Date;
+  endsOn: Date | null;
+  note: string;
+}): Leave {
+  return {
+    kind: row.kind,
+    start: toWorkDate(row.startsOn),
+    end: row.endsOn === null ? undefined : toWorkDate(row.endsOn),
+    note: row.note,
+  };
 }
 
 function historyOf(

@@ -87,6 +87,27 @@ describe('what a click means next', () => {
   });
 });
 
+describe('afastado, férias e sumido, na grade', () => {
+  it('têm letra própria, e o sumido diz que zera a gratificação', () => {
+    expect(statusMark(day({ status: 'AFASTADO' }))).toBe('Af');
+    expect(statusMark(day({ status: 'FERIAS' }))).toBe('Fé');
+    expect(statusMark(day({ status: 'SUMIDO', forfeits: true }))).toBe('S?');
+    expect(statusTitle(day({ status: 'SUMIDO', forfeits: true }))).toBe(
+      '20/08/2026 — Sumido, sem informação (zera a gratificação da quinzena)',
+    );
+  });
+
+  it('o primeiro clique no dia lança que a pessoa veio trabalhar', () => {
+    // O que se lança à mão vence o período: quem estava de férias e veio
+    // trabalhar num dia tem o dia lançado — e o ciclo segue daí.
+    for (const status of ['AFASTADO', 'FERIAS', 'SUMIDO'] as const) {
+      expect(nextChoice(day({ status })), status).toBe('FULL');
+    }
+    // No fim da volta, apagar o lançamento devolve o dia ao período.
+    expect(previousChoice(day({ status: 'SUMIDO' }))).toBe('HALF_DAY_WAIVED');
+  });
+});
+
 describe('voltar um passo', () => {
   const CYCLE = [
     day({ status: 'WORKED', halfDays: 2 }),

@@ -4,6 +4,8 @@ import * as Employments from './employment.js';
 import type { DailyEntry } from './entry.js';
 import { DomainError } from './errors.js';
 import type { WorkerId } from './ids.js';
+import type { Leave, LeaveKind } from './leave.js';
+import * as Leaves from './leave.js';
 import type { Period, SitePeriod } from './period.js';
 import * as Periods from './period.js';
 import type { WorkDate } from './work-date.js';
@@ -28,6 +30,11 @@ import * as WorkedDays from './worked-days.js';
  * second costs the bonus, on a workday — whoever leaves partway did not show
  * up for the whole fortnight, and whoever arrives partway did not fail to
  * (ADR 0015).
+ *
+ * And three come from a period the person was away — `AFASTADO`, `FERIAS`,
+ * `SUMIDO` (see `leave.ts`). They fill only the days with no entry: what was
+ * recorded by hand on a day still counts. None pays; only `SUMIDO` costs the
+ * bonus, on a workday, like an absence.
  */
 export type DayStatus =
   | 'WORKED'
@@ -37,7 +44,8 @@ export type DayStatus =
   | 'PENDING'
   | 'WEEKEND'
   | 'BEFORE_ADMISSION'
-  | 'AFTER_DEPARTURE';
+  | 'AFTER_DEPARTURE'
+  | LeaveKind;
 
 export interface DayTally {
   readonly date: WorkDate;
@@ -90,6 +98,10 @@ export interface PeriodTally {
   readonly weekendDays: number;
   /** Days the person did not belong: before the admission, or after leaving. */
   readonly outsideDays: number;
+  /** Days inside a period away, by kind. None of them pays. */
+  readonly awayDays: number;
+  readonly vacationDays: number;
+  readonly missingDays: number;
 }
 
 /**
@@ -115,8 +127,9 @@ export function tallyDay(
   clock: Clock,
   standing: Standing,
   elsewhere = false,
+  leave?: LeaveKind,
 ): DayTally {
-  return { ...decideDay(day, entry, clock, standing), elsewhere };
+  return { ...decideDay(day, entry, clock, standing, leave), elsewhere };
 }
 
 function decideDay(
@@ -124,6 +137,7 @@ function decideDay(
   entry: DailyEntry | undefined,
   clock: Clock,
   standing: Standing,
+  leave: LeaveKind | undefined,
 ): Omit<DayTally, 'elsewhere'> {
   const workday = !WorkDates.isWeekend(day);
 
@@ -179,6 +193,19 @@ function decideDay(
     };
   }
 
+  // O período fora do trabalho preenche o dia sem lançamento — inclusive o
+  // que ainda não chegou, porque férias marcadas já se sabem. Nenhum paga; só
+  // o sumiço custa a gratificação, e só em dia útil, como a falta.
+  if (leave !== undefined) {
+    return {
+      date: day,
+      status: leave,
+      waived: false,
+      forfeits: leave === 'SUMIDO' && workday,
+      halfDays: WorkedDays.NONE,
+    };
+  }
+
   if (!workday) {
     return {
       date: day,
@@ -214,6 +241,7 @@ export function tallyPeriod(
   entries: readonly DailyEntry[],
   clock: Clock,
   history: EmploymentHistory,
+  leaves: readonly Leave[] = [],
 ): PeriodTally {
   const byDay = indexByDay(site.period, workerId, entries);
   const days = Periods.daysOf(site.period).map((day) => {
@@ -224,6 +252,7 @@ export function tallyPeriod(
       clock,
       Employments.standingOn(history, day),
       where !== undefined && where !== site.siteId,
+      Leaves.leaveOn(leaves, day),
     );
   });
 
@@ -242,6 +271,9 @@ export function tallyPeriod(
     weekendDays: countOf(days, 'WEEKEND'),
     outsideDays:
       countOf(days, 'BEFORE_ADMISSION') + countOf(days, 'AFTER_DEPARTURE'),
+    awayDays: countOf(days, 'AFASTADO'),
+    vacationDays: countOf(days, 'FERIAS'),
+    missingDays: countOf(days, 'SUMIDO'),
   };
 }
 

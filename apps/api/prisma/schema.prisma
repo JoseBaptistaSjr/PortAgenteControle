@@ -137,6 +137,7 @@ model Worker {
   /// stretch below, so a transfer on a date has somewhere to be written.
   employments    Employment[]
   movements      Movement[]
+  leaves         Leave[]
 }
 
 /// One stretch of a person's tie with the company, both days included.
@@ -378,4 +379,26 @@ model Checkpoint {
   status      CheckpointStatus @default(PENDENTE)
 
   @@index([siteId])
+}
+
+/// A period away from work: sick leave, vacation, or gone without word.
+enum LeaveKind {
+  AFASTADO
+  FERIAS
+  SUMIDO
+}
+
+/// Fills the days with no entry: none pays, only SUMIDO costs the bonus, and
+/// AFASTADO and SUMIDO take the food basket. The end stays open while nobody
+/// knows it. Never reaches a closed fortnight — reopen it first.
+model Leave {
+  id       String    @id
+  workerId String
+  worker   Worker    @relation(fields: [workerId], references: [id])
+  kind     LeaveKind
+  startsOn DateTime  @db.Date
+  endsOn   DateTime? @db.Date
+  note     String    @default("")
+
+  @@index([workerId])
 }

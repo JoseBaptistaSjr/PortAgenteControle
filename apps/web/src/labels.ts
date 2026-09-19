@@ -25,6 +25,11 @@ const LABELS: Record<
   WEEKEND: { long: 'Fim de semana', short: '·' },
   BEFORE_ADMISSION: { long: 'Antes da admissão', short: '' },
   AFTER_DEPARTURE: { long: 'Depois da saída', short: '' },
+  // Os períodos fora do trabalho: letras, e não símbolo, para se lerem sem
+  // legenda numa grade cheia.
+  AFASTADO: { long: 'Afastado', short: 'Af' },
+  FERIAS: { long: 'Férias', short: 'Fé' },
+  SUMIDO: { long: 'Sumido, sem informação', short: 'S?' },
 };
 
 export function statusLabel(status: DayStatus): string {
@@ -90,6 +95,16 @@ export type EntryChoice =
 
 export function nextChoice(day: DayTally): EntryChoice {
   if (day.weekend) return day.status === 'WORKED' ? 'NONE' : 'FULL';
+  // Num dia de férias, afastamento ou sumiço, a exceção provável é a pessoa
+  // ter vindo trabalhar: o primeiro clique lança isso, e o ciclo segue o de
+  // sempre — ao fechar a volta, o dia retorna ao estado do período.
+  if (
+    day.status === 'AFASTADO' ||
+    day.status === 'FERIAS' ||
+    day.status === 'SUMIDO'
+  ) {
+    return 'FULL';
+  }
   // O abono vem logo depois do que ele abona, nos dois casos, porque é esse o
   // gesto de quem acabou de lançar um feriado.
   if (day.status === 'ABSENT') {

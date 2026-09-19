@@ -1506,6 +1506,132 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  describe('afastado, férias e sumido', () => {
+    const post = (payload: Record<string, string>) =>
+      app.inject({
+        method: 'POST',
+        url: `/funcionarios/${WORKER}/situacoes`,
+        payload,
+      });
+    const calculo = async () =>
+      (
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/calculo`,
+          })
+        ).json() as {
+          workers: ReadonlyArray<{
+            id: string;
+            breakdown: {
+              wages: { cents: number };
+              bonusForfeited: boolean;
+            } | null;
+          }>;
+        }
+      ).workers.find((each) => each.id === WORKER)?.breakdown;
+    const dia = async (day: string) =>
+      (
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/apuracao`,
+          })
+        ).json() as {
+          workers: ReadonlyArray<{
+            id: string;
+            tally: { days: ReadonlyArray<{ day: string; status: string }> };
+          }>;
+        }
+      ).workers
+        .find((each) => each.id === WORKER)
+        ?.tally.days.find((each) => each.day === day)?.status;
+
+    it('sumido: os dias sem lançamento param de pagar, a gratificação zera, e aparece onde tem de aparecer', async () => {
+      const antes = await calculo();
+
+      const marcado = await post({
+        kind: 'SUMIDO',
+        start: '2026-08-24',
+        note: 'Não aparece desde segunda.',
+      });
+      expect(marcado.statusCode).toBe(201);
+      const { id } = marcado.json() as { id: string };
+
+      expect(await dia('2026-08-24')).toBe('SUMIDO');
+      // O que foi lançado à mão antes continua valendo.
+      expect(await dia('2026-08-20')).toBe('ABSENT');
+      const depois = await calculo();
+      expect(depois?.bonusForfeited).toBe(true);
+      expect(depois?.wages.cents ?? 0).toBeLessThan(antes?.wages.cents ?? 0);
+
+      const relatorio = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/relatorio-fechamento`,
+        })
+      ).json() as {
+        attention: ReadonlyArray<{ workerName: string; reasons: string[] }>;
+      };
+      // A pessoa do teste — a demonstração já tem outro sumido, e "alguém"
+      // passaria sem este período.
+      expect(
+        relatorio.attention.find((each) => each.workerName === 'Alfa Fulano')
+          ?.reasons,
+      ).toContain('SUMIDO');
+
+      const cesta = (
+        await app.inject({ method: 'GET', url: '/cesta-basica?mes=2026-08' })
+      ).json() as {
+        sections: ReadonlyArray<{
+          notEligible: ReadonlyArray<{ name: string; reasons: string[] }>;
+        }>;
+      };
+      expect(
+        cesta.sections
+          .flatMap((each) => each.notEligible)
+          .find((each) => each.name === 'Alfa Fulano')?.reasons,
+      ).toContain('SUMIDO');
+
+      // Voltou na quarta: dar fim ao período devolve a presença dali em diante.
+      const fim = await app.inject({
+        method: 'PUT',
+        url: `/funcionarios/${WORKER}/situacoes/${id}/fim`,
+        payload: { end: '2026-08-25' },
+      });
+      expect(fim.statusCode).toBe(200);
+      expect(await dia('2026-08-26')).toBe('WORKED');
+      expect(await dia('2026-08-25')).toBe('SUMIDO');
+
+      // Não se sobrepõe a outro da mesma pessoa.
+      expect(
+        (await post({ kind: 'FERIAS', start: '2026-08-25', end: '2026-08-28' }))
+          .statusCode,
+      ).toBe(400);
+
+      expect(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/funcionarios/${WORKER}/situacoes/${id}`,
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect(await calculo()).toEqual(antes);
+    });
+
+    it('não alcança quinzena fechada, e recusa tipo que não existe', async () => {
+      const fechada = await post({ kind: 'FERIAS', start: '2026-08-10' });
+      expect(fechada.statusCode).toBe(400);
+      expect((fechada.json() as { erro: string }).erro).toMatch(
+        /que está fechada: reabra-a/,
+      );
+      expect(
+        (await post({ kind: 'LICENCA', start: '2026-08-24' })).statusCode,
+      ).toBe(400);
+    });
+  });
+
   describe('os checkpoints de encarregado', () => {
     interface Line {
       id: string;

@@ -232,6 +232,24 @@ base de remuneração** (seção 4).
 > vazio não valia nada. Saiu porque travava o que acontece no meio da quinzena
 > — [ADR 0014](adr/0014-fechar-e-a-revisao.md).
 
+### Afastado, férias e sumido
+
+Períodos da pessoa, com início e fim — o fim pode ficar em aberto enquanto
+ninguém sabe. Nos dias **sem lançamento** dentro de um período, o dia é o
+estado do período, e não presença: é a exceção à regra do dia vazio
+([ADR 0020](adr/0020-afastado-ferias-sumido.md)). O dia lançado à mão vence o
+período.
+
+| Estado | Paga a diária | Zera a gratificação | Tira a cesta |
+|---|---|---|---|
+| **afastado** | não | não | sim |
+| **férias** | não | não | não |
+| **sumido** (sem informação) | não | **sim**, em dia útil | sim |
+
+O sumido continua sumido até alguém decidir, e aparece no quadro de atenção do
+relatório de fechamento. Um período não alcança quinzena fechada: para isso,
+reabre-se a quinzena. Dois períodos da mesma pessoa não se sobrepõem.
+
 ### Abono
 
 Um dia de `FALTA` ou `MEIO_DIA` pode ser marcado como **abonado**. O abono tem
@@ -347,6 +365,8 @@ sobre o **mês do calendário**, com os dias de toda quinzena que encosta nele �
 | falta | falta **não abonada** em dia útil |
 | atestado | qualquer atestado no período |
 | meio dia | meio dia **não abonado** em dia útil |
+| afastado | qualquer dia do mês dentro de um afastamento |
+| sumido | qualquer dia do mês dentro de um sumiço |
 | admissão recente | admitido, ou readmitido, **depois do dia 10** do mês |
 | saída no mês | saiu antes do último dia do mês — aparece, com a data, e não recebe |
 
@@ -391,8 +411,8 @@ atenção** no fim.
 
 O quadro reúne quem precisa de um olhar antes de o dinheiro sair, e cada motivo
 é **derivado do que está lançado**: gratificação perdida, entrada ou saída no
-meio da quinzena, troca de obra, pessoa sem valor de diária, fora do cálculo e
-adiantamento em aberto. Não existe marcação manual — um campo que alguém
+meio da quinzena, troca de obra, pessoa sem valor de diária, fora do cálculo,
+adiantamento em aberto, e quem esteve afastado, de férias ou sumido. Não existe marcação manual — um campo que alguém
 preenche é um campo que alguém esquece, e aí o papel discorda da tela.
 
 Quem trocou de obra na quinzena aparece nas duas, cada uma com **os dias que

@@ -246,7 +246,9 @@ alguém para outra obra a partir de um dia — cada obra lança os dias em que a
 esteve nela, e a quinzena é paga uma vez só, na obra onde terminou. O link
 **onde esteve**, em cada linha, mostra a história da pessoa — vínculo e
 **movimentações temporárias**, uns dias emprestada a outra obra, que ficam
-registradas sem mudar a obra do cadastro nem o pagamento. E no fim do cadastro
+registradas sem mudar a obra do cadastro nem o pagamento — e é onde se marca
+quem está **afastado**, **de férias** ou **sumido**: nos dias sem lançamento, o
+estado toma o lugar da presença, e nenhum deles paga. E no fim do cadastro
 ficam os **checkpoints do encarregado**: cada coleta de informação da obra, com
 quem informou, quem recebeu, os dias que cobre e se já foi conferida.
 

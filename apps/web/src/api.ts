@@ -15,6 +15,7 @@ import type {
   CheckpointStatus,
   CheckpointView,
   MovementSource,
+  LeaveKind,
   WhereaboutsView,
   SiteDetailView,
   ReminderView,
@@ -166,6 +167,32 @@ export const api = {
 
   deleteCheckpoint: (siteId: string, id: string) =>
     request<{ ok: boolean }>(`/obras/${siteId}/checkpoints/${id}`, {
+      method: 'DELETE',
+    }),
+
+  /** Afastado, de férias ou sumido: um período, com o fim em aberto ou não. */
+  addLeave: (
+    workerId: string,
+    leave: {
+      readonly kind: LeaveKind;
+      readonly start: string;
+      readonly end: string;
+      readonly note: string;
+    },
+  ) =>
+    request<{ id: string }>(`/funcionarios/${workerId}/situacoes`, {
+      method: 'POST',
+      body: JSON.stringify(leave),
+    }),
+
+  endLeave: (workerId: string, leaveId: string, end: string) =>
+    request<{ id: string }>(
+      `/funcionarios/${workerId}/situacoes/${leaveId}/fim`,
+      { method: 'PUT', body: JSON.stringify({ end }) },
+    ),
+
+  deleteLeave: (workerId: string, leaveId: string) =>
+    request<{ ok: boolean }>(`/funcionarios/${workerId}/situacoes/${leaveId}`, {
       method: 'DELETE',
     }),
 

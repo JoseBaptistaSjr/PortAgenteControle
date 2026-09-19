@@ -12,7 +12,21 @@ export type DayStatus =
   | 'PENDING'
   | 'WEEKEND'
   | 'BEFORE_ADMISSION'
-  | 'AFTER_DEPARTURE';
+  | 'AFTER_DEPARTURE'
+  | LeaveKind;
+
+/** Afastado, de férias ou sumido: um período em que a pessoa não trabalha. */
+export type LeaveKind = 'AFASTADO' | 'FERIAS' | 'SUMIDO';
+
+export interface LeaveView {
+  readonly id: string;
+  readonly kind: LeaveKind;
+  readonly start: string;
+  /** Nulo: em aberto. */
+  readonly end: string | null;
+  readonly formatted: string;
+  readonly note: string;
+}
 
 export interface DayTally {
   readonly day: string;
@@ -98,6 +112,7 @@ export interface WhereaboutsView {
     readonly name: string;
     readonly siteId: string;
   };
+  readonly leaves: readonly LeaveView[];
   readonly whereabouts: readonly WhereaboutView[];
 }
 

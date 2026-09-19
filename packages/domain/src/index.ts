@@ -39,6 +39,9 @@ export type {
 } from './movement.js';
 export * as Movements from './movement.js';
 
+export type { Leave, LeaveKind } from './leave.js';
+export * as Leaves from './leave.js';
+
 export type {
   Checkpoint,
   CheckpointKind,
