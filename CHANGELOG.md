@@ -21,6 +21,18 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Os botões sem dados voltaram a funcionar
+
+**Data:** 2026-09-19
+
+Abrir, fechar, reabrir, arquivar e desarquivar fechamento, desativar e
+reativar obra, e todo "apagar" paravam com o erro "Body cannot be empty when
+content-type is set to 'application/json'". A tela dizia ao servidor que
+mandava dados que não mandava. Agora ela só diz quando manda. O que deu errado
+está em [`retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## Cada coleta do encarregado passou a ficar registrada na obra
 
 **Data:** 2026-09-18

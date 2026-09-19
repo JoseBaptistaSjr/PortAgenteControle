@@ -30,10 +30,11 @@ import type { EntryChoice } from './labels.js';
  * verbatim is better than inventing a friendlier sentence that says less.
  */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  });
+  // O cabeçalho de JSON só vai quando há JSON: o servidor recusa "é JSON" com
+  // corpo vazio, e todo botão sem corpo — abrir, fechar, apagar — parava ali.
+  const headers = new Headers(init?.headers);
+  if (init?.body !== undefined) headers.set('Content-Type', 'application/json');
+  const response = await fetch(`/api${path}`, { ...init, headers });
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);

@@ -45,6 +45,34 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### Todo botão sem corpo parava com um erro em inglês
+
+**Quando** · 2026-09-19, no primeiro uso da instância real: abrir a primeira
+quinzena de verdade deu "Body cannot be empty when content-type is set to
+'application/json'". O defeito estava na `main` desde a tela de apuração (#15).
+
+**A causa** · a função que a tela usa para falar com a API mandava
+`Content-Type: application/json` em **todo** pedido, com corpo ou sem. O
+Fastify recusa um pedido que diz ser JSON e chega vazio. Todo gesto sem corpo
+caía nisso: abrir, fechar, reabrir, arquivar e desarquivar fechamento,
+desativar e reativar obra, e todo "apagar" — lançamento, parcela, lembrete,
+movimentação, checkpoint, o desfazer do feriado.
+
+**Como apareceu** · pela pessoa que usa, no primeiro dia. Nenhum teste passava
+pelos dois lados juntos: os testes da tela falam com um servidor de mentira,
+que aceita qualquer coisa, e os da API usam `inject` sem esse cabeçalho. As
+conferências ao vivo, nos PRs, criavam e mudavam estado com `curl` — que também
+não manda o cabeçalho — e só **olhavam** as telas, sem clicar. A demonstração
+tinha os mesmos botões quebrados desde a fase 3.
+
+**A correção** · o cabeçalho de JSON só vai quando há corpo.
+
+**O que impede de voltar** · `apps/web/test/api.test.ts` confere o pedido como
+ele sai — cabeçalho incluído —: sem corpo, sem "é JSON"; com corpo, com. Sem a
+correção ele acusa o `application/json` em `/periodos/…/abertura`. O que ainda
+não existe, e este caso mostra que falta, é um teste que clique na tela contra
+a API de verdade; fica anotado aqui como lacuna conhecida.
+
 ### Desfazer o feriado pagava o dia a quem tinha faltado
 
 **Quando** · 2026-09-18, na primeira versão de abonar a coluna inteira, antes de
