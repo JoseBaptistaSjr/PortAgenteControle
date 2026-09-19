@@ -83,6 +83,8 @@ export function breakdown(subject: WageBreakdown): Record<string, unknown> {
     outOfCalculation: subject.outOfCalculation,
     workedDays: WorkedDays.format(subject.workedHalfDays),
     paidDays: WorkedDays.format(subject.paidHalfDays),
+    // Quanto dos dias pagos é abono: só regime próprio com carteira recebe.
+    waivedPaidDays: WorkedDays.format(subject.waivedPaidHalfDays),
     sickNoteDays: subject.sickNoteDays,
     wages: amount(subject.wages),
     bonus: amount(subject.bonus),

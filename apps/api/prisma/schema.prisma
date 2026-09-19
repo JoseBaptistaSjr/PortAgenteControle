@@ -276,6 +276,9 @@ model PeriodWageBase {
   dailyWageCents   Int?
   bonusPerDayCents Int        @default(0)
   allowanceCents   Int        @default(0)
+  /// Frozen with the rest, because it changes money: only the ordinary regime
+  /// on the books is paid for an excused day (ADR 0007, revised).
+  bond             Bond       @default(NAO_INFORMADO)
 
   @@id([periodId, workerId])
 }

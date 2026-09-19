@@ -87,7 +87,7 @@ export * as ClosingReports from './closing-report.js';
 export * as Attendance from './attendance.js';
 
 export type { WageBase, WageRegime } from './wage-base.js';
-export { wageBase, BONUS_PER_DAY } from './wage-base.js';
+export { wageBase, waiverPays, BONUS_PER_DAY } from './wage-base.js';
 
 export type { WageBreakdown } from './wage.js';
 export * as Wages from './wage.js';

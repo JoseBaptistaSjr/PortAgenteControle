@@ -593,3 +593,104 @@ describe('what the calculation refuses', () => {
     );
   });
 });
+
+describe('o dia abonado, conforme o regime e o vínculo', () => {
+  // Segunda a quarta: três dias úteis. A segunda é feriado, abonado.
+  const window = windowOf('2026-08-03', '2026-08-05');
+  const DIARIA = Money.brl(150);
+  const GRATIFICACAO = Money.brl(30);
+  const feriado = [Entries.absence(WORKER, day('2026-08-03'), true)];
+  const meiaAbonada = [Entries.halfDay(WORKER, day('2026-08-03'), true)];
+
+  it('regime próprio e com carteira recebe a diária do dia abonado, sem a gratificação dele', () => {
+    const base = wageBase(
+      DIARIA,
+      GRATIFICACAO,
+      Money.brl(0),
+      'PROPRIO',
+      'COM_CARTEIRA',
+    );
+    const result = Wages.calculate(base, tallyIn(window, feriado));
+    // Três diárias pagas, duas trabalhadas: a gratificação é só das duas.
+    expect(result.wages).toBe(Money.brl(450));
+    expect(result.bonus).toBe(Money.brl(60));
+    expect(result.bonusForfeited).toBe(false);
+    expect(result.waivedPaidHalfDays).toBe(2);
+  });
+
+  it('e a meia diária abonada, para ele, vira a diária inteira', () => {
+    const base = wageBase(
+      DIARIA,
+      GRATIFICACAO,
+      Money.brl(0),
+      'PROPRIO',
+      'COM_CARTEIRA',
+    );
+    const result = Wages.calculate(base, tallyIn(window, meiaAbonada));
+    expect(result.wages).toBe(Money.brl(450));
+    expect(result.bonus).toBe(Money.brl(60));
+    expect(result.waivedPaidHalfDays).toBe(1);
+  });
+
+  it('terceirizado perde o dia, mas não a gratificação da quinzena', () => {
+    const base = wageBase(
+      DIARIA,
+      GRATIFICACAO,
+      Money.brl(0),
+      'PROPRIO',
+      'TERCEIRIZADO',
+    );
+    const result = Wages.calculate(base, tallyIn(window, feriado));
+    expect(result.wages).toBe(Money.brl(300));
+    expect(result.bonus).toBe(Money.brl(60));
+    expect(result.bonusForfeited).toBe(false);
+    expect(result.waivedPaidHalfDays).toBe(0);
+  });
+
+  it('sem carteira e diarista também perdem o dia', () => {
+    for (const bond of ['SEM_CARTEIRA', 'DIARISTA', 'NAO_INFORMADO'] as const) {
+      const base = wageBase(
+        DIARIA,
+        GRATIFICACAO,
+        Money.brl(0),
+        'PROPRIO',
+        bond,
+      );
+      expect(Wages.calculate(base, tallyIn(window, feriado)).wages, bond).toBe(
+        Money.brl(300),
+      );
+    }
+  });
+
+  it('sem gratificação perde o dia, mesmo com carteira', () => {
+    const base = wageBase(
+      DIARIA,
+      Money.brl(0),
+      Money.brl(0),
+      'SEM_GRATIFICACAO',
+      'COM_CARTEIRA',
+    );
+    const result = Wages.calculate(base, tallyIn(window, feriado));
+    expect(result.wages).toBe(Money.brl(300));
+    // E a meia abonada continua sendo meia.
+    expect(Wages.calculate(base, tallyIn(window, meiaAbonada)).wages).toBe(
+      Money.brl(375),
+    );
+  });
+
+  it('a falta não abonada continua não pagando para ninguém', () => {
+    const base = wageBase(
+      DIARIA,
+      GRATIFICACAO,
+      Money.brl(0),
+      'PROPRIO',
+      'COM_CARTEIRA',
+    );
+    const result = Wages.calculate(
+      base,
+      tallyIn(window, [Entries.absence(WORKER, day('2026-08-03'))]),
+    );
+    expect(result.wages).toBe(Money.brl(300));
+    expect(result.bonusForfeited).toBe(true);
+  });
+});

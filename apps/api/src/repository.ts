@@ -491,6 +491,7 @@ export class Repository {
         dailyWageCents: row.dailyWageCents,
         bonusPerDayCents: BONUS_PER_DAY,
         allowanceCents: row.allowanceCents,
+        bond: row.bond,
       };
       const history = historyOf(row.employments);
       const paying = Employments.payingSite(history, period) ?? site;
@@ -517,6 +518,7 @@ export class Repository {
           Money.cents(source.bonusPerDayCents),
           Money.cents(source.allowanceCents),
           source.regime,
+          source.bond,
         ),
         advance: chargeOf(row.advances, record.id, startsOn),
       };
@@ -946,6 +948,7 @@ export class Repository {
           dailyWageCents: worker.dailyWageCents,
           bonusPerDayCents: BONUS_PER_DAY,
           allowanceCents: worker.allowanceCents,
+          bond: worker.bond,
         })),
       }),
       this.prisma.period.update({

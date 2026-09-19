@@ -351,6 +351,8 @@ withDatabase('the API over a seeded database', () => {
     for (const base of bases) {
       expect(base.regime).toBe(base.worker.regime);
       expect(base.dailyWageCents).toBe(base.worker.dailyWageCents);
+      // O vínculo vai junto: ele decide se o dia abonado é pago.
+      expect(base.bond).toBe(base.worker.bond);
     }
     // A diária ausente foi copiada como ausente, e não como zero.
     expect(
@@ -534,12 +536,51 @@ withDatabase('the API over a seeded database', () => {
       }>;
     };
     const worker = body.workers.find((each) => each.name === 'Alfa Fulano');
-    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.711,50');
-    expect(worker?.breakdown.toReceive.cents).toBe(141150);
+    // Regime próprio e com carteira: o dia abonado dela é pago — R$ 1.711,50
+    // dos dias trabalhados e do atestado, mais os R$ 163,50 da diária abonada
+    // (ADR 0007, revisto em 2026-09-19).
+    expect(worker?.breakdown.gross.formatted).toBe('R$ 1.875,00');
+    expect(worker?.breakdown.toReceive.cents).toBe(157500);
     // Uma parcela do adiantamento cobrada aqui, e o saldo derivado viajando
     // junto: o que ainda falta não é coluna em lugar nenhum.
     expect(worker?.breakdown.advance.formatted).toBe('R$ 300,00');
     expect(worker?.breakdown.advanceBalance.formatted).toBe('R$ 300,00');
+  });
+
+  it('mudar o vínculo depois do fechamento não muda a quinzena fechada', async () => {
+    const aReceber = async (): Promise<number | undefined> =>
+      (
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/calculo`,
+          })
+        ).json() as {
+          workers: ReadonlyArray<{
+            id: string;
+            breakdown: { toReceive: { cents: number } } | null;
+          }>;
+        }
+      ).workers.find((each) => each.id === WORKER)?.breakdown?.toReceive.cents;
+
+    const antes = await aReceber();
+    const original = await prisma.worker.findUniqueOrThrow({
+      where: { id: WORKER },
+    });
+    // Terceirizado não recebe o dia abonado — mas a quinzena já fechada foi
+    // fechada com carteira, e é o vínculo congelado que vale nela.
+    await prisma.worker.update({
+      where: { id: WORKER },
+      data: { bond: 'TERCEIRIZADO' },
+    });
+    try {
+      expect(await aReceber()).toBe(antes);
+    } finally {
+      await prisma.worker.update({
+        where: { id: WORKER },
+        data: { bond: original.bond },
+      });
+    }
   });
 
   it('hands over a receipt with the amount written out', async () => {
@@ -550,9 +591,9 @@ withDatabase('the API over a seeded database', () => {
     expect(response.statusCode).toBe(200);
 
     const body = response.json() as { totalInWords: string; text: string };
-    expect(body.totalInWords).toBe(
-      'mil quatrocentos e onze reais e cinquenta centavos',
-    );
+    expect(body.totalInWords).toBe('mil quinhentos e setenta e cinco reais');
+    // O dia abonado pago aparece dito, e não escondido na conta.
+    expect(body.text).toContain('1 de abono');
     expect(body.text).toContain('Assinatura:');
     expect(body.text).toContain('Não substitui folha de pagamento');
   });

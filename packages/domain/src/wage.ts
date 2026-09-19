@@ -6,6 +6,7 @@ import * as Money from './money.js';
 import type { AdvanceCharge } from './advance.js';
 import * as Advances from './advance.js';
 import type { WageBase } from './wage-base.js';
+import { waiverPays } from './wage-base.js';
 import type { HalfDays } from './worked-days.js';
 import * as WorkedDays from './worked-days.js';
 
@@ -22,8 +23,17 @@ export interface WageBreakdown {
   readonly workedHalfDays: HalfDays;
   /** Days covered by a sick note: paid, but earning no bonus. */
   readonly sickNoteDays: number;
-  /** Everything the daily wage is paid for: worked plus sick notes. */
+  /**
+   * Everything the daily wage is paid for: worked, sick notes and — for whom
+   * the abono pays — the excused days.
+   */
   readonly paidHalfDays: HalfDays;
+  /**
+   * The part of `paidHalfDays` that is there only because a day was excused.
+   * Zero for whom the abono does not pay. It travels so the paper can say why
+   * a day nobody worked was paid.
+   */
+  readonly waivedPaidHalfDays: HalfDays;
 
   /**
    * True when this person is outside the calculation.
@@ -98,10 +108,26 @@ export function calculate(
     );
   }
 
-  const paidHalfDays = WorkedDays.add(
+  const waivedPaidHalfDays = waiverPays(base)
+    ? WorkedDays.halfDays(
+        tally.days.reduce(
+          (all, day) =>
+            // Falta abonada vira a diária inteira; meia abonada ganha a outra
+            // metade. O que o dia já pagava continua contado em `halfDays`.
+            day.waived && day.status === 'ABSENT'
+              ? all + 2
+              : day.waived && day.status === 'HALF_DAY'
+                ? all + 1
+                : all,
+          0,
+        ),
+      )
+    : WorkedDays.NONE;
+  const paidHalfDays = WorkedDays.sum([
     tally.workedHalfDays,
     WorkedDays.halfDays(tally.sickNoteDays * 2),
-  );
+    waivedPaidHalfDays,
+  ]);
 
   // Fora do cálculo não é "ganhou zero": é ninguém ter feito a conta. A
   // presença continua apurada, e a pessoa continua aparecendo — marcada.
@@ -111,6 +137,7 @@ export function calculate(
       workedHalfDays: tally.workedHalfDays,
       sickNoteDays: tally.sickNoteDays,
       paidHalfDays,
+      waivedPaidHalfDays,
       wages: ZERO,
       bonus: ZERO,
       bonusForfeited: false,
@@ -152,6 +179,7 @@ export function calculate(
     workedHalfDays: tally.workedHalfDays,
     sickNoteDays: tally.sickNoteDays,
     paidHalfDays,
+    waivedPaidHalfDays,
     wages,
     bonus,
     bonusForfeited,
