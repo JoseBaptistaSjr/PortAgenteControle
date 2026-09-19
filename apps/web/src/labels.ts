@@ -102,6 +102,24 @@ export function nextChoice(day: DayTally): EntryChoice {
   return 'ABSENCE';
 }
 
+/**
+ * O mesmo ciclo, andando para trás: o clique errado se desfaz com um gesto só,
+ * em vez de dar a volta inteira. Falta abonada volta a falta, falta volta a
+ * presente, e presente volta à meia abonada, que é o fim do ciclo.
+ *
+ * No fim de semana o ciclo tem dois passos, então para trás é o mesmo que para
+ * a frente — e continua sem poder pôr falta num sábado.
+ */
+export function previousChoice(day: DayTally): EntryChoice {
+  if (day.weekend) return nextChoice(day);
+  if (day.status === 'ABSENT') return day.waived ? 'ABSENCE' : 'NONE';
+  if (day.status === 'SICK_NOTE') return 'ABSENCE_WAIVED';
+  if (day.status === 'HALF_DAY') {
+    return day.waived ? 'HALF_DAY' : 'SICK_NOTE';
+  }
+  return 'HALF_DAY_WAIVED';
+}
+
 /** The decisions the screen must not get wrong, so they live here and are
  * tested: a closed period accepts nothing, a day nobody could have looked at
  * is not a day to record, and neither is a day the person did not belong. */

@@ -21,6 +21,18 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O clique errado no dia passou a se desfazer com um gesto
+
+**Data:** 2026-09-19
+
+Na grade, o clique anda o ciclo do dia para a frente — falta, falta abonada,
+atestado, meia diária, meia abonada, presente. Desfazer um clique errado era dar
+a volta inteira. Agora o **clique direito**, ou **Shift+clique**, volta um passo:
+falta abonada volta a falta, falta volta a presente. No fim de semana o ciclo
+continua com dois passos, e continua sem pôr falta num sábado.
+
+---
+
 ## Os botões sem dados voltaram a funcionar
 
 **Data:** 2026-09-19

@@ -147,8 +147,8 @@ presença em todo dia útil que passou, e o valor a receber de cada pessoa como
 **prévia**.
 
 Lance as exceções — um clique num dia percorre falta → falta abonada →
-atestado → meia diária → meia abonada → volta a presente — e a prévia
-acompanha. O feriado se abona de uma vez, na linha **Feriado** da grade, e se
+atestado → meia diária → meia abonada → volta a presente, e o clique direito
+(ou Shift+clique) volta um passo — e a prévia acompanha. O feriado se abona de uma vez, na linha **Feriado** da grade, e se
 desfaz do mesmo jeito, devolvendo exatamente o que havia no dia. Mudar a diária
 no cadastro também alcança a quinzena aberta. Quando a quinzena termina,
 **Fechar quinzena** congela os valores; antes do último dia, o sistema recusa e
