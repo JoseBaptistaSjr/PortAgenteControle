@@ -820,14 +820,54 @@ describe('recording, on the screen where the fortnight is lived', () => {
     expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
   });
 
-  it('a ajuda é a legenda da grade, e diz como se usa pelo teclado', async () => {
+  /** O que o leitor de tela lê ao entrar na grade: cada id, na ordem. */
+  const descriptionOfGrid = (): string =>
+    (
+      document
+        .querySelector('table[aria-describedby]')
+        ?.getAttribute('aria-describedby') ?? ''
+    )
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join('\n');
+
+  it('a ajuda descreve a grade, e diz como se usa pelo teclado', async () => {
     await openBoard();
-    const grid = document.querySelector('table[aria-describedby]');
-    const help = document.getElementById(
-      grid?.getAttribute('aria-describedby') ?? '',
+    expect(descriptionOfGrid()).toMatch(/Shift\+Enter volta/);
+    expect(descriptionOfGrid()).toMatch(
+      /Dia útil sem lançamento vale presença/,
     );
-    expect(help?.textContent).toMatch(/Shift\+Enter volta/);
-    expect(help?.textContent).toMatch(/Dia útil sem lançamento vale presença/);
+  });
+
+  it('a legenda diz o que é cada símbolo que a grade mostra', async () => {
+    // Um símbolo na grade sem explicação na legenda é um símbolo que só quem
+    // escreveu o sistema entende.
+    await openBoard();
+    const legend = screen.getByRole('list', { name: 'Legenda da grade' });
+    // A aparência inteira, e não só o caractere: o dia em outra obra tem o
+    // mesmo "●" da presença, apagado — e comparar caracteres o deixou de fora
+    // da primeira versão da legenda.
+    const look = (cell: Element, mark: string): string =>
+      [
+        mark,
+        cell.classList.contains('dia-abonado') ? 'abonado' : '',
+        cell.classList.contains('dia-em-outra-obra') ? 'em outra obra' : '',
+      ].join(' ');
+    const explained = new Set(
+      [...legend.querySelectorAll('.dia')].map((each) =>
+        look(each, each.textContent ?? ''),
+      ),
+    );
+    const shown = new Set(
+      [...document.querySelectorAll('td.dia')]
+        .map((each) => look(each, each.textContent ?? ''))
+        .filter((each) => !each.startsWith(' ')),
+    );
+
+    expect(shown.size).toBeGreaterThan(0);
+    for (const mark of shown) expect(explained, mark).toContain(mark);
+    // E quem usa leitor de tela a ouve ao entrar na grade.
+    expect(descriptionOfGrid()).toMatch(/Falta abonada/);
   });
 
   it('offers the abono right after the falta', async () => {

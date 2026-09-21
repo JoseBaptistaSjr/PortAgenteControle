@@ -21,6 +21,19 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A grade ganhou uma legenda dos símbolos
+
+**Data:** 2026-09-21
+
+Acima da grade de apuração, uma legenda diz o que é cada símbolo — trabalhou,
+falta, falta abonada, meia diária, atestado, fim de semana, afastado, férias,
+sumido — e o que cada fundo quer dizer: ainda não chegou, fora do vínculo, em
+outra obra. Cada símbolo aparece desenhado como na grade, com a mesma cor e o
+mesmo tracejado do abono. Aparece também na quinzena fechada, e quem usa leitor
+de tela a ouve ao entrar na grade.
+
+---
+
 ## Abrir, reabrir, arquivar e desarquivar com dois cliques passaram a acontecer uma vez só
 
 **Data:** 2026-09-21

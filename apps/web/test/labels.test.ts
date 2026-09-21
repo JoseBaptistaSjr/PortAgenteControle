@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LEGEND,
   canRecord,
   nextChoice,
   previousChoice,
@@ -7,7 +8,7 @@ import {
   statusMark,
   statusTitle,
 } from '../src/labels.js';
-import type { DayTally } from '../src/types.js';
+import type { DayStatus, DayTally } from '../src/types.js';
 
 const day = (
   overrides: Partial<DayTally> & Pick<DayTally, 'status'>,
@@ -243,5 +244,67 @@ describe('what the screen refuses to let anyone record', () => {
     expect(
       canRecord('OPEN', day({ status: 'ABSENT', day: '2026-08-17' }), today),
     ).toBe(true);
+  });
+});
+
+/**
+ * Todo estado de dia, um por um. O `satisfies` é o que faz desta lista uma
+ * barreira: um estado novo que ninguém acrescentar aqui não compila.
+ */
+const EVERY_STATUS = {
+  WORKED: true,
+  HALF_DAY: true,
+  SICK_NOTE: true,
+  ABSENT: true,
+  PENDING: true,
+  WEEKEND: true,
+  BEFORE_ADMISSION: true,
+  AFTER_DEPARTURE: true,
+  AFASTADO: true,
+  FERIAS: true,
+  SUMIDO: true,
+} satisfies Record<DayStatus, true>;
+
+describe('a legenda da grade', () => {
+  it('explica todo símbolo que a grade pode mostrar, abonado ou não', () => {
+    const explained = LEGEND.map((entry) => entry.mark);
+    const unexplained = (Object.keys(EVERY_STATUS) as DayStatus[])
+      .flatMap((status) =>
+        [false, true].map((waived) => statusMark(day({ status, waived }))),
+      )
+      .filter((mark) => mark !== '' && !explained.includes(mark));
+
+    expect([...new Set(unexplained)]).toEqual([]);
+  });
+
+  it('explica também o símbolo apagado, do dia que valeu em outra obra', () => {
+    // O caractere é o mesmo da presença; o que muda é o jeito de desenhar.
+    // Comparar só caracteres deixou este de fora na primeira versão.
+    expect(LEGEND.filter((entry) => entry.elsewhere)).toEqual([
+      {
+        status: 'WORKED',
+        waived: false,
+        elsewhere: true,
+        mark: '●',
+        meaning: 'Em outra obra',
+      },
+    ]);
+  });
+
+  it('diz o mesmo nome que a grade diz, e o abono como abono', () => {
+    expect(LEGEND).toContainEqual({
+      status: 'ABSENT',
+      waived: true,
+      elsewhere: false,
+      mark: '⊘',
+      meaning: 'Falta abonada',
+    });
+    expect(LEGEND).toContainEqual({
+      status: 'SICK_NOTE',
+      waived: false,
+      elsewhere: false,
+      mark: 'A',
+      meaning: 'Atestado',
+    });
   });
 });

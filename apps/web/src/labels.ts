@@ -36,13 +36,74 @@ export function statusLabel(status: DayStatus): string {
   return LABELS[status].long;
 }
 
+/**
+ * A falta abonada continua sendo falta, mas não pode parecer a mesma coisa:
+ * uma custa a gratificação da quinzena e a outra não.
+ */
+const WAIVED_ABSENCE_MARK = '⊘';
+
+function markOf(status: DayStatus, waived: boolean): string {
+  if (status === 'ABSENT' && waived) return WAIVED_ABSENCE_MARK;
+  return LABELS[status].short;
+}
+
 /** A whole day shows filled, half a day shows hollow. */
 export function statusMark(day: DayTally): string {
-  // A falta abonada continua sendo falta, mas não pode parecer a mesma coisa:
-  // uma custa a gratificação da quinzena e a outra não.
-  if (day.status === 'ABSENT' && day.waived) return '⊘';
-  return LABELS[day.status].short;
+  return markOf(day.status, day.waived);
 }
+
+export interface LegendEntry {
+  readonly status: DayStatus;
+  readonly waived: boolean;
+  /** O dia valeu em outra obra: o símbolo fica, apagado. */
+  readonly elsewhere: boolean;
+  /** O que a célula mostra — vazio quando é o fundo que diz. */
+  readonly mark: string;
+  readonly meaning: string;
+}
+
+/**
+ * A legenda da grade: o que cada símbolo quer dizer.
+ *
+ * Sai da mesma tabela que desenha a grade, e não de uma cópia dela: um estado
+ * novo com símbolo novo aparece aqui sem ninguém lembrar. A ordem é a de
+ * quem lê — o comum primeiro, o que custa dinheiro logo depois.
+ */
+export const LEGEND: readonly LegendEntry[] = (
+  [
+    ['WORKED', false],
+    ['WORKED', false, true],
+    ['ABSENT', false],
+    ['ABSENT', true],
+    ['HALF_DAY', false],
+    ['HALF_DAY', true],
+    ['SICK_NOTE', false],
+    ['WEEKEND', false],
+    ['AFASTADO', false],
+    ['FERIAS', false],
+    ['SUMIDO', false],
+    ['PENDING', false],
+    ['BEFORE_ADMISSION', false],
+  ] as const
+).map(
+  ([status, waived, elsewhere = false]: readonly [
+    DayStatus,
+    boolean,
+    boolean?,
+  ]) => ({
+    status,
+    waived,
+    elsewhere,
+    mark: markOf(status, waived),
+    meaning: elsewhere
+      ? 'Em outra obra'
+      : status === 'BEFORE_ADMISSION'
+        ? 'Fora do vínculo'
+        : waived
+          ? `${LABELS[status].long} abonada`
+          : LABELS[status].long,
+  }),
+);
 
 /**
  * What a day says when it is the default rather than something recorded.
