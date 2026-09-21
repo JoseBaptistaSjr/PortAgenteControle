@@ -21,6 +21,20 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Uma página servida por outro programa da máquina deixou de ler e escrever na instância
+
+**Data:** 2026-09-21
+
+O servidor da tela respondia CORS autorizando qualquer origem `localhost` ou
+`127.0.0.1`, em qualquer porta — o padrão do Vite. Uma página servida por outro
+programa da mesma máquina, aberta no navegador, lia todos os dados da instância
+e escrevia nela, mesmo com a exigência de JSON da entrada abaixo. Agora o
+servidor da tela não autoriza origem nenhuma; a tela continua funcionando,
+porque fala com a API pela mesma origem.
+[ADR 0024, revisto](docs/adr/0024-escrita-so-em-json.md).
+
+---
+
 ## Uma página aberta no navegador deixou de conseguir escrever na instância
 
 **Data:** 2026-09-21
