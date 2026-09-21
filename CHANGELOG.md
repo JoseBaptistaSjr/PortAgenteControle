@@ -21,6 +21,19 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A recusa de protocolo passou a falar português, e deixou de virar "erro interno"
+
+**Data:** 2026-09-21
+
+Quando o servidor recusava a requisição antes de a rota existir — JSON
+quebrado, corpo vazio que dizia ser JSON —, a tela mostrava a frase do Fastify,
+em inglês; foi assim que "Body cannot be empty…" apareceu no primeiro dia de uso
+real. E qualquer recusa desse tipo com outro código virava "erro interno ao
+processar a requisição", como se fosse defeito do servidor. Agora cada uma sai
+com o código certo e uma frase em português.
+
+---
+
 ## Uma página servida por outro programa da máquina deixou de ler e escrever na instância
 
 **Data:** 2026-09-21

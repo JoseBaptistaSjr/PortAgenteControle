@@ -70,10 +70,12 @@ export function buildServer(
       });
       return;
     }
-    if (status === 400 || status === 404) {
-      void reply.code(status).send({
-        erro: error instanceof Error ? error.message : 'Requisição inválida.',
-      });
+    // Todo outro 4xx é do Fastify — erro de protocolo, e não de regra. Antes só
+    // 400 e 404 tinham caminho: o resto virava "erro interno", e os que tinham
+    // chegavam à tela na mensagem do Fastify, em inglês.
+    if (status >= 400 && status < 500) {
+      request.log.warn({ code: codeOf(error), status }, 'requisição recusada');
+      void reply.code(status).send({ erro: protocolMessage(error, status) });
       return;
     }
 
@@ -100,4 +102,35 @@ function statusCodeOf(error: unknown): number {
     return (error as { statusCode: number }).statusCode;
   }
   return 500;
+}
+
+function codeOf(error: unknown): string | undefined {
+  return typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code: unknown }).code)
+    : undefined;
+}
+
+/** A recusa do Fastify, na língua de quem lê. */
+const PROTOCOL: Readonly<Record<string, string>> = {
+  FST_ERR_CTP_INVALID_JSON_BODY:
+    'O que chegou não é um JSON válido. Se veio da tela, recarregue a página e tente de novo.',
+  FST_ERR_CTP_EMPTY_JSON_BODY:
+    'A requisição diz que manda JSON, mas chegou vazia.',
+  FST_ERR_CTP_INVALID_CONTENT_LENGTH:
+    'A requisição chegou incompleta: o tamanho anunciado não bate com o que chegou.',
+  FST_ERR_CTP_INVALID_MEDIA_TYPE:
+    'Este tipo de conteúdo não é aceito aqui: a API fala JSON.',
+};
+
+function protocolMessage(error: unknown, status: number): string {
+  const code = codeOf(error);
+  // A recusa do esquema já sai em português, com o nome do campo
+  // (`routes/body.ts`).
+  if (code === 'FST_ERR_VALIDATION' && error instanceof Error) {
+    return error.message;
+  }
+  return (
+    (code === undefined ? undefined : PROTOCOL[code]) ??
+    `A requisição não pôde ser atendida (código ${status}).`
+  );
 }
