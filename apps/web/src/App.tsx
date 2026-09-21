@@ -107,7 +107,7 @@ export function App(): React.JSX.Element {
             go({ name: 'period', periodId, siteId })
           }
           onRegistration={(siteId) => go({ name: 'registration', siteId })}
-          onChanged={loadSites}
+          onChanged={() => void loadSites()}
           onError={setError}
         />
       )}
@@ -117,7 +117,7 @@ export function App(): React.JSX.Element {
           periodId={route.periodId}
           siteId={route.siteId}
           onError={setError}
-          onClosed={loadSites}
+          onClosed={() => void loadSites()}
           onReceipt={(workerId) =>
             go({
               name: 'receipt',
@@ -140,7 +140,7 @@ export function App(): React.JSX.Element {
       {route.name === 'registration' && (
         <RegistrationScreen
           siteId={route.siteId}
-          onChanged={loadSites}
+          onChanged={() => void loadSites()}
           onWhereabouts={(workerId) => go({ name: 'whereabouts', workerId })}
           onError={setError}
         />

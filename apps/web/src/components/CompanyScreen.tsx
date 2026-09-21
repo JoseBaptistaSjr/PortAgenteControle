@@ -43,11 +43,17 @@ export function CompanyScreen({
   const chose = (file: File | undefined): void => {
     if (file === undefined) return;
     const reader = new FileReader();
-    reader.onload = () => setLogo(String(reader.result));
+    // `readAsDataURL` devolve texto; o tipo admite `ArrayBuffer`, e um
+    // `String()` nele viraria "[object ArrayBuffer]" dentro do data URL.
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setLogo(reader.result);
+    };
     reader.readAsDataURL(file);
   };
 
-  const save = async (event: React.FormEvent): Promise<void> => {
+  const save = async (
+    event: React.SubmitEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
     setBusy(true);
     try {

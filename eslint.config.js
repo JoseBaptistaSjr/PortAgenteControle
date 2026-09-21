@@ -107,6 +107,41 @@ const idsInOnePlace = {
   },
 };
 
+/**
+ * As regras que só existem com o tipo em mãos.
+ *
+ * Elas custam: o lint passa a carregar o programa inteiro do TypeScript, e a
+ * rodada sai de três segundos para treze. Por isso são estas, e não o
+ * `strictTypeChecked` inteiro — medido em 2026-09-21 e registrado no
+ * [ADR 0022](docs/adr/0022-lint-com-tipo.md): das 367 acusações dele, oito
+ * eram coisa de verdade e o resto era idioma de React e de Fastify, ou o
+ * `as` dos testes, que "corrigido" viraria `any`.
+ *
+ * Duas das cinco já passam limpas hoje. Estão aqui para continuarem assim: o
+ * `void` antes de `reply.send(...)`, espalhado pelas rotas, é o que faz o
+ * `no-floating-promises` calar — e sem a regra ninguém saberia se ainda é
+ * preciso.
+ */
+const withTypes = {
+  files: ['**/*.ts', '**/*.tsx'],
+  languageOptions: {
+    parserOptions: {
+      projectService: true,
+      tsconfigRootDir: import.meta.dirname,
+    },
+  },
+  rules: {
+    // Promessa solta é erro que ninguém vê: a tela segue como se tivesse dado
+    // certo, e a falha aparece no console de quem não está olhando.
+    '@typescript-eslint/no-floating-promises': 'error',
+    '@typescript-eslint/no-misused-promises': 'error',
+    '@typescript-eslint/await-thenable': 'error',
+    // `String(x)` de um objeto imprime "[object Object]" na cara do usuário.
+    '@typescript-eslint/no-base-to-string': 'error',
+    '@typescript-eslint/no-deprecated': 'error',
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -122,4 +157,5 @@ export default tseslint.config(
   tseslint.configs.recommended,
   domainBoundary,
   idsInOnePlace,
+  withTypes,
 );

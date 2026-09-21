@@ -12,6 +12,18 @@ import { api } from '../src/api.js';
  */
 const sent: Array<{ url: string; init: RequestInit | undefined }> = [];
 
+/**
+ * O corpo que a tela manda é sempre texto JSON. O tipo do `fetch` admite
+ * muito mais — `Blob`, `FormData`, um fluxo —, e um `String()` em qualquer um
+ * deles viraria "[object Object]" sem ninguém notar.
+ */
+function jsonSent(body: BodyInit | null | undefined): unknown {
+  if (typeof body !== 'string') {
+    throw new Error(`O corpo enviado não é texto JSON: ${typeof body}.`);
+  }
+  return JSON.parse(body);
+}
+
 function stub(): void {
   sent.length = 0;
   vi.stubGlobal(
@@ -51,7 +63,7 @@ describe('o pedido que a tela manda', () => {
     await api.addReminder('2026-09-18', 'Reunião');
 
     expect(contentType(sent[0]?.init)).toBe('application/json');
-    expect(JSON.parse(String(sent[0]?.init?.body))).toEqual({
+    expect(jsonSent(sent[0]?.init?.body)).toEqual({
       day: '2026-09-18',
       text: 'Reunião',
     });
