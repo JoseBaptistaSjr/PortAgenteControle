@@ -21,6 +21,21 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O backup passou a sair cifrado
+
+**Data:** 2026-09-21
+
+O backup da instância real saía em claro — e a cópia recomendada, num pendrive,
+era o banco inteiro para quem o achasse. Agora `scripts/backup.sh` cifra com a
+chave pública do `age`, que fica no `.env`, e **recusa** gravar sem ela. Abrir
+pede a chave privada, que fica fora da máquina e só volta para restaurar:
+`BACKUP_IDENTITY=<chave> scripts/restore.sh <arquivo.dump.age>`. Um `.dump`
+antigo ainda se restaura sem chave. Perder a chave privada é perder os
+backups: o README diz como guardá-la e como conferir que ela abre.
+[ADR 0025](docs/adr/0025-backup-cifrado.md).
+
+---
+
 ## A demonstração deixou de responder à rede, e os contêineres deixaram de rodar como root
 
 **Data:** 2026-09-21

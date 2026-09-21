@@ -33,8 +33,9 @@ for arquivo in $adicionados; do
         */prisma/migrations/*/migration.sql)
             continue ;;
         # Formato de dado e de documento: aqui não entra arquivo de conteúdo,
-        # porque o seed é código.
-        *.sql|*.dump|*.sqlite3|*.db|*.csv|*.xlsx|*.xls|*.ods|*.odt|*.pdf)
+        # porque o seed é código. O backup cifrado também não: a cifra protege
+        # o pendrive perdido, não autoriza publicar o banco inteiro.
+        *.sql|*.dump|*.age|*.sqlite3|*.db|*.csv|*.xlsx|*.xls|*.ods|*.odt|*.pdf)
             barrado="$barrado  $arquivo  (formato de dado ou documento)\n" ;;
         # .env.example é modelo, não segredo: mostra quais variáveis existem,
         # com valores de mentira, e é o arquivo que diz a quem clona o que

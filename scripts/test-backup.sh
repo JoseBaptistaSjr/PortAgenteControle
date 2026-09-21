@@ -14,9 +14,14 @@
 #   4. restaura, e a impressão digital tem de ser a mesma;
 #   5. confere as recusas: sem autorização num banco com dados, nada acontece;
 #      com autorização, o estado atual é guardado antes, e uma tabela mais nova
-#      que o backup não impede a API de subir.
+#      que o backup não impede a API de subir;
+#   6. confere a cifra (ADR 0025): o backup sai cifrado, não se lê sem a chave,
+#      a chave errada não abre, e sem a chave pública nada se grava.
 #
-# Precisa de docker. Não toca na instância real nem na demonstração: o projeto,
+# O par de chaves do age é gerado aqui e jogado fora no fim — nada a ver com a
+# chave da instância real.
+#
+# Precisa de docker e do age. Não toca na instância real nem na demonstração: o projeto,
 # o volume e a pasta de backups são próprios, e saem no fim.
 
 set -u
@@ -28,7 +33,11 @@ COMPOSE_PROJECT=verificacao-backup
 # seria uma senha a mais num repositório público.
 POSTGRES_PASSWORD=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 BACKUP_DIR=$(mktemp -d)
-export COMPOSE_PROJECT POSTGRES_PASSWORD BACKUP_DIR
+CHAVES=$(mktemp -d)
+BACKUP_IDENTITY=$CHAVES/chave.txt
+age-keygen -o "$BACKUP_IDENTITY" 2>/dev/null || { echo 'O age não está instalado.' >&2; exit 1; }
+BACKUP_RECIPIENT=$(age-keygen -y "$BACKUP_IDENTITY")
+export COMPOSE_PROJECT POSTGRES_PASSWORD BACKUP_DIR BACKUP_RECIPIENT BACKUP_IDENTITY
 
 total=0
 falhas=0
@@ -39,7 +48,7 @@ compose() {
 
 limpa() {
     compose down -v >/dev/null 2>&1
-    rm -rf "$BACKUP_DIR"
+    rm -rf "$BACKUP_DIR" "$CHAVES"
 }
 trap limpa EXIT INT TERM
 
@@ -94,6 +103,21 @@ antes=$(impressao)
 obras=$(sql 'select count(*) from "Site"')
 confere 'há o que guardar' "$([ "$obras" -gt 0 ] && echo sim)" 'sim'
 
+echo 'A cifra:'
+confere 'o backup sai cifrado' "$(head -c 21 "$backup")" 'age-encryption.org/v1'
+if compose exec -T db pg_restore --list <"$backup" >/dev/null 2>&1; then
+    confere 'sem a chave, o conteúdo não se lê' 'leu' 'não leu'
+else
+    confere 'sem a chave, o conteúdo não se lê' 'não leu' 'não leu'
+fi
+confere 'nada em claro fica na pasta' "$(find "$BACKUP_DIR" -type f ! -name '*.dump.age' | wc -l | tr -d ' ')" '0'
+if BACKUP_RECIPIENT='' "$raiz/scripts/backup.sh" >/dev/null 2>&1; then
+    confere 'sem a chave pública, recusa gravar' 'gravou' 'recusou'
+else
+    confere 'sem a chave pública, recusa gravar' 'recusou' 'recusou'
+fi
+confere 'e não grava nada' "$(find "$BACKUP_DIR" -type f | wc -l | tr -d ' ')" '1'
+
 compose down -v >/dev/null 2>&1
 compose up -d db api >/dev/null 2>&1
 espera_api
@@ -103,18 +127,29 @@ confere 'o volume apagado sobe vazio' "$(sql 'select count(*) from "Site"')" '0'
 espera_api
 confere 'os dados voltam iguais, tabela por tabela' "$(impressao)" "$antes"
 
+# Com a autorização dada: a única razão para recusar tem de ser a chave, e a
+# frase diz qual.
+motivo() {
+    RESTAURAR_SUBSTITUI_TUDO='sim, eu sei' "$raiz/scripts/restore.sh" "$backup" 2>&1 >/dev/null |
+        grep -o "$1" | head -n 1
+}
+confere 'sem a chave privada, recusa restaurar' "$(BACKUP_IDENTITY='' motivo 'este backup é cifrado')" 'este backup é cifrado'
+age-keygen -o "$CHAVES/outra.txt" 2>/dev/null
+confere 'a chave errada não abre' "$(BACKUP_IDENTITY="$CHAVES/outra.txt" motivo 'não abre este backup')" 'não abre este backup'
+confere 'e nenhuma das duas mexeu em nada' "$(find "$BACKUP_DIR" -type f | wc -l | tr -d ' ')" '1'
+
 echo 'Recusas e cuidados num banco com dados:'
 if RESTAURAR_SUBSTITUI_TUDO='' "$raiz/scripts/restore.sh" "$backup" >/dev/null 2>&1; then
     confere 'recusa substituir sem autorização' 'restaurou' 'recusou'
 else
     confere 'recusa substituir sem autorização' 'recusou' 'recusou'
 fi
-confere 'sem autorização, nenhum backup extra é gravado' "$(find "$BACKUP_DIR" -name '*.dump' | wc -l | tr -d ' ')" '1'
+confere 'sem autorização, nenhum backup extra é gravado' "$(find "$BACKUP_DIR" -name '*.dump.age' | wc -l | tr -d ' ')" '1'
 
 sql 'create table "MaisNovaQueOBackup" (x int)' >/dev/null
 RESTAURAR_SUBSTITUI_TUDO='sim, eu sei' "$raiz/scripts/restore.sh" "$backup" >/dev/null 2>&1
 espera_api
-confere 'autorizado, guarda o estado atual antes de substituir' "$(find "$BACKUP_DIR" -name '*.dump' | wc -l | tr -d ' ')" '2'
+confere 'autorizado, guarda o estado atual antes de substituir' "$(find "$BACKUP_DIR" -name '*.dump.age' | wc -l | tr -d ' ')" '2'
 confere 'a tabela mais nova que o backup some com ele' "$(sql "select count(*) from information_schema.tables where table_name = 'MaisNovaQueOBackup'")" '0'
 confere 'e os dados continuam os do backup' "$(impressao)" "$antes"
 

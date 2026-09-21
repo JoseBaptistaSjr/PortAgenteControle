@@ -102,6 +102,8 @@ bloqueia 'planilha.xlsx'         'planilha'
 bloqueia 'ponto.ods'             'planilha'
 bloqueia 'recibo.pdf'            'documento'
 bloqueia 'dump.sql'              'dump de banco'
+bloqueia 'portagente.dump'       'backup'
+bloqueia 'portagente.dump.age'   'backup cifrado'
 bloqueia 'base.sqlite3'          'banco'
 bloqueia 'apps/api/prisma/migrations/despejo.sql' 'sql que não é migração'
 
