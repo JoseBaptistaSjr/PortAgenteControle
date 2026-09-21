@@ -45,6 +45,37 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### O ADR 0024 dizia "não há CORS", e o servidor da tela autorizava a própria máquina
+
+**Quando** · 2026-09-21, logo depois do merge do #80, que fechou a escrita
+disparada por páginas de outra origem.
+
+**A causa** · a barreira do #80 se apoia em o navegador perguntar antes de um
+POST em JSON, e a instância não autorizar. O ADR 0024 afirmou que não havia
+CORS configurado — e na API não há. Mas quem responde a pergunta é o servidor
+da tela, que faz o proxy, e o Vite, por padrão, autoriza **qualquer origem
+`localhost` ou `127.0.0.1`, em qualquer porta**. Uma página servida por outro
+programa da própria máquina — um servidor de desenvolvimento, uma ferramenta,
+um pacote comprometido — lia tudo e escrevia em JSON. Na instância real, com
+`vite preview`, desde a primeira subida.
+
+**Como apareceu** · na conferência ao vivo que o #67 ensinou a fazer: os gestos
+passando pelo proxy de verdade. A pergunta prévia do navegador, simulada com
+uma origem qualquer, voltou `204` com `Access-Control-Allow-Methods` — o que
+não devia existir. Trocando a origem por `http://localhost:8080`, voltou também
+`Access-Control-Allow-Origin`. O teste do #80 não via, porque fala com a API
+direto, sem o servidor da tela no meio.
+
+**A correção** · `cors: false` no `server` e no `preview` do Vite. A tela fala
+com a API pela mesma origem e não precisa de CORS nenhum. O ADR 0024 ganhou uma
+seção "Revisto em".
+
+**O que impede de voltar** · `apps/web/test/vite-config.test.ts` confere que os
+dois servidores da tela estão com CORS desligado; com a configuração anterior,
+ele acusa `expected undefined to be false`. Continua sem existir o teste que
+suba tela e API juntas e confira o que o navegador receberia — a mesma lacuna
+anotada na entrada do #67, que agora tem dois casos.
+
 ### Todo botão sem corpo parava com um erro em inglês
 
 **Quando** · 2026-09-19, no primeiro uso da instância real: abrir a primeira

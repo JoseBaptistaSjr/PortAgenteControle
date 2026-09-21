@@ -62,3 +62,19 @@ forma: agora ele vai sempre, com `{}` quando não há o que dizer; a nota está 
 
 Isto fecha a fresta do navegador, e só ela. Se a instância um dia sair da
 máquina, a lista do que precisa existir antes continua valendo — ADR 0013.
+
+## Revisto em 2026-09-21 — o servidor da tela autorizava a própria máquina
+
+A decisão acima diz que a instância "não diz que sim" à pergunta prévia do
+navegador, porque "não há CORS configurado". Na API, não há. Mas a pergunta
+chega primeiro ao servidor da tela, que faz o proxy — e o Vite, por padrão,
+autoriza qualquer origem `localhost` ou `127.0.0.1`, em qualquer porta.
+Conferido ao vivo: com `Origin: http://localhost:8080`, a resposta trazia
+`Access-Control-Allow-Origin: http://localhost:8080`, tanto na demonstração
+quanto na instância real.
+
+Uma página servida por outro programa da mesma máquina passava pela barreira —
+e, além de escrever, lia. A correção é `cors: false` nos dois servidores do
+Vite; a tela fala com a API pela mesma origem e não perde nada. A decisão deste
+ADR continua a mesma; o que mudou é que agora ela vale também para a própria
+máquina. Detalhes em `docs/retrabalhos.md`.
