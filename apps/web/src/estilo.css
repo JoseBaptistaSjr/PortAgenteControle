@@ -159,15 +159,18 @@ tbody th {
   border-radius: 0;
 }
 
-.dia-worked button {
+.dia-worked button,
+.dia-worked .marca {
   color: var(--trabalhou);
 }
 
-.dia-sick_note button {
+.dia-sick_note button,
+.dia-sick_note .marca {
   color: var(--atestado);
 }
 
-.dia-absent button {
+.dia-absent button,
+.dia-absent .marca {
   color: var(--falta);
 }
 
@@ -177,13 +180,15 @@ tbody th {
   background: color-mix(in srgb, var(--linha) 28%, transparent);
 }
 
-.dia-weekend button {
+.dia-weekend button,
+.dia-weekend .marca {
   color: var(--pendente);
 }
 
 /* Dia em outra obra continua valendo para a pessoa: o símbolo fica, mas
    esmaecido, e o clique é da obra onde ela estava. */
-.dia-em-outra-obra button {
+.dia-em-outra-obra button,
+.dia-em-outra-obra .marca {
   opacity: 0.4;
 }
 
@@ -266,7 +271,8 @@ tbody th {
 
 /* Abonado é modificador, não status: o símbolo continua dizendo o que o dia
    foi, e o anel diz que ele deixou de custar a gratificação. */
-.dia-abonado button {
+.dia-abonado button,
+.dia-abonado .marca {
   outline: 1px dashed var(--pendente);
   outline-offset: -3px;
   border-radius: 3px;
@@ -635,12 +641,15 @@ tbody th {
 /* Os dias fora do trabalho: nenhum paga, então nenhum é verde. O sumido tem a
    cor da falta, porque custa a gratificação como ela. */
 .dia-afastado button,
-.dia-ferias button {
+.dia-afastado .marca,
+.dia-ferias button,
+.dia-ferias .marca {
   color: var(--pendente);
   font-size: 0.75rem;
 }
 
-.dia-sumido button {
+.dia-sumido button,
+.dia-sumido .marca {
   color: var(--falta);
   font-size: 0.75rem;
   font-weight: bold;
@@ -648,4 +657,33 @@ tbody th {
 
 .periodos-fora .formulario-obra {
   margin-top: 1rem;
+}
+
+/* A legenda da grade: cada símbolo com as regras da própria célula — cor,
+   fundo, tracejado —, e não com uma segunda tabela de cores. */
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  list-style: none;
+  margin: 0.4rem 0 0.8rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.legenda li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legenda .dia {
+  display: inline-block;
+}
+
+.dia .marca {
+  display: inline-block;
+  min-width: 1.9rem;
+  padding: 0.25rem 0;
+  text-align: center;
 }

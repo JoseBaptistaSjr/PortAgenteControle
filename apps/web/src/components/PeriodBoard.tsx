@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { api } from '../api.js';
 import { AdvancesPanel } from './AdvancesPanel.js';
 import {
+  LEGEND,
   canRecord,
   nextChoice,
   previousChoice,
@@ -84,6 +85,7 @@ export function PeriodBoard({
   // A ajuda é a legenda da grade: quem usa leitor de tela a ouve ao entrar
   // na tabela, e não só se por acaso passar pelo parágrafo antes.
   const helpId = useId();
+  const legendId = useId();
   const [calculation, setCalculation] = useState<CalculationView | undefined>();
   const [advances, setAdvances] = useState<readonly AdvanceView[]>([]);
   const [busy, setBusy] = useState(false);
@@ -247,8 +249,10 @@ export function PeriodBoard({
         </p>
       )}
 
+      <Legend id={legendId} />
+
       <div className="rolagem">
-        <table aria-describedby={open ? helpId : undefined}>
+        <table aria-describedby={open ? `${helpId} ${legendId}` : legendId}>
           <thead>
             <tr>
               <th scope="col">Funcionário</th>
@@ -601,5 +605,35 @@ function Note({
         if (text !== note) onSave(text);
       }}
     />
+  );
+}
+
+/**
+ * O que cada símbolo da grade quer dizer, desenhado com as mesmas classes da
+ * célula — a mesma cor, o mesmo fundo, o mesmo tracejado do abono. Aparece
+ * também na quinzena fechada: quem só lê precisa dela tanto quanto quem lança.
+ */
+function Legend({ id }: { readonly id: string }): React.JSX.Element {
+  return (
+    <ul className="legenda" id={id} aria-label="Legenda da grade">
+      {LEGEND.map((entry) => (
+        <li key={entry.meaning}>
+          <span
+            className={[
+              'dia',
+              `dia-${entry.status.toLowerCase()}`,
+              entry.waived ? 'dia-abonado' : '',
+              entry.elsewhere ? 'dia-em-outra-obra' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            aria-hidden="true"
+          >
+            <span className="marca">{entry.mark}</span>
+          </span>{' '}
+          {entry.meaning}
+        </li>
+      ))}
+    </ul>
   );
 }
