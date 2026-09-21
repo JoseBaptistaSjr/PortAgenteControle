@@ -137,7 +137,7 @@ export function registerHistory(
 }
 
 /** O nome de cada campo, como se lê; o que não está aqui sai como veio. */
-const FIELDS: Readonly<Record<string, string>> = {
+export const FIELDS: Readonly<Record<string, string>> = {
   periodId: 'fechamento',
   siteId: 'obra',
   workerId: 'funcionário',

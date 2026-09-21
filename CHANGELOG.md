@@ -21,6 +21,23 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O corpo malformado passou a ser recusado com uma frase, e não com 500
+
+**Data:** 2026-09-21
+
+Uma requisição de escrita com um campo do tipo errado — um número onde a rota
+espera texto — atravessava a rota e estourava lá dentro: a tela mostrava "erro
+interno ao processar a requisição", que não diz nada a quem está usando.
+
+Agora cada rota de escrita declara o corpo que aceita, e o que não bate é
+recusado na borda, dizendo qual é o campo: *O campo "texto" precisa ser um
+texto*. O que o esquema confere é só forma e tipo — se a data existe, se o
+valor cabe, quem decide continua sendo o domínio, com as mesmas frases de
+antes. Rota de escrita sem declarar o corpo impede o servidor de subir.
+[ADR 0021](docs/adr/0021-corpo-declarado-na-rota.md).
+
+---
+
 ## Dois adiantamentos no mesmo instante deixaram de colidir
 
 **Data:** 2026-09-21

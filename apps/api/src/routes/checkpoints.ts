@@ -7,6 +7,7 @@ import {
 import type { Repository } from '../repository.js';
 import { newId } from '../new-id.js';
 import { checkpointKindOf, checkpointStatusOf } from './parsing.js';
+import { body, NO_BODY, TEXT } from './body.js';
 
 /**
  * As coletas do encarregado, registradas na obra.
@@ -46,49 +47,67 @@ export function registerCheckpoints(
       summary?: string;
       notes?: string;
     };
-  }>('/obras/:siteId/checkpoints', async (request, reply) => {
-    const body = request.body;
-    if (
-      body.collectedOn === undefined ||
-      body.coversFrom === undefined ||
-      body.coversTo === undefined
-    ) {
-      throw new DomainError(
-        'Informe a data da coleta e o primeiro e o último dia que ela cobre.',
-      );
-    }
-    const site = await repository.site(request.params.siteId);
-    const subject = Checkpoints.checkpoint({
-      collectedOn: WorkDates.workDate(body.collectedOn),
-      kind: checkpointKindOf(body.kind),
-      coversFrom: WorkDates.workDate(body.coversFrom),
-      coversTo: WorkDates.workDate(body.coversTo),
-      reportedBy: body.reportedBy ?? '',
-      receivedBy: body.receivedBy ?? '',
-      summary: body.summary ?? '',
-      notes: body.notes ?? '',
-    });
-    const id = newId('checkpoint', site.id, subject.collectedOn);
-    await repository.createCheckpoint(id, site.id, subject);
-    reply.code(201);
-    return { id, status: subject.status };
-  });
+  }>(
+    '/obras/:siteId/checkpoints',
+    body({
+      collectedOn: TEXT,
+      kind: TEXT,
+      coversFrom: TEXT,
+      coversTo: TEXT,
+      reportedBy: TEXT,
+      receivedBy: TEXT,
+      summary: TEXT,
+      notes: TEXT,
+    }),
+    async (request, reply) => {
+      const body = request.body;
+      if (
+        body.collectedOn === undefined ||
+        body.coversFrom === undefined ||
+        body.coversTo === undefined
+      ) {
+        throw new DomainError(
+          'Informe a data da coleta e o primeiro e o último dia que ela cobre.',
+        );
+      }
+      const site = await repository.site(request.params.siteId);
+      const subject = Checkpoints.checkpoint({
+        collectedOn: WorkDates.workDate(body.collectedOn),
+        kind: checkpointKindOf(body.kind),
+        coversFrom: WorkDates.workDate(body.coversFrom),
+        coversTo: WorkDates.workDate(body.coversTo),
+        reportedBy: body.reportedBy ?? '',
+        receivedBy: body.receivedBy ?? '',
+        summary: body.summary ?? '',
+        notes: body.notes ?? '',
+      });
+      const id = newId('checkpoint', site.id, subject.collectedOn);
+      await repository.createCheckpoint(id, site.id, subject);
+      reply.code(201);
+      return { id, status: subject.status };
+    },
+  );
 
   app.put<{
     Params: { siteId: string; checkpointId: string };
     Body: { status?: string };
-  }>('/obras/:siteId/checkpoints/:checkpointId/situacao', async (request) => {
-    const status = checkpointStatusOf(request.body.status);
-    await repository.setCheckpointStatus(
-      request.params.siteId,
-      request.params.checkpointId,
-      status,
-    );
-    return { id: request.params.checkpointId, status };
-  });
+  }>(
+    '/obras/:siteId/checkpoints/:checkpointId/situacao',
+    body({ status: TEXT }),
+    async (request) => {
+      const status = checkpointStatusOf(request.body.status);
+      await repository.setCheckpointStatus(
+        request.params.siteId,
+        request.params.checkpointId,
+        status,
+      );
+      return { id: request.params.checkpointId, status };
+    },
+  );
 
   app.delete<{ Params: { siteId: string; checkpointId: string } }>(
     '/obras/:siteId/checkpoints/:checkpointId',
+    NO_BODY,
     async (request) => {
       await repository.deleteCheckpoint(
         request.params.siteId,

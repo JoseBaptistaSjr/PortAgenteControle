@@ -10,6 +10,7 @@ import type { Repository } from '../repository.js';
 import * as present from '../presenter.js';
 import { newId } from '../new-id.js';
 import { centsOf } from './parsing.js';
+import { body, NO_BODY, INTEGER } from './body.js';
 
 /**
  * O adiantamento e a parcela cobrada numa quinzena.
@@ -61,25 +62,29 @@ export function registerAdvances(
   app.post<{
     Params: { workerId: string };
     Body: { totalCents?: number };
-  }>('/funcionarios/:workerId/adiantamentos', async (request, reply) => {
-    const total = centsOf(request.body.totalCents, 'O adiantamento');
-    if (Money.isZero(total)) {
-      throw new DomainError('Um adiantamento de R$ 0,00 não é adiantamento.');
-    }
+  }>(
+    '/funcionarios/:workerId/adiantamentos',
+    body({ totalCents: INTEGER }),
+    async (request, reply) => {
+      const total = centsOf(request.body.totalCents, 'O adiantamento');
+      if (Money.isZero(total)) {
+        throw new DomainError('Um adiantamento de R$ 0,00 não é adiantamento.');
+      }
 
-    // Do mesmo jeito que todos os outros: dois adiantamentos registrados no
-    // mesmo milissegundo ganhavam o mesmo id, e é o adiantamento que tem saldo
-    // derivado para somar.
-    const id = newId('adiantamento', clock.today());
-    await repository.recordAdvance({
-      id,
-      workerId: request.params.workerId,
-      totalCents: total,
-    });
+      // Do mesmo jeito que todos os outros: dois adiantamentos registrados no
+      // mesmo milissegundo ganhavam o mesmo id, e é o adiantamento que tem saldo
+      // derivado para somar.
+      const id = newId('adiantamento', clock.today());
+      await repository.recordAdvance({
+        id,
+        workerId: request.params.workerId,
+        totalCents: total,
+      });
 
-    reply.code(201);
-    return { id, total: present.amount(total) };
-  });
+      reply.code(201);
+      return { id, total: present.amount(total) };
+    },
+  );
 
   /**
    * Cobrar uma parcela neste fechamento, ou trocar a que estava cobrada.
@@ -91,6 +96,7 @@ export function registerAdvances(
     Body: { amountCents?: number };
   }>(
     '/periodos/:periodId/adiantamentos/:advanceId/parcela',
+    body({ amountCents: INTEGER }),
     async (request) => {
       const record = await repository.period(request.params.periodId);
       if (record.period.status === 'CLOSED') {
@@ -127,6 +133,7 @@ export function registerAdvances(
   /** Descobrar: o fechamento volta a não descontar nada deste adiantamento. */
   app.delete<{ Params: { periodId: string; advanceId: string } }>(
     '/periodos/:periodId/adiantamentos/:advanceId/parcela',
+    NO_BODY,
     async (request) => {
       const record = await repository.period(request.params.periodId);
       if (record.period.status === 'CLOSED') {

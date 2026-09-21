@@ -6,6 +6,7 @@ import type { Repository } from '../repository.js';
 import * as present from '../presenter.js';
 import { uniqueSlug } from '../slug.js';
 import { sheetTypeOf, attendanceControlOf } from './parsing.js';
+import { body, NO_BODY, TEXT } from './body.js';
 
 /**
  * As obras: cadastro, edição, desativação e reativação.
@@ -51,6 +52,13 @@ export function registerSites(
    */
   app.post<{ Body: Partial<Record<keyof SiteDetails, string>> }>(
     '/obras',
+    body({
+      name: TEXT,
+      location: TEXT,
+      sheetType: TEXT,
+      attendanceControl: TEXT,
+      footer: TEXT,
+    }),
     async (request, reply) => {
       const existing = await repository.sites();
       const id = uniqueSlug(
@@ -70,28 +78,38 @@ export function registerSites(
   app.patch<{
     Params: { siteId: string };
     Body: Partial<Record<keyof SiteDetails, string>>;
-  }>('/obras/:siteId', async (request) => {
-    const current = await repository.site(request.params.siteId);
-    const changed = buildSite(
-      current.id,
-      detailsOf(request.body),
-      current.active,
-    );
-    Sites.refuseDuplicateName(
-      changed.name,
-      await repository.sites(),
-      current.id,
-    );
+  }>(
+    '/obras/:siteId',
+    body({
+      name: TEXT,
+      location: TEXT,
+      sheetType: TEXT,
+      attendanceControl: TEXT,
+      footer: TEXT,
+    }),
+    async (request) => {
+      const current = await repository.site(request.params.siteId);
+      const changed = buildSite(
+        current.id,
+        detailsOf(request.body),
+        current.active,
+      );
+      Sites.refuseDuplicateName(
+        changed.name,
+        await repository.sites(),
+        current.id,
+      );
 
-    await repository.updateSite(current.id, {
-      name: changed.name,
-      location: changed.location,
-      sheetType: changed.sheetType,
-      attendanceControl: changed.attendanceControl,
-      footer: changed.footer,
-    });
-    return changed;
-  });
+      await repository.updateSite(current.id, {
+        name: changed.name,
+        location: changed.location,
+        sheetType: changed.sheetType,
+        attendanceControl: changed.attendanceControl,
+        footer: changed.footer,
+      });
+      return changed;
+    },
+  );
 
   /**
    * Desativar tira a obra do painel e não apaga nada. Obra com gente cadastrada
@@ -99,6 +117,7 @@ export function registerSites(
    */
   app.post<{ Params: { siteId: string } }>(
     '/obras/:siteId/desativacao',
+    NO_BODY,
     async (request) => {
       const current = await repository.site(request.params.siteId);
       Sites.refuseDeactivating(
@@ -112,6 +131,7 @@ export function registerSites(
 
   app.post<{ Params: { siteId: string } }>(
     '/obras/:siteId/reativacao',
+    NO_BODY,
     async (request) => {
       const current = await repository.site(request.params.siteId);
       Sites.refuseReactivating(current);

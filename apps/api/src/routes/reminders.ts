@@ -9,6 +9,7 @@ import {
 import type { Repository } from '../repository.js';
 import { newId } from '../new-id.js';
 import { monthFrom } from './parsing.js';
+import { body, NO_BODY, TEXT, FLAG } from './body.js';
 
 /**
  * A agenda do escritório: os lembretes de um mês, anotados à mão.
@@ -47,6 +48,7 @@ export function registerReminders(
 
   app.post<{ Body: { day?: string; text?: string } }>(
     '/lembretes',
+    body({ day: TEXT, text: TEXT }),
     async (request, reply) => {
       if (request.body.day === undefined) {
         throw new DomainError('Informe o dia do lembrete.');
@@ -62,6 +64,7 @@ export function registerReminders(
 
   app.put<{ Params: { reminderId: string }; Body: { done?: boolean } }>(
     '/lembretes/:reminderId/concluido',
+    body({ done: FLAG }),
     async (request) => {
       if (typeof request.body.done !== 'boolean') {
         throw new DomainError('Diga se o lembrete está concluído ou não.');
@@ -76,6 +79,7 @@ export function registerReminders(
 
   app.delete<{ Params: { reminderId: string } }>(
     '/lembretes/:reminderId',
+    NO_BODY,
     async (request) => {
       await repository.deleteReminder(request.params.reminderId);
       return { ok: true };
