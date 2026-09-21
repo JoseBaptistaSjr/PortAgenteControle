@@ -146,8 +146,10 @@ jobs:
       - run: npm run db:seed
 
       # A suíte da API se pula sozinha sem DATABASE_URL, para que `npm test`
-      # continue rodando em segundos sem Docker. Aqui há banco, então ela roda.
-      - name: API contra o banco semeado
+      # continue rodando em segundos sem Docker. Aqui há banco, então ela roda —
+      # e roda também a da tela com a API, de ponta a ponta, num banco próprio
+      # que ela cria e apaga.
+      - name: API, e a tela com a API, contra o banco semeado
         run: npm run test:integration
 
   backup:

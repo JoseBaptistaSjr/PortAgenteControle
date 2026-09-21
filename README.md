@@ -305,7 +305,7 @@ npm run db:generate && npm run db:migrate && npm run db:seed
 #   SEED_APAGA_TUDO="sim, eu sei" npm run db:seed
 npm run dev --workspace @portagentecontrole/api    # :3000
 npm run dev --workspace @portagentecontrole/web    # :5173, com proxy para a API
-npm run test:integration                           # a API contra o banco semeado
+npm run test:integration                           # a API, e a tela com a API, contra o Postgres
 npm run test:coverage                              # tudo, com cobertura — relatório, sem limite
 ```
 

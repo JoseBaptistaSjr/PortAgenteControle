@@ -76,6 +76,10 @@ ele acusa `expected undefined to be false`. Continua sem existir o teste que
 suba tela e API juntas e confira o que o navegador receberia — a mesma lacuna
 anotada na entrada do #67, que agora tem dois casos.
 
+**Revisto em 2026-09-21** · a lacuna fechou: `apps/web/test/end-to-end.test.tsx`
+sobe a API e o servidor da tela de verdade, e pergunta a ele pela origem
+`localhost:8080`. Com o CORS padrão do Vite recolocado, falha.
+
 ### Todo botão sem corpo parava com um erro em inglês
 
 **Quando** · 2026-09-19, no primeiro uso da instância real: abrir a primeira
@@ -103,6 +107,11 @@ ele sai — cabeçalho incluído —: sem corpo, sem "é JSON"; com corpo, com. 
 correção ele acusa o `application/json` em `/periodos/…/abertura`. O que ainda
 não existe, e este caso mostra que falta, é um teste que clique na tela contra
 a API de verdade; fica anotado aqui como lacuna conhecida.
+
+**Revisto em 2026-09-21** · a lacuna fechou: `apps/web/test/end-to-end.test.tsx`
+clica na grade e no botão Abrir, e os pedidos passam pelo `api.ts`, pelo
+servidor do Vite e pela API de verdade, até o Postgres. Com o cabeçalho de JSON
+recolocado nos pedidos sem corpo, o clique direito e o botão Abrir falham.
 
 **Revisto em 2026-09-21** · a correção mudou de forma: a API passou a recusar
 escrita que não chegue em JSON ([ADR 0024](adr/0024-escrita-so-em-json.md)),
