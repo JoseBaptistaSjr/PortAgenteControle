@@ -30,7 +30,9 @@ function NewPeriod({
   const [end, setEnd] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const submit = async (event: React.FormEvent): Promise<void> => {
+  const submit = async (
+    event: React.SubmitEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
     setBusy(true);
     try {

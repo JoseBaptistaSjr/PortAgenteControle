@@ -44,7 +44,9 @@ export function AdvancesPanel({
     }
   };
 
-  const record = async (event: React.FormEvent): Promise<void> => {
+  const record = async (
+    event: React.SubmitEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
     await run(async () => {
       const cents = toCents(total, 'O adiantamento');

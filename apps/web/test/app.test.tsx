@@ -17,6 +17,18 @@ import { App } from '../src/App.js';
  * would refuse.
  */
 
+/**
+ * O corpo que a tela manda é sempre texto JSON. O tipo do `fetch` admite
+ * muito mais — `Blob`, `FormData`, um fluxo —, e um `String()` em qualquer um
+ * deles viraria "[object Object]" sem ninguém notar.
+ */
+function jsonSent(body: BodyInit | null | undefined): unknown {
+  if (typeof body !== 'string') {
+    throw new Error(`O corpo enviado não é texto JSON: ${typeof body}.`);
+  }
+  return JSON.parse(body);
+}
+
 const DAYS = [
   {
     day: '2026-08-16',
@@ -360,10 +372,7 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
         posted.push({
           url,
           method,
-          body:
-            init?.body === undefined
-              ? undefined
-              : JSON.parse(String(init.body)),
+          body: init?.body === undefined ? undefined : jsonSent(init.body),
         });
         return new Response(JSON.stringify({ ok: true }), { status: 201 });
       }
@@ -460,10 +469,7 @@ describe('o cadastro de obra', () => {
           posted.push({
             url,
             method,
-            body:
-              init?.body === undefined
-                ? undefined
-                : JSON.parse(String(init.body)),
+            body: init?.body === undefined ? undefined : jsonSent(init.body),
           });
           return new Response(JSON.stringify({ ok: true }), { status: 201 });
         }
@@ -1256,10 +1262,7 @@ describe('a empresa que emite o recibo', () => {
           posted.push({
             url,
             method,
-            body:
-              init?.body === undefined
-                ? undefined
-                : JSON.parse(String(init.body)),
+            body: init?.body === undefined ? undefined : jsonSent(init.body),
           });
           return new Response(JSON.stringify({ ok: true }));
         }

@@ -107,7 +107,9 @@ export function NewSite({
   const [values, setValues] = useState<SiteDetails>(EMPTY);
   const [busy, setBusy] = useState(false);
 
-  const submit = async (event: React.FormEvent): Promise<void> => {
+  const submit = async (
+    event: React.SubmitEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
     setBusy(true);
     try {
