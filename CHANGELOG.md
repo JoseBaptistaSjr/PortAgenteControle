@@ -21,6 +21,22 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A demonstração deixou de responder à rede, e os contêineres deixaram de rodar como root
+
+**Data:** 2026-09-21
+
+A demonstração publicava o banco, a API e a tela em todas as interfaces — quem
+estivesse na mesma rede alcançava a API sem login e o banco com a senha à
+vista. Agora, como a instância real, responde só na própria máquina.
+
+As imagens da API e da tela passaram a rodar com o usuário `node`, sem root. O
+Postgres ficou fixado na versão que a instância real já roda: atualizar o banco
+passou a ser uma decisão, e não efeito de uma subida. E o log de cada serviço
+da instância real ganhou teto, porque carrega o nome de obra e de pessoa de
+cada endereço pedido.
+
+---
+
 ## A recusa de protocolo passou a falar português, e deixou de virar "erro interno"
 
 **Data:** 2026-09-21
