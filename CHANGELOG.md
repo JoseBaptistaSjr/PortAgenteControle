@@ -21,6 +21,22 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Fechar a quinzena com dois cliques passou a fechar uma vez só
+
+**Data:** 2026-09-21
+
+Dois pedidos de fechamento ao mesmo tempo — um clique duplo, ou a mesma
+quinzena aberta em duas abas — respondiam os dois "fechou", e o histórico
+registrava a quinzena fechada duas vezes. A base congelava certo, mas o que se
+lia depois não era o que tinha acontecido.
+
+Agora o fechamento troca o estado da quinzena como primeira coisa, dentro da
+mesma transação que congela a base. O pedido que chega depois encontra a
+quinzena já fechada e ouve: *Esta quinzena acabou de ser fechada: outro pedido
+chegou antes deste. Atualize a tela.*
+
+---
+
 ## O corpo malformado passou a ser recusado com uma frase, e não com 500
 
 **Data:** 2026-09-21

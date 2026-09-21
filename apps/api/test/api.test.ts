@@ -412,6 +412,62 @@ withDatabase('the API over a seeded database', () => {
     ).toBe(bases.length);
   });
 
+  it('fechar três vezes ao mesmo tempo fecha uma vez, e os outros ouvem por quê', async () => {
+    // Dois cliques no botão, ou a mesma quinzena aberta em duas abas. Os
+    // pedidos liam a quinzena ainda aberta ao mesmo tempo, e o segundo batia
+    // na chave da base que o primeiro acabara de congelar: 500 na tela, e
+    // "erro interno" como explicação.
+    const criado = await app.inject({
+      method: 'POST',
+      url: '/periodos',
+      payload: { start: '2026-05-01', end: '2026-05-15' },
+    });
+    expect(criado.statusCode).toBe(201);
+    const { id } = criado.json() as { id: string };
+    await app.inject({ method: 'POST', url: `/periodos/${id}/abertura` });
+
+    const fechar = () =>
+      app.inject({ method: 'POST', url: `/periodos/${id}/fechamento` });
+    const respostas = await Promise.all([fechar(), fechar(), fechar()]);
+
+    expect(respostas.map((each) => each.statusCode).sort()).toEqual([
+      200, 400, 400,
+    ]);
+    for (const recusa of respostas.filter((each) => each.statusCode === 400)) {
+      expect((recusa.json() as { erro: string }).erro).toMatch(
+        /acabou de ser fechada|não está em apuração/,
+      );
+    }
+
+    // O histórico diz o que aconteceu: fechou uma vez. Três linhas de
+    // "fechou" para um fechamento só seria o histórico mentindo.
+    expect(
+      await prisma.historyEntry.count({
+        where: {
+          action: 'POST /periodos/:periodId/fechamento',
+          params: { path: ['periodId'], equals: id },
+        },
+      }),
+    ).toBe(1);
+
+    // E a base congelou uma vez para cada pessoa que tinha vínculo em maio.
+    expect(await prisma.periodWageBase.count({ where: { periodId: id } })).toBe(
+      await prisma.worker.count({
+        where: {
+          employments: {
+            some: {
+              startsOn: { lte: new Date('2026-05-15T00:00:00.000Z') },
+              OR: [
+                { endsOn: null },
+                { endsOn: { gte: new Date('2026-05-01T00:00:00.000Z') } },
+              ],
+            },
+          },
+        },
+      }),
+    );
+  });
+
   it('recusa fechar antes do último dia, e diz quantos faltam', async () => {
     // Um dia que ainda não chegou fica pendente e não paga nada: fechar antes
     // deixaria esses dias sem pagar para sempre.

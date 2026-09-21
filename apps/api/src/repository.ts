@@ -979,22 +979,44 @@ export class Repository {
    * A cópia é de quem ainda não tem base, e não de todo mundo: uma quinzena
    * reaberta para correção e fechada de novo mantém a diária da época dela, e
    * um aumento dado depois não entra numa quinzena antiga.
+   *
+   * **Fecha uma vez só**, mesmo com dois pedidos ao mesmo tempo — dois cliques,
+   * ou a quinzena aberta em duas abas. A primeira coisa da transação é trocar
+   * o estado de aberta para fechada; o Postgres segura a linha até o fim, e o
+   * pedido que chega depois encontra a quinzena já fechada e é recusado. Antes
+   * a leitura vinha fora da transação: os três pedidos respondiam "fechou", e
+   * o histórico dizia que a quinzena tinha sido fechada três vezes.
+   *
+   * O histórico em si não entra nesta transação: é gravado depois de a
+   * resposta ter sido decidida, e se falhar vai para o log sem desfazer o
+   * fechamento — ADR 0019.
    */
   async closePeriod(id: string): Promise<void> {
-    const { period } = await this.period(id);
-    // Só quem pertencia em algum dia da quinzena: quem saiu antes dela, ou
-    // entrou depois, não tem o que congelar ali.
-    const workers = (
-      await this.prisma.worker.findMany({
-        where: { bases: { none: { periodId: id } } },
-        include: { employments: { orderBy: { startsOn: 'asc' } } },
-      })
-    ).filter((worker) =>
-      Employments.overlaps(historyOf(worker.employments), period),
-    );
+    await this.prisma.$transaction(async (tx) => {
+      const flipped = await tx.period.updateMany({
+        where: { id, status: 'OPEN' },
+        data: { status: 'CLOSED' },
+      });
+      if (flipped.count === 0) {
+        throw new DomainError(
+          'Esta quinzena acabou de ser fechada: outro pedido chegou antes deste. Atualize a tela.',
+        );
+      }
 
-    await this.prisma.$transaction([
-      this.prisma.periodWageBase.createMany({
+      const row = await tx.period.findUniqueOrThrow({ where: { id } });
+      const { period } = this.toPeriodRecord(row);
+      // Só quem pertencia em algum dia da quinzena: quem saiu antes dela, ou
+      // entrou depois, não tem o que congelar ali.
+      const workers = (
+        await tx.worker.findMany({
+          where: { bases: { none: { periodId: id } } },
+          include: { employments: { orderBy: { startsOn: 'asc' } } },
+        })
+      ).filter((worker) =>
+        Employments.overlaps(historyOf(worker.employments), period),
+      );
+
+      await tx.periodWageBase.createMany({
         data: workers.map((worker) => ({
           periodId: id,
           workerId: worker.id,
@@ -1004,12 +1026,8 @@ export class Repository {
           allowanceCents: worker.allowanceCents,
           bond: worker.bond,
         })),
-      }),
-      this.prisma.period.update({
-        where: { id },
-        data: { status: 'CLOSED' },
-      }),
-    ]);
+      });
+    });
   }
 
   /**
