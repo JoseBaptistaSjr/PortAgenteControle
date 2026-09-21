@@ -45,6 +45,32 @@ withDatabase('the API over a seeded database', () => {
     );
   });
 
+  // Uma corrida de verdade, e não de sorte: dois pedidos ao mesmo tempo só
+  // passam juntos pela conferência se o relógio ajudar — rodado sozinho, o
+  // teste do "aberto e arquivado" passava contra o código com o defeito. A
+  // barreira faz a leitura de cada pedido esperar até todos terem lido: os
+  // pedidos passam juntos pela conferência, sempre, e só a gravação decide.
+  const comBarreira = (pedidos: number): FastifyInstance => {
+    const repository = new Repository(prisma);
+    const ler = repository.period.bind(repository);
+    let leram = 0;
+    let solta: () => void = () => undefined;
+    const todos = new Promise<void>((resolve) => {
+      solta = resolve;
+    });
+    vi.spyOn(repository, 'period').mockImplementation(async (id) => {
+      const lido = await ler(id);
+      leram += 1;
+      if (leram >= pedidos) solta();
+      await todos;
+      return lido;
+    });
+    return buildServer(
+      repository,
+      fixedClock(WorkDates.workDate('2026-08-26')),
+    );
+  };
+
   afterAll(async () => {
     // O seed não tem histórico nenhum: as linhas que os testes escreveram
     // saem, para a demonstração não mostrar alterações que ninguém fez nela.
@@ -437,13 +463,15 @@ withDatabase('the API over a seeded database', () => {
       payload: {},
     });
 
+    const juntos = comBarreira(3);
     const fechar = () =>
-      app.inject({
+      juntos.inject({
         method: 'POST',
         url: `/periodos/${id}/fechamento`,
         payload: {},
       });
     const respostas = await Promise.all([fechar(), fechar(), fechar()]);
+    await juntos.close();
 
     expect(respostas.map((each) => each.statusCode).sort()).toEqual([
       200, 400, 400,
@@ -481,6 +509,116 @@ withDatabase('the API over a seeded database', () => {
         },
       }),
     );
+  });
+
+  describe('os outros gestos da quinzena, com dois cliques', () => {
+    // O mesmo "confere, depois age" do fechamento: a rota confere o estado, e o
+    // repositório grava depois. Dois pedidos ao mesmo tempo passavam os dois
+    // pela conferência.
+
+    const quinzena = async (
+      start: string,
+      end: string,
+      estado: 'NOT_OPENED' | 'CLOSED',
+    ): Promise<string> => {
+      const criado = await app.inject({
+        method: 'POST',
+        url: '/periodos',
+        payload: { start, end },
+      });
+      expect(criado.statusCode).toBe(201);
+      const { id } = criado.json() as { id: string };
+      if (estado === 'CLOSED') {
+        for (const gesto of ['abertura', 'fechamento']) {
+          const r = await app.inject({
+            method: 'POST',
+            url: `/periodos/${id}/${gesto}`,
+            payload: {},
+          });
+          expect(r.statusCode).toBe(200);
+        }
+      }
+      return id;
+    };
+    const tres = async (id: string, gesto: string) => {
+      const juntos = comBarreira(3);
+      const respostas = await Promise.all(
+        [1, 2, 3].map(() =>
+          juntos.inject({
+            method: 'POST',
+            url: `/periodos/${id}/${gesto}`,
+            payload: {},
+          }),
+        ),
+      );
+      await juntos.close();
+      return respostas;
+    };
+    const linhasDe = (id: string, gesto: string) =>
+      prisma.historyEntry.count({
+        where: {
+          action: `POST /periodos/:periodId/${gesto}`,
+          params: { path: ['periodId'], equals: id },
+        },
+      });
+
+    it.each([
+      ['abertura', '2026-04-01', '2026-04-15', 'NOT_OPENED'],
+      ['reabertura', '2026-04-16', '2026-04-30', 'CLOSED'],
+      ['arquivamento', '2026-03-01', '2026-03-15', 'CLOSED'],
+    ] as const)(
+      '%s três vezes ao mesmo tempo acontece uma vez',
+      async (gesto, start, end, estado) => {
+        const id = await quinzena(start, end, estado);
+        const respostas = await tres(id, gesto);
+
+        expect(respostas.map((each) => each.statusCode).sort()).toEqual([
+          200, 400, 400,
+        ]);
+        expect(await linhasDe(id, gesto)).toBe(1);
+      },
+    );
+
+    it('desarquivar três vezes ao mesmo tempo acontece uma vez', async () => {
+      const id = await quinzena('2026-03-16', '2026-03-31', 'CLOSED');
+      await app.inject({
+        method: 'POST',
+        url: `/periodos/${id}/arquivamento`,
+        payload: {},
+      });
+      const respostas = await tres(id, 'desarquivamento');
+
+      expect(respostas.map((each) => each.statusCode).sort()).toEqual([
+        200, 400, 400,
+      ]);
+      expect(await linhasDe(id, 'desarquivamento')).toBe(1);
+    });
+
+    it('arquivar e reabrir ao mesmo tempo nunca deixam a quinzena aberta e arquivada', async () => {
+      // "Aberta e fora da vista": o estado que ninguém encontraria, e que a
+      // recusa de reabrir o arquivado existe para impedir.
+      const id = await quinzena('2026-02-01', '2026-02-15', 'CLOSED');
+      const juntos = comBarreira(2);
+      const [arquivar, reabrir] = await Promise.all([
+        juntos.inject({
+          method: 'POST',
+          url: `/periodos/${id}/arquivamento`,
+          payload: {},
+        }),
+        juntos.inject({
+          method: 'POST',
+          url: `/periodos/${id}/reabertura`,
+          payload: {},
+        }),
+      ]);
+      await juntos.close();
+
+      expect([arquivar?.statusCode, reabrir?.statusCode].sort()).toEqual([
+        200, 400,
+      ]);
+      const final = await prisma.period.findUniqueOrThrow({ where: { id } });
+      expect(final.status === 'OPEN' && final.archivedOn !== null).toBe(false);
+    });
   });
 
   it('recusa fechar antes do último dia, e diz quantos faltam', async () => {
