@@ -22,7 +22,14 @@ export function buildServer(
   clock: Clock,
   options: ServerOptions = {},
 ): FastifyInstance {
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    // Folga sobre o maior corpo que o sistema aceita — o logo da empresa, de
+    // até 300 KB, que sobe como data URL e engorda um terço em base64. Sem a
+    // folga, um arquivo grande demais estourava aqui e a pessoa recebia um 413
+    // seco, em vez da frase que diz qual é o teto do logo.
+    bodyLimit: 2 * 1024 * 1024,
+  });
 
   // O histórico antes das rotas: é ao ser registrada que cada uma é conferida.
   registerHistory(app, repository);
@@ -41,6 +48,12 @@ export function buildServer(
     }
 
     const status = statusCodeOf(error);
+    if (status === 413) {
+      void reply.code(413).send({
+        erro: 'O que você mandou é grande demais para uma requisição. Se for o logo da empresa, ele pode ter até 300 KB.',
+      });
+      return;
+    }
     if (status === 400 || status === 404) {
       void reply.code(status).send({
         erro: error instanceof Error ? error.message : 'Requisição inválida.',

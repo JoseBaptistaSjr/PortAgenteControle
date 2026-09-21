@@ -2727,6 +2727,41 @@ withDatabase('the API over a seeded database', () => {
       );
     });
 
+    it('diz o limite do logo mesmo quando o arquivo é bem maior que ele', async () => {
+      // Um PNG de ~1 MB: antes, o corpo estourava o limite do servidor e a
+      // pessoa recebia 413 sem frase nenhuma, em vez de saber que o teto do
+      // logo é 300 KB.
+      const resposta = await app.inject({
+        method: 'PUT',
+        url: '/empresa',
+        payload: {
+          name: 'Construtora Exemplo Ltda',
+          city: 'Cidade Inventada',
+          logo: `data:image/png;base64,${'A'.repeat(1_400_000)}`,
+        },
+      });
+      expect(resposta.statusCode).toBe(400);
+      expect((resposta.json() as { erro: string }).erro).toMatch(
+        /limite é 300 KB/,
+      );
+    });
+
+    it('e recusa em português o que passa até do limite do servidor', async () => {
+      const resposta = await app.inject({
+        method: 'PUT',
+        url: '/empresa',
+        payload: {
+          name: 'Construtora Exemplo Ltda',
+          city: 'Cidade Inventada',
+          logo: `data:image/png;base64,${'A'.repeat(3_000_000)}`,
+        },
+      });
+      expect(resposta.statusCode).toBe(413);
+      expect((resposta.json() as { erro: string }).erro).toMatch(
+        /grande demais/,
+      );
+    });
+
     it('recusa logo que não é imagem, e o grande demais', async () => {
       const tipo = await app.inject({
         method: 'PUT',

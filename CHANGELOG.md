@@ -21,6 +21,18 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O logo grande demais passou a dizer qual é o limite
+
+**Data:** 2026-09-21
+
+Um PNG acima de ~780 KB estourava o limite de corpo do servidor antes de o
+sistema poder falar, e a tela de cadastro da empresa mostrava um erro em inglês
+sem dizer o que fazer. Agora o limite do servidor tem folga sobre o teto do
+logo, e quem escolhe um arquivo grande recebe a frase de sempre: o logo pode ter
+até 300 KB. O que passa até desse limite maior é recusado em português.
+
+---
+
 ## Afastado, de férias e sumido passaram a existir
 
 **Data:** 2026-09-19
