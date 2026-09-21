@@ -174,3 +174,64 @@ nenhum além do backup.
 
 **O que fica proibido, e não tem exceção:** receber dado real antes dos quatro
 itens do item 6.
+
+## Revisto em 2026-09-21 — o que precisa existir antes de a instância sair da máquina
+
+O item 5 escreveu os gatilhos, mas não a lista do que eles exigem. Uma revisão
+externa apontou por que a lista precisa estar pronta **antes**: a tentação
+costuma vir pequena — "só um ngrok para ver do celular", uma porta
+redirecionada no roteador, um túnel público —, e com o sistema de hoje isso
+publica salário, faltas e atestado de todo mundo, sem senha e com escrita
+liberada. Serviço exposto na internet é achado por varredura em horas.
+
+### A lista
+
+Se qualquer gatilho do item 5 acontecer, ou se a instância for alcançável fora
+da máquina de qualquer outro jeito, isto tem de existir antes — nesta ordem:
+
+1. **Autenticação**, revendo o [ADR 0003](0003-sem-autenticacao.md), e o
+   **"quem"** em cada linha do histórico ([ADR 0019](0019-historico-de-alteracoes.md)).
+2. **HTTPS.**
+3. **Um servidor de verdade** no lugar do `vite preview`, que não é feito para
+   tráfego aberto — o `Dockerfile` da web já diz isso.
+4. **Hosts permitidos explícitos**, e não o padrão.
+5. **Limite de requisições**, a começar pela tentativa de login.
+6. **Controle de concorrência nas escritas**: com duas pessoas, "a última
+   gravação vence" deixa de ser caso raro e vira rotina (ver abaixo).
+7. **Rever a retenção**: histórico com o corpo inteiro e nome de pessoa no
+   endereço passam a circular por mais lugares (ver abaixo).
+
+O que já existe e continua necessário: escrita só em JSON e nenhuma origem
+autorizada ([ADR 0024](0024-escrita-so-em-json.md)); backup cifrado com a
+chave fora da máquina ([ADR 0025](0025-backup-cifrado.md)).
+
+### Acesso remoto de uma pessoa só: VPN privada, e uma decisão em aberto
+
+Se o que se quer é só abrir a instância do próprio celular, o caminho certo não
+é a lista acima: é uma **VPN privada** (Tailscale sem Funnel, WireGuard), em que
+a instância continua invisível para a internet.
+
+Pela regra do item 5, até isso dispara o gatilho — é "outro aparelho". A
+revisão recomenda que uma VPN com **só aparelhos do dono** não conte, porque o
+motivo do gatilho é outra pessoa na mesma rede, e ali não há. **Isto fica
+registrado como decisão a tomar, e não tomada:** muda o gatilho, e decisão que
+muda se escreve de propósito, no dia em que for preciso.
+
+### Duas decisões desta revisão, tomadas com o dono do produto
+
+**Uma pessoa, uma aba.** A tela de cadastro salva o que carregou, sem conferir
+se o banco mudou desde então: duas abas abertas, e a gravação da mais antiga
+passa por cima da outra, em silêncio. Com uma pessoa usando, isso foi aceito
+conscientemente em vez de resolvido — controle otimista custaria migração,
+repositório, rotas e tela. É o item 6 da lista: entra junto com a segunda
+pessoa.
+
+**O histórico guarda tudo, e o log tem teto.** O histórico grava o corpo
+inteiro de cada escrita, e o que se corrige ou apaga continua lá na versão
+antiga; o identificador de funcionário é o nome, e por isso o nome aparece no
+endereço e no log. Decidido: o histórico continua completo — é o que responde
+"o que mudou aqui" —, o identificador continua o nome — trocá-lo quebraria
+endereços e exigiria migração —, e o log do Docker ganhou teto, três arquivos
+de 10 MB. A consequência fica escrita: **apagar no sistema não apaga do
+histórico**, e um pedido de remoção de dados pessoais exigiria trabalho manual
+no banco. É o item 7 da lista.
