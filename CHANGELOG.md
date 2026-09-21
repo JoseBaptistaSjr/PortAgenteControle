@@ -21,6 +21,24 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Uma página aberta no navegador deixou de conseguir escrever na instância
+
+**Data:** 2026-09-21
+
+A instância só responde na própria máquina, mas o navegador dela alcança a
+instância — e qualquer página aberta nele podia disparar, às cegas, reabrir ou
+fechar uma quinzena, arquivar, desativar uma obra. Sete rotas executavam com um
+pedido que o navegador manda de qualquer site sem perguntar antes.
+
+Agora toda escrita precisa chegar em JSON, e o que não chega é recusado com a
+frase: *Esta alteração foi recusada: toda escrita precisa chegar como JSON (...)
+Se não foi você, uma página aberta no navegador pode ter tentado fazê-la
+sozinha.* Nada muda para quem usa a tela. Quem chamar a API por fora precisa
+mandar `Content-Type: application/json` também nos gestos sem corpo.
+[ADR 0024](docs/adr/0024-escrita-so-em-json.md).
+
+---
+
 ## A grade passou a ser usável pelo teclado, e o cinza passou a ser legível
 
 **Data:** 2026-09-21

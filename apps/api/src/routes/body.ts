@@ -47,15 +47,11 @@ export function body(properties: Readonly<Record<string, object>>): {
 }
 
 /**
- * A rota não recebe corpo nenhum — o gesto é o endereço: fechar, reabrir,
- * apagar.
- *
- * Não é um esquema vazio: um esquema de corpo faz o Fastify recusar a
- * requisição **sem corpo**, que é justamente a que estas rotas recebem. É
- * uma marca, e o que ela existe para impedir é a rota nova que passa sem
- * ninguém ter decidido o que ela aceita.
+ * A rota não tem nada a receber — o gesto é o endereço: fechar, reabrir,
+ * apagar. Chega um objeto vazio, `{}`, porque toda escrita chega em JSON
+ * (`cross-site.ts`); o que vier dentro dele é descartado.
  */
-export const NO_BODY = { config: { body: 'nenhum' } } as const;
+export const NO_BODY = body({});
 
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -71,10 +67,7 @@ export function requireBodySchema(app: FastifyInstance): void {
   app.addHook('onRoute', (route: RouteOptions) => {
     const methods = Array.isArray(route.method) ? route.method : [route.method];
     if (!methods.some((each) => WRITES.has(each))) return;
-    const declared =
-      route.schema?.body !== undefined ||
-      (route.config as { body?: string } | undefined)?.body === 'nenhum';
-    if (!declared) {
+    if (route.schema?.body === undefined) {
       throw new Error(
         `A rota de escrita ${String(route.method)} ${route.url} não diz que corpo aceita (apps/api/src/routes/body.ts): use body({ ... }) ou NO_BODY.`,
       );

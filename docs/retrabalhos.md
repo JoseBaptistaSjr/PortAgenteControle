@@ -73,6 +73,12 @@ correção ele acusa o `application/json` em `/periodos/…/abertura`. O que ain
 não existe, e este caso mostra que falta, é um teste que clique na tela contra
 a API de verdade; fica anotado aqui como lacuna conhecida.
 
+**Revisto em 2026-09-21** · a correção mudou de forma: a API passou a recusar
+escrita que não chegue em JSON ([ADR 0024](adr/0024-escrita-so-em-json.md)),
+e o botão sem corpo manda `{}` com o cabeçalho. O defeito daqui continua
+barrado pelo mesmo arquivo de teste, agora pelo outro lado: nenhuma escrita sai
+dizendo ser JSON com o corpo vazio.
+
 ### Desfazer o feriado pagava o dia a quem tinha faltado
 
 **Quando** · 2026-09-18, na primeira versão de abonar a coluna inteira, antes de
