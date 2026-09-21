@@ -3,14 +3,20 @@ FROM node:22.23.2-alpine
 
 WORKDIR /app
 
+# Sem root: o usuário `node` da imagem é dono de tudo que ela cria, desde o
+# `npm ci`. Um processo comprometido lá dentro não herda o poder de mexer no
+# resto do container.
+RUN chown node:node /app
+USER node
+
 # Os manifestos primeiro: assim `npm ci` só refaz quando uma dependência muda,
 # e não a cada linha de código alterada.
-COPY package.json package-lock.json ./
-COPY packages/domain/package.json packages/domain/
-COPY apps/api/package.json apps/api/
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node packages/domain/package.json packages/domain/
+COPY --chown=node:node apps/api/package.json apps/api/
 RUN npm ci
 
-COPY . .
+COPY --chown=node:node . .
 
 # O cliente do Prisma, a migração e o seed rodam na partida, e não aqui: é no
 # start que a URL do banco existe. São segundos, e em troca a imagem não

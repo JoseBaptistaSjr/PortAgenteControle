@@ -24,10 +24,24 @@
 
 name: portagentecontrole-production
 
+# Teto para o log de cada serviço. Sem ele, o arquivo do Docker cresce sem fim
+# — e a API registra cada endereço pedido, com o nome de obra e de pessoa que
+# ele carrega. Três arquivos de 10 MB, e o mais antigo sai.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
 services:
   db:
-    image: postgres:18-alpine
+    # Por digest, e não só pela tag: `18-alpine` passa a apontar para outra
+    # imagem a cada versão nova, e o banco trocaria de versão numa subida sem
+    # ninguém ter decidido. Este é o 18.6, o que a instância real já roda.
+    # Atualizar é trocar o digest aqui, de propósito, com backup antes.
+    image: postgres:18-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: portagente
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env da raiz, a partir do .env.example}
@@ -46,6 +60,7 @@ services:
       dockerfile: apps/api/Dockerfile
     command: ['sh', 'apps/api/docker-entrypoint.production.sh']
     restart: unless-stopped
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
@@ -60,6 +75,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
+    logging: *logging
     depends_on:
       - api
     environment:

@@ -16,6 +16,13 @@ const root = (path: string): string =>
 const COMPOSE = root('docker-compose.production.yml');
 const DEMO_COMPOSE = root('docker-compose.yml');
 const ENTRYPOINT = root('apps/api/docker-entrypoint.production.sh');
+const DOCKERFILES = [root('apps/api/Dockerfile'), root('apps/web/Dockerfile')];
+
+/** A imagem do Postgres de cada `image:` do arquivo. */
+const postgresImages = (file: string): string[] =>
+  activeLines(file)
+    .map((line) => /^\s+image:\s+(postgres\S*)/.exec(line)?.[1])
+    .filter((image): image is string => image !== undefined);
 
 /** As linhas que fazem alguma coisa. Comentário pode citar o que é proibido. */
 const activeLines = (file: string): string[] =>
@@ -84,6 +91,64 @@ describe('a configuração da instância real', () => {
 
   it('fixa o fuso, porque o container roda em UTC', () => {
     expect(activeLines(COMPOSE)).toContain('      TZ: America/Sao_Paulo');
+  });
+
+  it('põe teto no log de cada serviço', () => {
+    // Sem teto, o log cresce sem fim — e carrega o nome de obra e de pessoa
+    // que vai em cada endereço pedido.
+    const active = activeLines(COMPOSE);
+    expect(active).toContain("    max-size: '10m'");
+    expect(active).toContain("    max-file: '3'");
+    // Os serviços são as chaves logo abaixo de `services:`, até a próxima
+    // chave de topo.
+    const start = active.indexOf('services:');
+    const end = active.findIndex((line, at) => at > start && /^\S/.test(line));
+    const services = active
+      .slice(start + 1, end === -1 ? undefined : end)
+      .filter((line) => /^ {2}\w+:$/.test(line));
+    expect(services.map((line) => line.trim())).toEqual([
+      'db:',
+      'api:',
+      'web:',
+    ]);
+    const logged = active.filter((line) => line === '    logging: *logging');
+    expect(logged).toHaveLength(services.length);
+  });
+});
+
+describe('os contêineres, na instância real e na demonstração', () => {
+  it('a demonstração também só publica na própria máquina', () => {
+    // O dado é fictício, mas a API sem login e o banco com a senha à vista
+    // ficariam abertos para a rede do escritório.
+    const ports = publishedPorts(DEMO_COMPOSE);
+    expect(ports.length).toBeGreaterThan(0);
+    for (const port of ports) expect(port).toMatch(/^127\.0\.0\.1:/);
+  });
+
+  it('o Postgres é fixado por digest, e é o mesmo nos dois', () => {
+    // Só a tag, e o banco trocaria de versão numa subida sem ninguém decidir.
+    const images = [
+      ...postgresImages(COMPOSE),
+      ...postgresImages(DEMO_COMPOSE),
+    ];
+    expect(images).toHaveLength(2);
+    for (const image of images) expect(image).toMatch(/@sha256:[0-9a-f]{64}$/);
+    expect(new Set(images).size).toBe(1);
+  });
+
+  it('as imagens não rodam como root, desde a instalação', () => {
+    for (const file of DOCKERFILES) {
+      const active = activeLines(file);
+      const user = active.indexOf('USER node');
+      expect(user, file).toBeGreaterThan(-1);
+      // Antes do `npm ci`: o que ele instala já nasce do usuário sem poder.
+      expect(user, file).toBeLessThan(
+        active.findIndex((line) => line.startsWith('RUN npm ci')),
+      );
+      for (const line of active.filter((each) => each.startsWith('COPY'))) {
+        expect(line, file).toContain('--chown=node:node');
+      }
+    }
   });
 });
 
