@@ -97,8 +97,10 @@ para o usuário. Não esconder erro importante.
 ## 7. Estilo
 
 * funções pequenas, nomes claros
-* código, tipos, nomes de arquivo e comentários em **inglês**; mensagens ao
-  usuário em **português do Brasil**
+* identificadores, tipos e nomes de arquivo em **inglês**; comentários, nomes
+  de teste, mensagens ao usuário e documentação em **português do Brasil** —
+  o que já existe na outra língua não se reescreve só por isso
+  ([ADR 0023](docs/adr/0023-regra-de-lingua.md))
 * tipagem explícita nas fronteiras; sem `any`
 * tratamento explícito de erro
 
