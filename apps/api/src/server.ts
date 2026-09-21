@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
 import { DomainError } from '@portagentecontrole/domain';
 import type { Repository } from './repository.js';
+import { refuseNonJsonWrites } from './cross-site.js';
 import { registerHistory } from './history.js';
 import { bodyErrorFormatter, requireBodySchema } from './routes/body.js';
 import { registerRoutes } from './routes/index.js';
@@ -45,6 +46,7 @@ export function buildServer(
   // Antes das rotas, as duas cobranças que se fazem ao registrar cada uma: o
   // rótulo no histórico e o corpo que ela aceita.
   app.setSchemaErrorFormatter(bodyErrorFormatter);
+  refuseNonJsonWrites(app);
   requireBodySchema(app);
   registerHistory(app, repository);
   registerRoutes(app, repository, clock);

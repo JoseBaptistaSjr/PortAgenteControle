@@ -204,6 +204,7 @@ withDatabase('the API over a seeded database', () => {
     const removed = await app.inject({
       method: 'DELETE',
       url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos/${WORKER}/${PENDING_DAY}`,
+      payload: {},
     });
     expect(removed.statusCode).toBe(200);
 
@@ -250,6 +251,7 @@ withDatabase('the API over a seeded database', () => {
     const aberto = await app.inject({
       method: 'POST',
       url: `/periodos/${created.id}/abertura`,
+      payload: {},
     });
     expect(aberto.statusCode).toBe(200);
     expect((aberto.json() as { status: string }).status).toBe('OPEN');
@@ -269,6 +271,7 @@ withDatabase('the API over a seeded database', () => {
     await app.inject({
       method: 'POST',
       url: `/periodos/${created.id}/abertura`,
+      payload: {},
     });
 
     const apuracao = await app.inject({
@@ -323,6 +326,7 @@ withDatabase('the API over a seeded database', () => {
     await app.inject({
       method: 'POST',
       url: `/periodos/${created.id}/abertura`,
+      payload: {},
     });
     expect(
       await prisma.periodWageBase.count({ where: { periodId: created.id } }),
@@ -331,6 +335,7 @@ withDatabase('the API over a seeded database', () => {
     const fechado = await app.inject({
       method: 'POST',
       url: `/periodos/${created.id}/fechamento`,
+      payload: {},
     });
     expect(fechado.statusCode).toBe(200);
 
@@ -397,6 +402,7 @@ withDatabase('the API over a seeded database', () => {
     const reaberto = await app.inject({
       method: 'POST',
       url: `/periodos/${created.id}/reabertura`,
+      payload: {},
     });
     expect(reaberto.statusCode).toBe(200);
     expect(await diariaDe()).toBe(daEpoca);
@@ -405,6 +411,7 @@ withDatabase('the API over a seeded database', () => {
     await app.inject({
       method: 'POST',
       url: `/periodos/${created.id}/fechamento`,
+      payload: {},
     });
     expect(await diariaDe()).toBe(daEpoca);
     expect(
@@ -424,10 +431,18 @@ withDatabase('the API over a seeded database', () => {
     });
     expect(criado.statusCode).toBe(201);
     const { id } = criado.json() as { id: string };
-    await app.inject({ method: 'POST', url: `/periodos/${id}/abertura` });
+    await app.inject({
+      method: 'POST',
+      url: `/periodos/${id}/abertura`,
+      payload: {},
+    });
 
     const fechar = () =>
-      app.inject({ method: 'POST', url: `/periodos/${id}/fechamento` });
+      app.inject({
+        method: 'POST',
+        url: `/periodos/${id}/fechamento`,
+        payload: {},
+      });
     const respostas = await Promise.all([fechar(), fechar(), fechar()]);
 
     expect(respostas.map((each) => each.statusCode).sort()).toEqual([
@@ -474,6 +489,7 @@ withDatabase('the API over a seeded database', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/periodos/${OPEN_PERIOD}/fechamento`,
+      payload: {},
     });
     expect(response.statusCode).toBe(400);
     expect((response.json() as { erro: string }).erro).toMatch(
@@ -485,6 +501,7 @@ withDatabase('the API over a seeded database', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/periodos/${OPEN_PERIOD}/reabertura`,
+      payload: {},
     });
     expect(response.statusCode).toBe(400);
     expect((response.json() as { erro: string }).erro).toMatch(
@@ -558,6 +575,7 @@ withDatabase('the API over a seeded database', () => {
     await app.inject({
       method: 'DELETE',
       url: `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}/lancamentos/${worker ?? ''}/${dayOff}`,
+      payload: {},
     });
   });
 
@@ -839,6 +857,7 @@ withDatabase('the API over a seeded database', () => {
     await app.inject({
       method: 'DELETE',
       url: `/periodos/${OPEN_PERIOD}/adiantamentos/${adiantamento}/parcela`,
+      payload: {},
     });
     expect(await saldoDe()).toEqual({
       now: 'R$ 0,00',
@@ -1000,6 +1019,7 @@ withDatabase('the API over a seeded database', () => {
       const desativada = await app.inject({
         method: 'POST',
         url: `/obras/${created.id}/desativacao`,
+        payload: {},
       });
       expect(desativada.statusCode).toBe(200);
       expect(
@@ -1015,6 +1035,7 @@ withDatabase('the API over a seeded database', () => {
       const reativada = await app.inject({
         method: 'POST',
         url: `/obras/${created.id}/reativacao`,
+        payload: {},
       });
       expect(reativada.statusCode).toBe(200);
     });
@@ -1035,6 +1056,7 @@ withDatabase('the API over a seeded database', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/obras/${SITE}/desativacao`,
+        payload: {},
       });
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
@@ -1139,6 +1161,7 @@ withDatabase('the API over a seeded database', () => {
       await app.inject({
         method: 'POST',
         url: `/obras/${obra.id}/desativacao`,
+        payload: {},
       });
 
       const response = await app.inject({
@@ -1184,6 +1207,7 @@ withDatabase('the API over a seeded database', () => {
       await app.inject({
         method: 'POST',
         url: `/periodos/${quinzena.id}/abertura`,
+        payload: {},
       });
       const falta = await app.inject({
         method: 'POST',
@@ -1195,6 +1219,7 @@ withDatabase('the API over a seeded database', () => {
       const fechado = await app.inject({
         method: 'POST',
         url: `/periodos/${quinzena.id}/fechamento`,
+        payload: {},
       });
       expect(fechado.statusCode).toBe(200);
 
@@ -1483,6 +1508,7 @@ withDatabase('the API over a seeded database', () => {
       await app.inject({
         method: 'POST',
         url: `/obras/${obra.id}/desativacao`,
+        payload: {},
       });
 
       const response = await app.inject({
@@ -1717,6 +1743,7 @@ withDatabase('the API over a seeded database', () => {
           await app.inject({
             method: 'DELETE',
             url: `/funcionarios/${WORKER}/situacoes/${id}`,
+            payload: {},
           })
         ).statusCode,
       ).toBe(200);
@@ -1817,6 +1844,7 @@ withDatabase('the API over a seeded database', () => {
           await app.inject({
             method: 'DELETE',
             url: `/obras/${SPARE_SITE}/checkpoints/${id}`,
+            payload: {},
           })
         ).statusCode,
       ).toBe(200);
@@ -1920,6 +1948,7 @@ withDatabase('the API over a seeded database', () => {
           await app.inject({
             method: 'DELETE',
             url: `/funcionarios/${WORKER}/movimentacoes/${id}`,
+            payload: {},
           })
         ).statusCode,
       ).toBe(200);
@@ -2096,13 +2125,19 @@ withDatabase('the API over a seeded database', () => {
       expect((await doDia())?.done).toBe(true);
 
       expect(
-        (await app.inject({ method: 'DELETE', url: `/lembretes/${id}` }))
-          .statusCode,
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/lembretes/${id}`,
+            payload: {},
+          })
+        ).statusCode,
       ).toBe(200);
       expect(await doDia()).toBeUndefined();
       const deNovo = await app.inject({
         method: 'DELETE',
         url: `/lembretes/${id}`,
+        payload: {},
       });
       expect(deNovo.statusCode).toBe(400);
     });
@@ -2149,6 +2184,7 @@ withDatabase('the API over a seeded database', () => {
       const apagou = await app.inject({
         method: 'DELETE',
         url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/lancamentos/${WORKER}/2026-08-21`,
+        payload: {},
       });
       expect(apagou.statusCode).toBe(200);
 
@@ -2286,6 +2322,7 @@ withDatabase('the API over a seeded database', () => {
       const desfazer = await app.inject({
         method: 'DELETE',
         url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia/${DAY}`,
+        payload: {},
       });
       expect(desfazer.statusCode).toBe(200);
 
@@ -2309,6 +2346,7 @@ withDatabase('the API over a seeded database', () => {
       await app.inject({
         method: 'DELETE',
         url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/abono-do-dia/${DAY}`,
+        payload: {},
       });
       expect((await columnOf()).get(WORKER)?.status).toBe('WORKED');
       expect(
@@ -2344,7 +2382,8 @@ withDatabase('the API over a seeded database', () => {
   });
 
   describe('arquivar um fechamento', () => {
-    const post = (url: string) => app.inject({ method: 'POST', url });
+    const post = (url: string) =>
+      app.inject({ method: 'POST', url, payload: {} });
 
     it('sai da lista do dia a dia, continua consultável e continua fechado', async () => {
       const criado = await app.inject({
@@ -3025,6 +3064,7 @@ withDatabase('the API over a seeded database', () => {
       const response = await app.inject({
         method: 'DELETE',
         url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/lancamentos/${WORKER}/2026-08-03`,
+        payload: {},
       });
       expect(response.statusCode).toBe(400);
       expect((response.json() as { erro: string }).erro).toMatch(
@@ -3044,6 +3084,7 @@ withDatabase('the API over a seeded database', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/periodos/${CLOSED_PERIOD}/fechamento`,
+        payload: {},
       });
       expect(response.statusCode).toBe(400);
     });

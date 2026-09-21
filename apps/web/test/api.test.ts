@@ -4,11 +4,11 @@ import { api } from '../src/api.js';
 /**
  * O pedido como sai para o servidor — cabeçalho incluído.
  *
- * O servidor recusa "Content-Type: application/json" com corpo vazio. A tela
- * mandava esse cabeçalho em todo pedido, e todo botão sem corpo — abrir,
- * fechar e reabrir fechamento, desativar obra, apagar — parava com um erro
- * que ninguém entendia. Os testes de tela não viam, porque o servidor deles é
- * de mentira: este confere o pedido em si.
+ * Duas recusas do servidor moldam o pedido, e as duas já pararam a tela:
+ * "é JSON" com corpo vazio é recusado, e escrita que não chega em JSON também
+ * (ADR 0024). Por isso o botão sem nada a dizer — abrir, fechar, apagar —
+ * manda `{}`. Os testes de tela não veem isso, porque o servidor deles é de
+ * mentira: este confere o pedido em si.
  */
 const sent: Array<{ url: string; init: RequestInit | undefined }> = [];
 
@@ -43,7 +43,7 @@ const contentType = (init: RequestInit | undefined): string | null =>
   new Headers(init?.headers).get('Content-Type');
 
 describe('o pedido que a tela manda', () => {
-  it('sem corpo, não diz que manda JSON', async () => {
+  it('a escrita sem nada a dizer manda {} como JSON', async () => {
     stub();
     await api.openPeriod('quinzena-1');
     await api.close('quinzena-1');
@@ -53,9 +53,17 @@ describe('o pedido que a tela manda', () => {
 
     expect(sent).toHaveLength(5);
     for (const each of sent) {
-      expect(each.init?.body, each.url).toBeUndefined();
-      expect(contentType(each.init), each.url).toBeNull();
+      expect(jsonSent(each.init?.body), each.url).toEqual({});
+      expect(contentType(each.init), each.url).toBe('application/json');
     }
+  });
+
+  it('a leitura não manda corpo nem diz que manda', async () => {
+    stub();
+    await api.sites();
+
+    expect(sent[0]?.init?.body ?? null).toBeNull();
+    expect(contentType(sent[0]?.init)).toBeNull();
   });
 
   it('com corpo, diz que é JSON', async () => {
