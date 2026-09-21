@@ -4,6 +4,7 @@ import {
   company as buildCompany,
 } from '@portagentecontrole/domain';
 import type { Repository } from '../repository.js';
+import { body, TEXT_OR_NULL, TEXT } from './body.js';
 
 /**
  * A empresa que emite o recibo: nome, cidade e logo.
@@ -32,14 +33,18 @@ export function registerCompany(
 
   app.put<{
     Body: { name?: string; city?: string; logo?: string | null };
-  }>('/empresa', async (request) => {
-    const subject = buildCompany(
-      request.body.name ?? '',
-      request.body.city ?? '',
-    );
-    await repository.saveCompany(subject, logoOf(request.body.logo));
-    return { configured: true, ...subject };
-  });
+  }>(
+    '/empresa',
+    body({ name: TEXT, city: TEXT, logo: TEXT_OR_NULL }),
+    async (request) => {
+      const subject = buildCompany(
+        request.body.name ?? '',
+        request.body.city ?? '',
+      );
+      await repository.saveCompany(subject, logoOf(request.body.logo));
+      return { configured: true, ...subject };
+    },
+  );
 
   app.get('/empresa/logo', async (_request, reply) => {
     const issuer = await repository.company();

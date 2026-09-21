@@ -3,6 +3,7 @@ import type { Clock } from '@portagentecontrole/domain';
 import { DomainError, Periods, WorkDates } from '@portagentecontrole/domain';
 import type { Repository } from '../repository.js';
 import * as present from '../presenter.js';
+import { body, NO_BODY, TEXT } from './body.js';
 
 /**
  * A quinzena da empresa: abrir, fechar, reabrir e arquivar.
@@ -33,6 +34,7 @@ export function registerPeriods(
    */
   app.post<{ Body: { start?: string; end?: string } }>(
     '/periodos',
+    body({ start: TEXT, end: TEXT }),
     async (request, reply) => {
       const body = request.body;
       if (body.start === undefined || body.end === undefined) {
@@ -79,6 +81,7 @@ export function registerPeriods(
   /** Abrir o fechamento: daqui em diante ele recebe lançamento. */
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/abertura',
+    NO_BODY,
     async (request) => {
       const record = await repository.period(request.params.periodId);
       if (record.period.status !== 'NOT_OPENED') {
@@ -98,6 +101,7 @@ export function registerPeriods(
    */
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/fechamento',
+    NO_BODY,
     async (request) => {
       const record = await repository.period(request.params.periodId);
       if (record.period.status !== 'OPEN') {
@@ -120,6 +124,7 @@ export function registerPeriods(
    */
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/reabertura',
+    NO_BODY,
     async (request) => {
       const record = await repository.period(request.params.periodId);
       if (record.period.status !== 'CLOSED') {
@@ -141,6 +146,7 @@ export function registerPeriods(
    */
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/arquivamento',
+    NO_BODY,
     async (request) => {
       const record = await repository.period(request.params.periodId);
       Periods.refuseArchiving(record.period, record.archivedOn !== undefined);
@@ -152,6 +158,7 @@ export function registerPeriods(
 
   app.post<{ Params: { periodId: string } }>(
     '/periodos/:periodId/desarquivamento',
+    NO_BODY,
     async (request) => {
       const record = await repository.period(request.params.periodId);
       Periods.refuseUnarchiving(record.archivedOn !== undefined);

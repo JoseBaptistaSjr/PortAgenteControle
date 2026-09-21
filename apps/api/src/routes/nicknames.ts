@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { DomainError, Nicknames } from '@portagentecontrole/domain';
 import type { Repository } from '../repository.js';
+import { body, ANYTHING } from './body.js';
 
 /**
  * Os apelidos de uma obra e os de uma pessoa, que só existem para a busca.
@@ -42,12 +43,14 @@ export function registerNicknames(
 
   app.put<{ Params: { siteId: string }; Body: { nicknames?: unknown } }>(
     '/obras/:siteId/apelidos',
+    body({ nicknames: ANYTHING }),
     async (request) =>
       changeNicknames('SITE', request.params.siteId, request.body.nicknames),
   );
 
   app.put<{ Params: { workerId: string }; Body: { nicknames?: unknown } }>(
     '/funcionarios/:workerId/apelidos',
+    body({ nicknames: ANYTHING }),
     async (request) =>
       changeNicknames(
         'WORKER',

@@ -9,6 +9,7 @@ import {
 import type { Repository } from '../repository.js';
 import { newId } from '../new-id.js';
 import { sourceOf, leaveKindOf } from './parsing.js';
+import { body, NO_BODY, TEXT } from './body.js';
 
 /**
  * Onde a pessoa esteve: a movimentação temporária e os períodos fora do trabalho.
@@ -89,31 +90,35 @@ export function registerWhereabouts(
   app.post<{
     Params: { workerId: string };
     Body: { kind?: string; start?: string; end?: string; note?: string };
-  }>('/funcionarios/:workerId/situacoes', async (request, reply) => {
-    const body = request.body;
-    if (body.start === undefined) {
-      throw new DomainError('Informe o primeiro dia do período.');
-    }
-    const person = await repository.registrationOf(request.params.workerId);
-    const subject = Leaves.leave(
-      {
-        kind: leaveKindOf(body.kind),
-        start: WorkDates.workDate(body.start),
-        end:
-          body.end === undefined || body.end === ''
-            ? undefined
-            : WorkDates.workDate(body.end),
-        note: body.note ?? '',
-      },
-      person.history,
-      await repository.leavesOf(person.id),
-    );
-    Leaves.refuseReachingClosed(subject, await closedPeriods());
-    const id = newId('situacao', subject.start);
-    await repository.createLeave(id, person.id, subject);
-    reply.code(201);
-    return { id };
-  });
+  }>(
+    '/funcionarios/:workerId/situacoes',
+    body({ kind: TEXT, start: TEXT, end: TEXT, note: TEXT }),
+    async (request, reply) => {
+      const body = request.body;
+      if (body.start === undefined) {
+        throw new DomainError('Informe o primeiro dia do período.');
+      }
+      const person = await repository.registrationOf(request.params.workerId);
+      const subject = Leaves.leave(
+        {
+          kind: leaveKindOf(body.kind),
+          start: WorkDates.workDate(body.start),
+          end:
+            body.end === undefined || body.end === ''
+              ? undefined
+              : WorkDates.workDate(body.end),
+          note: body.note ?? '',
+        },
+        person.history,
+        await repository.leavesOf(person.id),
+      );
+      Leaves.refuseReachingClosed(subject, await closedPeriods());
+      const id = newId('situacao', subject.start);
+      await repository.createLeave(id, person.id, subject);
+      reply.code(201);
+      return { id };
+    },
+  );
 
   /**
    * Dar fim a um período — o sumido que voltou, o afastado que teve alta — ou
@@ -123,33 +128,38 @@ export function registerWhereabouts(
   app.put<{
     Params: { workerId: string; leaveId: string };
     Body: { end?: string };
-  }>('/funcionarios/:workerId/situacoes/:leaveId/fim', async (request) => {
-    if (request.body.end === undefined || request.body.end === '') {
-      throw new DomainError('Informe o último dia do período.');
-    }
-    const end = WorkDates.workDate(request.body.end);
-    const person = await repository.registrationOf(request.params.workerId);
-    const all = await repository.leavesOf(person.id);
-    const current = all.find((each) => each.id === request.params.leaveId);
-    if (current === undefined) {
-      throw new DomainError('Período não encontrado.');
-    }
-    const changed = Leaves.leave(
-      { ...current, end },
-      person.history,
-      all.filter((each) => each.id !== current.id),
-    );
-    const moved =
-      current.end !== undefined && WorkDates.isBefore(current.end, end)
-        ? { start: WorkDates.nextDay(current.end), end }
-        : { start: WorkDates.nextDay(end), end: current.end };
-    Leaves.refuseReachingClosed(moved, await closedPeriods());
-    await repository.setLeaveEnd(current.id, end);
-    return { id: current.id, end: changed.end };
-  });
+  }>(
+    '/funcionarios/:workerId/situacoes/:leaveId/fim',
+    body({ end: TEXT }),
+    async (request) => {
+      if (request.body.end === undefined || request.body.end === '') {
+        throw new DomainError('Informe o último dia do período.');
+      }
+      const end = WorkDates.workDate(request.body.end);
+      const person = await repository.registrationOf(request.params.workerId);
+      const all = await repository.leavesOf(person.id);
+      const current = all.find((each) => each.id === request.params.leaveId);
+      if (current === undefined) {
+        throw new DomainError('Período não encontrado.');
+      }
+      const changed = Leaves.leave(
+        { ...current, end },
+        person.history,
+        all.filter((each) => each.id !== current.id),
+      );
+      const moved =
+        current.end !== undefined && WorkDates.isBefore(current.end, end)
+          ? { start: WorkDates.nextDay(current.end), end }
+          : { start: WorkDates.nextDay(end), end: current.end };
+      Leaves.refuseReachingClosed(moved, await closedPeriods());
+      await repository.setLeaveEnd(current.id, end);
+      return { id: current.id, end: changed.end };
+    },
+  );
 
   app.delete<{ Params: { workerId: string; leaveId: string } }>(
     '/funcionarios/:workerId/situacoes/:leaveId',
+    NO_BODY,
     async (request) => {
       const current = (await repository.leavesOf(request.params.workerId)).find(
         (each) => each.id === request.params.leaveId,
@@ -173,39 +183,51 @@ export function registerWhereabouts(
       reportedBy?: string;
       source?: string;
     };
-  }>('/funcionarios/:workerId/movimentacoes', async (request, reply) => {
-    const body = request.body;
-    if (
-      body.toSiteId === undefined ||
-      body.start === undefined ||
-      body.end === undefined
-    ) {
-      throw new DomainError(
-        'Informe a obra de destino e o primeiro e o último dia da movimentação.',
+  }>(
+    '/funcionarios/:workerId/movimentacoes',
+    body({
+      toSiteId: TEXT,
+      start: TEXT,
+      end: TEXT,
+      reason: TEXT,
+      reportedBy: TEXT,
+      source: TEXT,
+    }),
+    async (request, reply) => {
+      const body = request.body;
+      if (
+        body.toSiteId === undefined ||
+        body.start === undefined ||
+        body.end === undefined
+      ) {
+        throw new DomainError(
+          'Informe a obra de destino e o primeiro e o último dia da movimentação.',
+        );
+      }
+      const person = await repository.registrationOf(request.params.workerId);
+      const destination = await repository.site(body.toSiteId);
+      const subject = Movements.movement(
+        {
+          to: destination.id,
+          start: WorkDates.workDate(body.start),
+          end: WorkDates.workDate(body.end),
+          reason: body.reason ?? '',
+          reportedBy: body.reportedBy ?? '',
+          source: sourceOf(body.source),
+        },
+        person.history,
+        await repository.movementsOf(person.id),
       );
-    }
-    const person = await repository.registrationOf(request.params.workerId);
-    const destination = await repository.site(body.toSiteId);
-    const subject = Movements.movement(
-      {
-        to: destination.id,
-        start: WorkDates.workDate(body.start),
-        end: WorkDates.workDate(body.end),
-        reason: body.reason ?? '',
-        reportedBy: body.reportedBy ?? '',
-        source: sourceOf(body.source),
-      },
-      person.history,
-      await repository.movementsOf(person.id),
-    );
-    const id = newId('movimentacao', subject.start);
-    await repository.createMovement(id, person.id, subject);
-    reply.code(201);
-    return { id };
-  });
+      const id = newId('movimentacao', subject.start);
+      await repository.createMovement(id, person.id, subject);
+      reply.code(201);
+      return { id };
+    },
+  );
 
   app.delete<{ Params: { workerId: string; movementId: string } }>(
     '/funcionarios/:workerId/movimentacoes/:movementId',
+    NO_BODY,
     async (request) => {
       await repository.deleteMovement(
         request.params.workerId,

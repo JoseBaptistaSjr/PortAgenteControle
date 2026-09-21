@@ -12,6 +12,7 @@ import {
 import type { Repository } from '../repository.js';
 import * as present from '../presenter.js';
 import { kindOf } from './parsing.js';
+import { body, NO_BODY, TEXT, FLAG } from './body.js';
 
 /**
  * A grade de uma obra na quinzena: apuração, lançamento, abono e observação.
@@ -68,6 +69,7 @@ export function registerAttendance(
     };
   }>(
     '/periodos/:periodId/obras/:siteId/lancamentos',
+    body({ workerId: TEXT, day: TEXT, kind: TEXT, waived: FLAG }),
     async (request, reply) => {
       const record = await repository.sitePeriod(
         request.params.periodId,
@@ -183,24 +185,30 @@ export function registerAttendance(
   app.post<{
     Params: { periodId: string; siteId: string };
     Body: { day?: string };
-  }>('/periodos/:periodId/obras/:siteId/abono-do-dia', async (request) =>
-    changeColumn(
-      request.params.periodId,
-      request.params.siteId,
-      request.body.day,
-      ColumnWaivers.waiveColumn,
-    ),
+  }>(
+    '/periodos/:periodId/obras/:siteId/abono-do-dia',
+    body({ day: TEXT }),
+    async (request) =>
+      changeColumn(
+        request.params.periodId,
+        request.params.siteId,
+        request.body.day,
+        ColumnWaivers.waiveColumn,
+      ),
   );
 
   app.delete<{
     Params: { periodId: string; siteId: string; day: string };
-  }>('/periodos/:periodId/obras/:siteId/abono-do-dia/:day', async (request) =>
-    changeColumn(
-      request.params.periodId,
-      request.params.siteId,
-      request.params.day,
-      ColumnWaivers.unwaiveColumn,
-    ),
+  }>(
+    '/periodos/:periodId/obras/:siteId/abono-do-dia/:day',
+    NO_BODY,
+    async (request) =>
+      changeColumn(
+        request.params.periodId,
+        request.params.siteId,
+        request.params.day,
+        ColumnWaivers.unwaiveColumn,
+      ),
   );
 
   app.delete<{
@@ -212,6 +220,7 @@ export function registerAttendance(
     };
   }>(
     '/periodos/:periodId/obras/:siteId/lancamentos/:workerId/:day',
+    NO_BODY,
     async (request) => {
       const record = await repository.sitePeriod(
         request.params.periodId,
@@ -242,6 +251,7 @@ export function registerAttendance(
     Body: { text?: string };
   }>(
     '/periodos/:periodId/funcionarios/:workerId/observacao',
+    body({ text: TEXT }),
     async (request) => {
       const record = await repository.period(request.params.periodId);
       if (record.period.status !== 'OPEN') {

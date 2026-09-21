@@ -4,6 +4,7 @@ import type { Clock } from '@portagentecontrole/domain';
 import { DomainError } from '@portagentecontrole/domain';
 import type { Repository } from './repository.js';
 import { registerHistory } from './history.js';
+import { bodyErrorFormatter, requireBodySchema } from './routes/body.js';
 import { registerRoutes } from './routes/index.js';
 
 export interface ServerOptions {
@@ -29,9 +30,22 @@ export function buildServer(
     // folga, um arquivo grande demais estourava aqui e a pessoa recebia um 413
     // seco, em vez da frase que diz qual é o teto do logo.
     bodyLimit: 2 * 1024 * 1024,
+    ajv: {
+      customOptions: {
+        // Sem coerção: por padrão o Ajv do Fastify transforma o que não bate
+        // com o tipo — `12345` vira `"12345"`, `"sim"` vira `true` — e a
+        // conferência do corpo passaria a consertar o que devia recusar. JSON
+        // já tem tipo; quem manda número onde é texto está enganado sobre a
+        // rota, e é melhor saber disso na hora.
+        coerceTypes: false,
+      },
+    },
   });
 
-  // O histórico antes das rotas: é ao ser registrada que cada uma é conferida.
+  // Antes das rotas, as duas cobranças que se fazem ao registrar cada uma: o
+  // rótulo no histórico e o corpo que ela aceita.
+  app.setSchemaErrorFormatter(bodyErrorFormatter);
+  requireBodySchema(app);
   registerHistory(app, repository);
   registerRoutes(app, repository, clock);
 
