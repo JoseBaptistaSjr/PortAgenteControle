@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { api } from '../api.js';
 import { AdvancesPanel } from './AdvancesPanel.js';
 import {
@@ -81,6 +81,9 @@ export function PeriodBoard({
   readonly onReceipt: (workerId: string) => void;
 }): React.JSX.Element {
   const [view, setView] = useState<PeriodTallyView | undefined>();
+  // A ajuda é a legenda da grade: quem usa leitor de tela a ouve ao entrar
+  // na tabela, e não só se por acaso passar pelo parágrafo antes.
+  const helpId = useId();
   const [calculation, setCalculation] = useState<CalculationView | undefined>();
   const [advances, setAdvances] = useState<readonly AdvanceView[]>([]);
   const [busy, setBusy] = useState(false);
@@ -229,21 +232,23 @@ export function PeriodBoard({
       </p>
 
       {open && (
-        <p className="ajuda">
+        <p className="ajuda" id={helpId}>
           Dia útil sem lançamento vale presença. Clique num dia para registrar a
           exceção — falta → falta abonada → atestado → meia diária → meia
           abonada → volta a presente. <strong>Clique direito</strong> (ou
-          Shift+clique) volta um passo. Dia que ainda não chegou não se lança.
-          Uma falta zera a gratificação da quinzena inteira; abonada, não. O dia
-          abonado paga a diária só a quem é do regime próprio com carteira — sem
-          a gratificação dele —; para os demais, é um dia a menos.{' '}
-          <strong>Os valores são prévia</strong>: lançamentos, cadastro e
-          cobranças podem mudar até você fechar a quinzena.
+          Shift+clique) volta um passo. No teclado, Tab chega ao dia,{' '}
+          <kbd>Enter</kbd> anda e <kbd>Shift</kbd>+<kbd>Enter</kbd> volta. Dia
+          que ainda não chegou não se lança. Uma falta zera a gratificação da
+          quinzena inteira; abonada, não. O dia abonado paga a diária só a quem
+          é do regime próprio com carteira — sem a gratificação dele —; para os
+          demais, é um dia a menos. <strong>Os valores são prévia</strong>:
+          lançamentos, cadastro e cobranças podem mudar até você fechar a
+          quinzena.
         </p>
       )}
 
       <div className="rolagem">
-        <table>
+        <table aria-describedby={open ? helpId : undefined}>
           <thead>
             <tr>
               <th scope="col">Funcionário</th>
@@ -351,6 +356,19 @@ export function PeriodBoard({
                             event.preventDefault();
                             if (editable && !busy) {
                               void record(worker.id, day.day, true);
+                            }
+                          }}
+                          // No teclado não há clique direito: Shift+Enter é
+                          // o "volta um passo". Tratado aqui, e o clique que o
+                          // navegador faria do Enter não sai — nem todo
+                          // navegador diz a esse clique que o Shift estava
+                          // apertado, e ele andaria para a frente.
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' && event.shiftKey) {
+                              event.preventDefault();
+                              if (editable && !busy) {
+                                void record(worker.id, day.day, true);
+                              }
                             }
                           }}
                         >

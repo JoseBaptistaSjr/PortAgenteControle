@@ -7,9 +7,13 @@
   --papel: #fbfaf7;
   --linha: #d8d4cc;
   --trabalhou: #2f6f4e;
-  --atestado: #8a6d1f;
+  /* Os dois tons abaixo são os mais claros que ainda passam de 4,5:1 contra
+     todo fundo desta folha, com uma folga pequena — conferido em
+     apps/web/test/contrast.test.ts. O cinza de antes, #9a968e, media menos de
+     3:1 contra o papel. */
+  --atestado: #7d621c;
   --falta: #a33a2a;
-  --pendente: #9a968e;
+  --pendente: #696660;
 }
 
 * {

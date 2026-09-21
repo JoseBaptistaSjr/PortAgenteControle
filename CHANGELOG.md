@@ -21,6 +21,22 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A grade passou a ser usável pelo teclado, e o cinza passou a ser legível
+
+**Data:** 2026-09-21
+
+Quem navega pela grade com Tab não tinha como voltar um passo: o gesto era o
+clique direito, ou Shift+clique. Agora **Shift+Enter** volta, e o texto de
+ajuda diz isso. A ajuda também passou a ser a descrição da tabela para quem usa
+leitor de tela — ele a lê ao entrar na grade.
+
+O cinza das legendas, contagens e dias de afastamento media menos de 3:1
+contra o papel, e o ocre do atestado caía abaixo de 4,5:1 nos fundos tingidos.
+Os dois foram escurecidos só até passar de 4,5:1 contra todo fundo da tela
+(WCAG AA), e um teste confere isso lendo a folha de estilo.
+
+---
+
 ## Fechar a quinzena com dois cliques passou a fechar uma vez só
 
 **Data:** 2026-09-21
