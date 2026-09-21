@@ -20,12 +20,22 @@ IFS='
 
 barrado=""
 
+# A chave privada do age abre todo backup da instância real (ADR 0025). Ela se
+# reconhece pelo conteúdo, e não pelo nome — pode estar num .txt qualquer. O
+# marcador vem em dois pedaços para este arquivo não barrar a si mesmo.
+chave_privada='AGE-SECRET''-KEY-'
+
 # core.quotepath=false: no padrão, git escreve nome acentuado como
 # "apura\303\247\303\243o.csv" — entre aspas — e aí nenhum padrão do case
 # casa com a extensão. Num projeto em português, essa é a passagem mais larga.
 adicionados=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACM)
 
 for arquivo in $adicionados; do
+    # Antes do nome: nenhuma exceção por nome vale para uma chave privada.
+    if git show ":$arquivo" 2>/dev/null | grep -qF -- "$chave_privada"; then
+        barrado="$barrado  $arquivo  (chave privada do age)\n"
+        continue
+    fi
     case "$arquivo" in
         # Migração do Prisma é código: cria tabela, não carrega dado. Única
         # exceção ao bloqueio de .sql, e estreita de propósito — só um arquivo
