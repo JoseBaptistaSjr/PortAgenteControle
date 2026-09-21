@@ -43,7 +43,7 @@ roda_hook() {
         git init -q . >/dev/null 2>&1
         dir=$(dirname -- "$1")
         [ "$dir" = "." ] || mkdir -p -- "$dir"
-        printf 'conteudo\n' > "$1"
+        printf '%s\n' "${2:-conteudo}" > "$1"
         git add -- "$1" >/dev/null 2>&1
         "$hook" 2>&1
     )
@@ -55,9 +55,10 @@ detalhe() {
 
 # O arquivo tem de ser barrado — e nomeado. Acusar o arquivo errado é quase tão
 # ruim quanto não acusar: quem commita não descobre o que precisa tirar.
+# Terceiro argumento, opcional: o conteúdo do arquivo.
 bloqueia() {
     total=$((total + 1))
-    saida=$(roda_hook "$1")
+    saida=$(roda_hook "$1" "${3:-}")
     st=$?
     if [ $st -eq 0 ]; then
         printf 'FALHOU    %s\n' "$1"
@@ -113,6 +114,15 @@ bloqueia '.env'                  'variável de ambiente'
 bloqueia '.env.producao'         'variável de ambiente'
 bloqueia 'chave.pem'             'chave'
 bloqueia '.env.local'            'variável de ambiente'
+
+echo
+echo 'Chave privada do age, pelo conteúdo, qualquer que seja o nome:'
+# Montada em pedaços, como no hook, para este arquivo não barrar a si mesmo.
+chave="AGE-SECRET""-KEY-1FALSAPARATESTE0000000000000000000000000000000000000000"
+bloqueia 'anotacoes.txt'         'chave privada num .txt' "$chave"
+bloqueia '.env.example'          'chave privada até no modelo' "$chave"
+bloqueia 'docs/chave-backup.md'  'chave privada na documentação' "# a chave
+$chave"
 
 echo
 echo 'Pasta de dado e de saída:'

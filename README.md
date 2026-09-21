@@ -348,20 +348,26 @@ restaurar. Uma vez, antes do primeiro backup:
 
 ```bash
 sudo apt install age
-age-keygen -o chave-backup.txt    # imprime "Public key: age1..."
+age-keygen -o ~/chave-backup.txt  # imprime "Public key: age1..."
 ```
 
+A chave nasce **fora da pasta do repositório**, de propósito: lá dentro ela
+estaria a um `git add` de um repositório público. O pre-commit barra qualquer
+arquivo com uma chave privada do age, mas a barreira não é motivo para chegar
+perto dela.
+
 1. Copie a chave pública para o `.env` da raiz: `BACKUP_RECIPIENT=age1...`.
-2. Guarde `chave-backup.txt` **fora desta máquina** — no gerenciador de senhas,
-   e uma cópia impressa ou num pendrive que não é o dos backups.
-3. Apague-a daqui: `shred -u chave-backup.txt`.
+2. Guarde `~/chave-backup.txt` **fora desta máquina** — no gerenciador de
+   senhas, e uma cópia impressa ou num pendrive que não é o dos backups.
+3. Depois de conferir que ela abre o primeiro backup (abaixo), apague-a daqui:
+   `shred -u ~/chave-backup.txt`.
 
 **Perder a chave privada é perder todos os backups** — não há como abri-los sem
 ela. Por isso, depois do primeiro backup, confira uma vez que a chave guardada
 abre o arquivo (deve imprimir `PGDMP`):
 
 ```bash
-age -d -i chave-backup.txt ~/backups/portagentecontrole/<arquivo>.dump.age | head -c 5
+age -d -i ~/chave-backup.txt ~/backups/portagentecontrole/<arquivo>.dump.age | head -c 5
 ```
 
 Sem a chave pública o `backup.sh` recusa, em vez de gravar em claro. Um `.dump`
