@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { PDFDocument } from 'pdf-lib';
 import { fixedClock, WorkDates } from '@portagentecontrole/domain';
@@ -29,6 +29,9 @@ const PENDING_DAY = '2026-08-28';
 /** Another site, so a test that writes does not disturb the one every other
  * test reads. */
 const SPARE_SITE = 'obra-2';
+
+/** Os adiantamentos que os testes registram, para o `afterAll` apagá-los. */
+const adiantamentosDoTeste: string[] = [];
 
 withDatabase('the API over a seeded database', () => {
   let prisma: PrismaClient;
@@ -68,10 +71,15 @@ withDatabase('the API over a seeded database', () => {
     }
 
     const doTeste = { startsWith: 'teste-' };
+    // Os adiantamentos que os testes registram: por id, um a um. O id vem da
+    // API — não se escolhe mais de fora —, e o prefixo dele é o mesmo do seed,
+    // então apagar por prefixo levaria a demonstração junto. Levou, uma vez.
     await prisma.advanceInstalment.deleteMany({
-      where: { advanceId: doTeste },
+      where: { advanceId: { in: [...adiantamentosDoTeste] } },
     });
-    await prisma.advance.deleteMany({ where: { id: doTeste } });
+    await prisma.advance.deleteMany({
+      where: { id: { in: [...adiantamentosDoTeste] } },
+    });
 
     const criados = { periodId: { startsWith: 'fechamento-' } };
     // Na ordem das chaves estrangeiras: sem apagar lançamentos e bases
@@ -731,9 +739,11 @@ withDatabase('the API over a seeded database', () => {
     const registrado = await app.inject({
       method: 'POST',
       url: `/funcionarios/${WORKER}/adiantamentos`,
-      payload: { id: 'teste-adiantamento', totalCents: 90000 },
+      payload: { totalCents: 90000 },
     });
     expect(registrado.statusCode).toBe(201);
+    const adiantamento = (registrado.json() as { id: string }).id;
+    adiantamentosDoTeste.push(adiantamento);
 
     const saldoDe = async (): Promise<{ now: string; balance: string }> => {
       const response = await app.inject({
@@ -746,7 +756,7 @@ withDatabase('the API over a seeded database', () => {
           now: { formatted: string };
           balance: { formatted: string };
         }>
-      ).find((each) => each.id === 'teste-adiantamento');
+      ).find((each) => each.id === adiantamento);
       return {
         now: found?.now.formatted ?? '',
         balance: found?.balance.formatted ?? '',
@@ -761,7 +771,7 @@ withDatabase('the API over a seeded database', () => {
 
     await app.inject({
       method: 'POST',
-      url: `/periodos/${OPEN_PERIOD}/adiantamentos/teste-adiantamento/parcela`,
+      url: `/periodos/${OPEN_PERIOD}/adiantamentos/${adiantamento}/parcela`,
       payload: { amountCents: 30000 },
     });
     expect(await saldoDe()).toEqual({
@@ -772,7 +782,7 @@ withDatabase('the API over a seeded database', () => {
     // Descobrar devolve o fechamento ao estado de não descontar nada.
     await app.inject({
       method: 'DELETE',
-      url: `/periodos/${OPEN_PERIOD}/adiantamentos/teste-adiantamento/parcela`,
+      url: `/periodos/${OPEN_PERIOD}/adiantamentos/${adiantamento}/parcela`,
     });
     expect(await saldoDe()).toEqual({
       now: 'R$ 0,00',
@@ -780,18 +790,55 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  it('registra dois adiantamentos no mesmo instante sem um virar o outro', async () => {
+    // O id do adiantamento vinha do relógio, em milissegundos, e era o único
+    // assim: dois registrados no mesmo milissegundo nasciam com o mesmo id, e
+    // o segundo batia na chave primária do primeiro. Com o relógio parado, o
+    // "mesmo milissegundo" deixa de depender da sorte da máquina.
+    const parado = vi.spyOn(Date, 'now').mockReturnValue(1_774_000_000_000);
+    try {
+      const registrar = async (): Promise<string> => {
+        const resposta = await app.inject({
+          method: 'POST',
+          url: `/funcionarios/${WORKER}/adiantamentos`,
+          payload: { totalCents: 10000 },
+        });
+        expect(resposta.statusCode).toBe(201);
+        const { id } = resposta.json() as { id: string };
+        adiantamentosDoTeste.push(id);
+        return id;
+      };
+
+      expect(await registrar()).not.toBe(await registrar());
+    } finally {
+      parado.mockRestore();
+    }
+
+    // E os dois existem: o segundo não passou por cima do primeiro.
+    const lista = await app.inject({
+      method: 'GET',
+      url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/adiantamentos`,
+    });
+    const ids = (lista.json() as ReadonlyArray<{ id: string }>).map(
+      (each) => each.id,
+    );
+    expect(ids).toEqual(expect.arrayContaining(adiantamentosDoTeste.slice(-2)));
+  });
+
   it('recusa cobrar mais do que foi adiantado', async () => {
     // A recusa vem do domínio, sobre o quadro inteiro do adiantamento — e não
     // desta parcela isolada, que sozinha caberia.
-    await app.inject({
+    const registrado = await app.inject({
       method: 'POST',
       url: `/funcionarios/${WORKER}/adiantamentos`,
-      payload: { id: 'teste-limite', totalCents: 50000 },
+      payload: { totalCents: 50000 },
     });
+    const adiantamento = (registrado.json() as { id: string }).id;
+    adiantamentosDoTeste.push(adiantamento);
 
     const response = await app.inject({
       method: 'POST',
-      url: `/periodos/${OPEN_PERIOD}/adiantamentos/teste-limite/parcela`,
+      url: `/periodos/${OPEN_PERIOD}/adiantamentos/${adiantamento}/parcela`,
       payload: { amountCents: 60000 },
     });
 
