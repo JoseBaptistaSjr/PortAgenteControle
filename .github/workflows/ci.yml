@@ -162,3 +162,61 @@ jobs:
 
       - name: Backup, volume apagado e restauração
         run: scripts/test-backup.sh
+
+  cobertura:
+    name: Cobertura — relatório, sem limite
+    runs-on: ubuntu-latest
+
+    # Relatório, não barreira: nenhum percentual reprova o PR. Um limite
+    # mínimo convida a teste escrito para subir o número, e não para pegar
+    # defeito — e o número não mora em arquivo nenhum do repositório
+    # (CLAUDE.md, seção 10): sai daqui, a cada execução, e só daqui.
+    #
+    # Com banco, porque sem ele a suíte da API se pula sozinha, e a cobertura
+    # das rotas sairia zero sem ninguém ter deixado de testar nada.
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: portagente
+          POSTGRES_PASSWORD: portagente
+          POSTGRES_DB: portagente
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portagente -d portagente"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://portagente:portagente@localhost:5432/portagente
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:migrate
+      - run: npm run db:seed
+
+      # A tabela arquivo por arquivo fica no log; o resumo da execução leva só
+      # as linhas por área, que é o que se lê de relance.
+      - name: Teste com cobertura
+        run: npm run test:coverage | tee cobertura.txt
+
+      - name: Resumo
+        run: |
+          {
+            printf '### Cobertura\n\n'
+            printf 'Relatório, sem limite: nenhum percentual aqui reprova o PR.\n'
+            printf 'A tabela arquivo por arquivo está no log do passo anterior.\n\n'
+            printf '```\n'
+            grep -E '^(-{5}[^ ]*\||File +\||All files +\|| [^ ][^|]*\|)' cobertura.txt
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
