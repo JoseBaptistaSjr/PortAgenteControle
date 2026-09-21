@@ -160,6 +160,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # O age cifra o backup (ADR 0025). Binário oficial, versão fixa e
+      # checksum conferido, como o resto desta esteira — e a mesma versão que o
+      # Ubuntu da máquina da instância instala. O release não publica digest;
+      # este é o sha256 do arquivo baixado do GitHub em 2026-09-21.
+      - name: age
+        run: |
+          curl -fsSLo age.tar.gz https://github.com/FiloSottile/age/releases/download/v1.1.1/age-v1.1.1-linux-amd64.tar.gz
+          echo 'cf16cbb108fc56e2064b00ba2b65d9fb1b8d7002ca5e38260ee1cc34f6aaa8f9  age.tar.gz' | sha256sum -c -
+          tar -xzf age.tar.gz
+          echo "$PWD/age" >> "$GITHUB_PATH"
+
       - name: Backup, volume apagado e restauração
         run: scripts/test-backup.sh
 
