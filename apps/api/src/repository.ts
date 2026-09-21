@@ -946,11 +946,18 @@ export class Repository {
     });
   }
 
+  /**
+   * Abrir, reabrir, arquivar e desarquivar trocam o estado **uma vez só**,
+   * como o fechamento: a condição da troca vai no próprio `UPDATE`, e o pedido
+   * que chega depois de outro encontra a quinzena já mudada e é recusado.
+   *
+   * A condição é a mesma que a rota confere, inteira — e é isso que impede
+   * arquivar e reabrir ao mesmo tempo de deixarem a quinzena aberta **e**
+   * arquivada: cada um exige "fechada e não arquivada", e só um dos dois
+   * encontra a quinzena assim.
+   */
   async openPeriod(id: string): Promise<void> {
-    await this.prisma.period.update({
-      where: { id },
-      data: { status: 'OPEN' },
-    });
+    await this.changeOnce(id, { status: 'NOT_OPENED' }, { status: 'OPEN' });
   }
 
   /** Os fechamentos que se sobrepõem a este intervalo. */
@@ -1035,10 +1042,11 @@ export class Repository {
    * grade e nas parcelas, não para trocar a diária de uma quinzena antiga.
    */
   async reopenPeriod(id: string): Promise<void> {
-    await this.prisma.period.update({
-      where: { id },
-      data: { status: 'OPEN' },
-    });
+    await this.changeOnce(
+      id,
+      { status: 'CLOSED', archivedOn: null },
+      { status: 'OPEN' },
+    );
   }
 
   /** Os lembretes de um intervalo, por dia e na ordem em que foram anotados. */
@@ -1132,17 +1140,36 @@ export class Repository {
 
   /** Takes a closed period off the day-to-day list. Nothing else changes. */
   async archivePeriod(id: string, day: WorkDate): Promise<void> {
-    await this.prisma.period.update({
-      where: { id },
-      data: { archivedOn: toColumnDate(day) },
-    });
+    await this.changeOnce(
+      id,
+      { status: 'CLOSED', archivedOn: null },
+      { archivedOn: toColumnDate(day) },
+    );
   }
 
   async unarchivePeriod(id: string): Promise<void> {
-    await this.prisma.period.update({
-      where: { id },
-      data: { archivedOn: null },
+    await this.changeOnce(
+      id,
+      { archivedOn: { not: null } },
+      { archivedOn: null },
+    );
+  }
+
+  /** A troca condicional: só muda se a quinzena ainda estiver como se leu. */
+  private async changeOnce(
+    id: string,
+    expected: Prisma.PeriodWhereInput,
+    change: Prisma.PeriodUpdateManyMutationInput,
+  ): Promise<void> {
+    const changed = await this.prisma.period.updateMany({
+      where: { id, ...expected },
+      data: change,
     });
+    if (changed.count === 0) {
+      throw new DomainError(
+        'Esta quinzena acabou de mudar: outro pedido chegou antes deste. Atualize a tela.',
+      );
+    }
   }
 
   private toPeriodRecord(row: {

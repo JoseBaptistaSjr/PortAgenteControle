@@ -21,6 +21,23 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Abrir, reabrir, arquivar e desarquivar com dois cliques passaram a acontecer uma vez só
+
+**Data:** 2026-09-21
+
+O que o fechamento já fazia desde a entrada abaixo de "Fechar a quinzena com
+dois cliques" vale agora para os outros quatro gestos da quinzena: dois
+pedidos ao mesmo tempo — um clique duplo, duas abas — respondiam os dois que
+deu certo, e o histórico registrava o gesto duas vezes.
+
+E um caso pior deixou de ser possível: arquivar numa aba e reabrir na outra,
+ao mesmo tempo, deixava a quinzena **aberta e arquivada** — aberta para
+lançamento e fora da lista, o estado que ninguém encontraria. Agora o pedido
+que chega depois ouve: *Esta quinzena acabou de mudar: outro pedido chegou
+antes deste. Atualize a tela.*
+
+---
+
 ## O backup passou a sair cifrado
 
 **Data:** 2026-09-21
