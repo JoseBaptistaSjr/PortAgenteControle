@@ -21,6 +21,22 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Dois adiantamentos no mesmo instante deixaram de colidir
+
+**Data:** 2026-09-21
+
+O identificador do adiantamento era feito do relógio, em milissegundos, e era o
+único assim — todos os outros registros sorteiam um sufixo. Dois adiantamentos
+registrados no mesmo milissegundo nasciam com o mesmo identificador, e o
+segundo era recusado pelo banco, com erro sem explicação na tela.
+
+Agora o identificador de todo registro novo nasce numa função só, com sufixo
+sorteado, e o lint recusa `Date.now()` e `randomUUID` fora dela. O
+identificador também deixou de ser escolhido de fora: quem registra recebe o
+que foi criado.
+
+---
+
 ## O logo grande demais passou a dizer qual é o limite
 
 **Data:** 2026-09-21

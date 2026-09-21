@@ -79,6 +79,34 @@ const domainBoundary = {
   },
 };
 
+/**
+ * O identificador de um registro nasce num lugar só — `apps/api/src/new-id.ts`.
+ *
+ * Um id feito do relógio colide quando dois nascem no mesmo milissegundo, e foi
+ * o que aconteceu com o adiantamento: ele usava `Date.now()` enquanto todos os
+ * outros sorteavam. Espalhar o sorteio de novo é espalhar a chance de repetir
+ * a divergência.
+ */
+const idsInOnePlace = {
+  files: ['apps/api/src/**/*.ts'],
+  ignores: ['apps/api/src/new-id.ts', 'apps/api/src/generated/**'],
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: "MemberExpression[object.name='Date'][property.name='now']",
+        message:
+          'Id não se faz do relógio: dois no mesmo milissegundo ficam iguais. Use newId() de apps/api/src/new-id.ts. Para a data de trabalho, use o relógio injetável.',
+      },
+      {
+        selector: "CallExpression[callee.name='randomUUID']",
+        message:
+          'O identificador de um registro novo nasce em apps/api/src/new-id.ts, e só lá.',
+      },
+    ],
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -93,4 +121,5 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.recommended,
   domainBoundary,
+  idsInOnePlace,
 );

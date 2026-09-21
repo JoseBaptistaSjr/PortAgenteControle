@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Clock } from '@portagentecontrole/domain';
 import type { Receipt } from '@portagentecontrole/domain';
@@ -48,6 +47,7 @@ import {
 import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
 import { details as historyDetails } from '../history.js';
+import { newId } from '../new-id.js';
 import { uniqueSlug } from '../slug.js';
 import { basketPdf } from '../pdf/basket-pdf.js';
 import { closingReportPdf } from '../pdf/closing-report-pdf.js';
@@ -148,7 +148,7 @@ export function registerRoutes(
       }
       const day = WorkDates.workDate(request.body.day);
       const text = reminderText(request.body.text ?? '');
-      const id = `lembrete-${day}-${randomUUID().slice(0, 8)}`;
+      const id = newId('lembrete', day);
       await repository.createReminder({ id, day, text });
       reply.code(201);
       return { id, day, text, done: false };
@@ -347,7 +347,7 @@ export function registerRoutes(
       summary: body.summary ?? '',
       notes: body.notes ?? '',
     });
-    const id = `checkpoint-${site.id}-${subject.collectedOn}-${randomUUID().slice(0, 8)}`;
+    const id = newId('checkpoint', site.id, subject.collectedOn);
     await repository.createCheckpoint(id, site.id, subject);
     reply.code(201);
     return { id, status: subject.status };
@@ -469,7 +469,7 @@ export function registerRoutes(
       await repository.leavesOf(person.id),
     );
     Leaves.refuseReachingClosed(subject, await closedPeriods());
-    const id = `situacao-${subject.start}-${randomUUID().slice(0, 8)}`;
+    const id = newId('situacao', subject.start);
     await repository.createLeave(id, person.id, subject);
     reply.code(201);
     return { id };
@@ -558,7 +558,7 @@ export function registerRoutes(
       person.history,
       await repository.movementsOf(person.id),
     );
-    const id = `movimentacao-${subject.start}-${randomUUID().slice(0, 8)}`;
+    const id = newId('movimentacao', subject.start);
     await repository.createMovement(id, person.id, subject);
     reply.code(201);
     return { id };
@@ -677,7 +677,7 @@ export function registerRoutes(
    * Ele nasce `NOT_OPENED`: existe, e ainda não recebe lançamento. É o estado
    * que o enum sempre teve e que nada alcançava.
    */
-  app.post<{ Body: { id?: string; start?: string; end?: string } }>(
+  app.post<{ Body: { start?: string; end?: string } }>(
     '/periodos',
     async (request, reply) => {
       const body = request.body;
@@ -709,7 +709,9 @@ export function registerRoutes(
         );
       }
 
-      const id = body.id ?? `fechamento-${body.start}-${body.end}`;
+      // Derivado das datas, e não escolhido por quem chama: o fechamento é
+      // um por intervalo, e o id diz qual é o intervalo.
+      const id = `fechamento-${body.start}-${body.end}`;
       await repository.createPeriod({ id, start, end });
 
       reply.code(201);
@@ -1838,14 +1840,17 @@ export function registerRoutes(
   /** Registrar um adiantamento pelo valor cheio. As parcelas vêm depois. */
   app.post<{
     Params: { workerId: string };
-    Body: { id?: string; totalCents?: number };
+    Body: { totalCents?: number };
   }>('/funcionarios/:workerId/adiantamentos', async (request, reply) => {
     const total = centsOf(request.body.totalCents, 'O adiantamento');
     if (Money.isZero(total)) {
       throw new DomainError('Um adiantamento de R$ 0,00 não é adiantamento.');
     }
 
-    const id = request.body.id ?? `adiantamento-${Date.now()}`;
+    // Do mesmo jeito que todos os outros: dois adiantamentos registrados no
+    // mesmo milissegundo ganhavam o mesmo id, e é o adiantamento que tem saldo
+    // derivado para somar.
+    const id = newId('adiantamento', clock.today());
     await repository.recordAdvance({
       id,
       workerId: request.params.workerId,
