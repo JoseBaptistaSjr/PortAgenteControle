@@ -802,6 +802,34 @@ describe('recording, on the screen where the fortnight is lived', () => {
     expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
   });
 
+  it('Shift+Enter volta um passo, para quem usa o teclado', async () => {
+    // Sem mouse não há clique direito, e o Shift+clique também não existe:
+    // o Enter é o clique de quem navega com Tab.
+    await openBoard();
+    const atestado = screen.getByLabelText(
+      'Alfa Fulano, 19/08/2026 — Atestado',
+    );
+
+    // `false` é o gesto tratado: o Enter não vira um clique para a frente.
+    expect(fireEvent.keyDown(atestado, { key: 'Enter', shiftKey: true })).toBe(
+      false,
+    );
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
+  });
+
+  it('a ajuda é a legenda da grade, e diz como se usa pelo teclado', async () => {
+    await openBoard();
+    const grid = document.querySelector('table[aria-describedby]');
+    const help = document.getElementById(
+      grid?.getAttribute('aria-describedby') ?? '',
+    );
+    expect(help?.textContent).toMatch(/Shift\+Enter volta/);
+    expect(help?.textContent).toMatch(/Dia útil sem lançamento vale presença/);
+  });
+
   it('offers the abono right after the falta', async () => {
     // O gesto de quem acabou de lançar um feriado: marcar a falta e, no
     // clique seguinte, dizer que ela não custa a gratificação.
