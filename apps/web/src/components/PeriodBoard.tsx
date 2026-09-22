@@ -365,18 +365,28 @@ export function PeriodBoard({
             <tr>
               <th scope="col">Funcionário</th>
               {days.map((day) => (
-                <th key={day.day} scope="col" title={day.formatted}>
-                  {day.formatted.slice(0, 2)}
+                <th
+                  key={day.day}
+                  scope="col"
+                  title={day.formatted}
+                  className={dayColumnClass(day, view.today)}
+                  aria-current={day.day === view.today ? 'date' : undefined}
+                >
+                  <span className="dia-numero">
+                    {day.formatted.slice(0, 2)}
+                  </span>
+                  <span className="dia-semana" aria-hidden="true">
+                    {WEEKDAY_INITIALS[weekdayIndex(day.day)]}
+                  </span>
                 </th>
               ))}
               <th scope="col">Diárias</th>
               <th
                 scope="col"
-                title="Faltas e meias diárias — o que zera a gratificação"
+                title="Faltas lançadas; entre parênteses, quantas foram abonadas"
               >
-                Descontos
+                Faltas
               </th>
-              <th scope="col">Pendentes</th>
               <th
                 scope="col"
                 title="O que o sistema não modela: empréstimo, acordo, a explicação de uma falta"
@@ -423,7 +433,7 @@ export function PeriodBoard({
                     )}
                   </td>
                 ))}
-                <td colSpan={calculation !== undefined ? 5 : 4} />
+                <td colSpan={calculation !== undefined ? 4 : 3} />
               </tr>
             )}
           </thead>
@@ -449,6 +459,7 @@ export function PeriodBoard({
                           `dia-${day.status.toLowerCase()}`,
                           day.waived ? 'dia-abonado' : '',
                           day.elsewhere ? 'dia-em-outra-obra' : '',
+                          day.day === view.today ? 'coluna-hoje' : '',
                         ]
                           .filter(Boolean)
                           .join(' ')}
@@ -488,7 +499,9 @@ export function PeriodBoard({
                   })}
                   <td className="numero">{worker.tally.workedDays}</td>
                   <td className="numero">
-                    {worker.tally.absentDays + worker.tally.partialDays}
+                    {worker.tally.absentDays === 0
+                      ? '—'
+                      : worker.tally.absentDays}
                     {worker.tally.waivedDays > 0 && (
                       <span className="abonadas">
                         {' '}
@@ -497,7 +510,6 @@ export function PeriodBoard({
                       </span>
                     )}
                   </td>
-                  <td className="numero">{worker.tally.pendingDays}</td>
                   <td>
                     <Note
                       // Recarregar traz o texto gravado; remontar o campo evita
@@ -531,13 +543,16 @@ export function PeriodBoard({
                           fora do cálculo
                         </span>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => onReceipt(worker.id)}
-                          title={receiptTitle(wage?.breakdown ?? undefined)}
-                        >
-                          {wage?.breakdown?.toReceive.formatted ?? '—'}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onReceipt(worker.id)}
+                            title={receiptTitle(wage?.breakdown ?? undefined)}
+                          >
+                            {wage?.breakdown?.toReceive.formatted ?? '—'}
+                          </button>
+                          <BonusNote wage={wage} />
+                        </>
                       )}
                     </td>
                   )}
@@ -545,6 +560,24 @@ export function PeriodBoard({
               );
             })}
           </tbody>
+          {summary !== undefined && (
+            // Os totais vêm do resumo da API — os mesmos do topo e dos
+            // relatórios. A tela não soma as linhas.
+            <tfoot>
+              <tr className="total-da-obra">
+                <th scope="row">Total da obra</th>
+                <td colSpan={days.length} className="total-resumo">
+                  {totalLine(summary)}
+                </td>
+                <td className="numero">{summary.workedDays}</td>
+                <td className="numero">{summary.absentDays}</td>
+                <td />
+                {calculation !== undefined && (
+                  <td className="numero">{summary.toReceive.formatted}</td>
+                )}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
 
@@ -720,9 +753,70 @@ const WEEKDAYS = [
 
 /** "terça, 25/08" — o dia como se fala, a partir da data sem fuso. */
 function weekdayOf(day: string, formatted: string): string {
+  return `${WEEKDAYS[weekdayIndex(day)] ?? ''}, ${formatted.slice(0, 5)}`;
+}
+
+const WEEKDAY_INITIALS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+/** 0 é domingo — a partir da data sem fuso. */
+function weekdayIndex(day: string): number {
   const [year, month, date] = day.split('-').map(Number);
-  const weekday = new Date(
-    Date.UTC(year ?? 0, (month ?? 1) - 1, date ?? 1),
-  ).getUTCDay();
-  return `${WEEKDAYS[weekday] ?? ''}, ${formatted.slice(0, 5)}`;
+  return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, date ?? 1)).getUTCDay();
+}
+
+function dayColumnClass(day: DayTally, today: string): string | undefined {
+  const classes = [
+    day.day === today ? 'coluna-hoje' : '',
+    day.weekend ? 'coluna-fim-de-semana' : '',
+  ].filter(Boolean);
+  return classes.length === 0 ? undefined : classes.join(' ');
+}
+
+/** A linha de total da obra, em palavras — os números do resumo da API. */
+function totalLine(summary: SiteSummaryView): string {
+  const count = (n: number, one: string, many: string): string =>
+    `${String(n)} ${n === 1 ? one : many}`;
+  return [
+    `${count(summary.absentDays, 'falta', 'faltas')}${
+      summary.waivedDays > 0
+        ? ` (${count(summary.waivedDays, 'abonada', 'abonadas')})`
+        : ''
+    }`,
+    summary.partialDays > 0
+      ? count(summary.partialDays, 'meia diária', 'meias diárias')
+      : '',
+    summary.sickNoteDays > 0
+      ? count(summary.sickNoteDays, 'atestado', 'atestados')
+      : '',
+    summary.workdaysLeft > 0
+      ? count(summary.workdaysLeft, 'dia por vir', 'dias por vir')
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * O que aconteceu com a gratificação de quem tem conta nesta obra. Zero de
+ * gratificação tem duas leituras — perdida por uma falta, ou que nunca existiu
+ * no regime —, e a grade diz qual.
+ */
+function BonusNote({
+  wage,
+}: {
+  readonly wage: CalculationView['workers'][number] | undefined;
+}): React.JSX.Element | null {
+  const breakdown = wage?.breakdown;
+  if (wage === undefined || breakdown === null || breakdown === undefined) {
+    return null;
+  }
+  if (breakdown.bonusForfeited) {
+    return <span className="gratificacao perdida">perdeu a gratificação</span>;
+  }
+  if (wage.regime === 'SEM_GRATIFICACAO') {
+    return <span className="gratificacao">sem gratificação no regime</span>;
+  }
+  return breakdown.bonus.cents > 0 ? (
+    <span className="gratificacao com">com gratificação</span>
+  ) : null;
 }

@@ -284,6 +284,8 @@ const CALCULATION = {
         sickNoteDays: 1,
         wages: { cents: 34388, formatted: 'R$ 343,88' },
         bonus: { cents: 0, formatted: 'R$ 0,00' },
+        // Uma falta e uma meia diária: a gratificação da quinzena se foi.
+        bonusForfeited: true,
         allowance: { cents: 0, formatted: 'R$ 0,00' },
         gross: { cents: 34388, formatted: 'R$ 343,88' },
         advance: { cents: 0, formatted: 'R$ 0,00' },
@@ -1053,6 +1055,57 @@ describe('o topo da apuração', () => {
   });
 });
 
+describe('a grade nova', () => {
+  const openBoard = async (): Promise<void> => {
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+    await screen.findByText(/Hoje é 26\/08\/2026/);
+  };
+
+  it('cada dia diz a inicial da semana, e o de hoje vem marcado', async () => {
+    // Hoje na grade: a quarta, 19/08. Os outros dias não vêm marcados.
+    stubFetch({ today: '2026-08-19' });
+    await openBoard();
+    const hoje = screen.getByRole('columnheader', { name: /^19/ });
+    expect(hoje.textContent).toBe('19Q');
+    expect(hoje.getAttribute('aria-current')).toBe('date');
+    const domingo = screen.getByRole('columnheader', { name: /^16/ });
+    expect(domingo.textContent).toBe('16D');
+    expect(domingo.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('a coluna de faltas conta faltas, e os dias por vir saíram das linhas', async () => {
+    // Alfa tem uma falta e uma meia diária: antes, "Descontos" dizia 2.
+    await openBoard();
+    expect(
+      screen.queryByRole('columnheader', { name: 'Pendentes' }),
+    ).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Faltas' })).toBeDefined();
+    const grade = screen.getAllByRole('table')[0] as HTMLElement;
+    const row = within(grade).getByRole('rowheader', { name: 'Alfa Fulano' })
+      .parentElement as HTMLElement;
+    const [diarias, faltas] = [...row.querySelectorAll('td.numero')];
+    expect(diarias?.textContent).toBe('1,5');
+    expect(faltas?.textContent).toBe('1');
+  });
+
+  it('o total da obra vem do resumo da API, e não da soma das linhas', async () => {
+    await openBoard();
+    const total = screen.getByRole('rowheader', { name: 'Total da obra' })
+      .parentElement as HTMLElement;
+    expect(total.textContent).toContain(
+      '2 faltas (1 abonada) · 1 meia diária · 1 atestado · 3 dias por vir',
+    );
+    expect(total.textContent).toContain('17,5');
+    expect(total.textContent).toContain('R$ 1.234,56');
+  });
+
+  it('a receber diz o que houve com a gratificação', async () => {
+    await openBoard();
+    expect(screen.getByText('perdeu a gratificação')).toBeDefined();
+  });
+});
+
 describe('fechar é a revisão, e reabrir é para corrigir', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);
@@ -1066,7 +1119,7 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
     await openBoard();
     expect(screen.getByText(/Os valores são prévia/)).toBeDefined();
     expect(screen.getByText('(prévia)')).toBeDefined();
-    expect(screen.getByTitle('Ver recibo').textContent).toBe('R$ 343,88');
+    expect(screen.getByTitle(/^Ver recibo/).textContent).toBe('R$ 343,88');
     expect(screen.queryByText('Conferir obra')).toBeNull();
   });
 
@@ -1673,7 +1726,7 @@ describe('a closed period', () => {
     expect(screen.queryByRole('menu')).toBeNull();
 
     // O valor a receber é o caminho para o recibo, e sai do cálculo.
-    expect(screen.getByTitle('Ver recibo').textContent).toBe('R$ 343,88');
+    expect(screen.getByTitle(/^Ver recibo/).textContent).toBe('R$ 343,88');
   });
 });
 
@@ -1719,7 +1772,7 @@ describe('o saldo do adiantamento', () => {
 
     expect(
       await screen.findByTitle(
-        'Ver recibo — ainda faltam R$ 120,00 do adiantamento',
+        'Ver recibo — gratificação perdida por falta ou meia diária no período; ainda faltam R$ 120,00 do adiantamento',
       ),
     ).toBeDefined();
   });

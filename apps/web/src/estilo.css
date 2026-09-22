@@ -847,3 +847,71 @@ tbody th {
   color: #5f5b54;
   font-size: 0.8rem;
 }
+
+/* A grade nova (roadmap, "A nova interface"): o dia com a inicial da semana,
+   a coluna de hoje marcada, as exceções como etiqueta e o total da obra. */
+th .dia-numero,
+th .dia-semana {
+  display: block;
+  line-height: 1.2;
+}
+
+th .dia-semana {
+  color: #5f5b54;
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+th.coluna-hoje {
+  border-bottom: 3px solid var(--atestado);
+}
+
+td.coluna-hoje {
+  border-left: 2px solid var(--atestado);
+  border-right: 2px solid var(--atestado);
+}
+
+.dia {
+  padding: 2px;
+}
+
+.dia button {
+  border-radius: 4px;
+}
+
+/* A exceção salta da linha: é ela que se procura numa grade cheia de
+   presença. A falta abonada continua com símbolo e tracejado próprios. */
+.dia-absent button {
+  background: color-mix(in srgb, var(--falta) 12%, transparent);
+}
+
+.dia-sick_note button {
+  background: color-mix(in srgb, var(--atestado) 14%, transparent);
+}
+
+.total-da-obra th,
+.total-da-obra td {
+  border-top: 2px solid var(--tinta);
+  font-weight: 600;
+}
+
+.total-da-obra .total-resumo {
+  color: #5f5b54;
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.gratificacao {
+  display: block;
+  color: #5f5b54;
+  font-size: 0.75rem;
+}
+
+.gratificacao.perdida {
+  color: var(--falta);
+}
+
+.gratificacao.com {
+  color: var(--trabalhou);
+}
