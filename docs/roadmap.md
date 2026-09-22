@@ -393,9 +393,11 @@ escritório; a tela de celular continua fora (abaixo).
 - [x] **lançar o dia por menu e por letra** — o clique abre o menu do dia, as
       letras lançam direto e as setas andam pela grade; o ciclo do clique saiu
       ([ADR 0026](adr/0026-menu-do-dia.md)).
-- [ ] **a apuração com cabeçalho e grade nova** — os números da obra no topo,
-      o dia de hoje em destaque, a falta abonada distinta da falta também no
-      visual.
+- [x] **a apuração com cabeçalho e grade nova** — os números da obra no topo,
+      lidos de um resumo da API que junta os dois relatórios; o dia de hoje e
+      a inicial da semana na grade, as exceções em destaque, o total da obra e
+      o que houve com a gratificação de cada pessoa. "Quanto falta para
+      fechar" passou a contar dias úteis, também na recusa da API.
 - [ ] **a coluna lateral da apuração** — atenção nesta obra, adiantamentos e
       as últimas alterações da quinzena.
 - [ ] **a ficha da pessoa**, num painel lateral — os dias, como se chega ao

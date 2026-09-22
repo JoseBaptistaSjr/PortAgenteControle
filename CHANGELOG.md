@@ -21,6 +21,27 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A grade da apuração ganhou o dia de hoje, o total da obra e a gratificação de cada um
+
+**Data:** 2026-09-22
+
+Cada dia da grade diz a inicial da semana, e o de hoje vem marcado de alto a
+baixo. Falta e atestado aparecem como etiqueta colorida — é a exceção que se
+procura numa grade cheia de presença —, e a falta abonada continua com símbolo
+e tracejado próprios.
+
+No fim da grade, a linha **Total da obra** diz em palavras o que houve —
+*3 faltas (1 abonada) · 2 meias diárias · 5 atestados · 3 dias por vir* — com
+as diárias, as faltas e o total a receber, lidos do mesmo resumo do topo. Ao
+lado de cada valor a receber, o que houve com a gratificação: perdida,
+inexistente no regime, ou mantida.
+
+A coluna **Descontos** virou **Faltas**, e passou a contar só faltas — a meia
+diária aparece no dia e no rótulo da gratificação. A coluna **Pendentes**
+saiu: os dias por vir são os mesmos para todos, e estão na linha de total.
+
+---
+
 ## A apuração ganhou um topo com os números da obra
 
 **Data:** 2026-09-22
