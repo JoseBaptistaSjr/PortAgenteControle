@@ -259,6 +259,32 @@ export interface CalculationView {
   }>;
 }
 
+/**
+ * Os números de uma obra na quinzena, prontos: a tela não soma nada. São as
+ * mesmas seções dos relatórios de fechamento e de remuneração.
+ */
+export interface SiteSummaryView {
+  readonly dates: string;
+  readonly today: string;
+  readonly people: number;
+  readonly calculated: number;
+  readonly outOfCalculation: number;
+  readonly missingWage: number;
+  readonly paidElsewhere: number;
+  readonly workedDays: string;
+  readonly sickNoteDays: number;
+  readonly absentDays: number;
+  readonly waivedDays: number;
+  readonly partialDays: number;
+  readonly bonusForfeited: number;
+  readonly toReceive: Amount;
+  readonly advance: Amount;
+  /** Dias úteis até poder fechar — a mesma medida da recusa da API. */
+  readonly workdaysLeft: number;
+  readonly closableFrom: string;
+  readonly closableNow: boolean;
+}
+
 /** Quem emite o recibo. Sem ela, não há recibo a emitir. */
 export interface CompanyView {
   readonly configured: boolean;

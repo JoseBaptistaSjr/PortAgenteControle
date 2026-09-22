@@ -7,13 +7,19 @@ import type {
   Period,
   PeriodTally,
   Receipt,
+  SiteSummary,
   WageBreakdown,
   WageReport,
   WageReportLine,
   WageReportTotals,
   WorkDate,
 } from '@portagentecontrole/domain';
-import { Money, WorkDates, WorkedDays } from '@portagentecontrole/domain';
+import {
+  Money,
+  Periods,
+  WorkDates,
+  WorkedDays,
+} from '@portagentecontrole/domain';
 import type { RegistrationRecord } from './repository.js';
 
 /**
@@ -278,5 +284,38 @@ export function registration(subject: RegistrationRecord): {
       start: stretch.start,
       end: stretch.end ?? null,
     })),
+  };
+}
+
+/**
+ * Os números de uma obra na quinzena, e quanto falta para ela poder fechar.
+ *
+ * Os dias úteis que faltam são a mesma medida da recusa de fechar: a tela e a
+ * API dão o mesmo número para a mesma pergunta.
+ */
+export function siteSummary(
+  subject: SiteSummary,
+  of: Period,
+  today: WorkDate,
+): Record<string, unknown> {
+  return {
+    dates: `${WorkDates.format(of.start)} a ${WorkDates.format(of.end)}`,
+    today: WorkDates.format(today),
+    people: subject.people,
+    calculated: subject.calculated,
+    outOfCalculation: subject.outOfCalculation,
+    missingWage: subject.missingWage,
+    paidElsewhere: subject.paidElsewhere,
+    workedDays: WorkedDays.format(subject.workedHalfDays),
+    sickNoteDays: subject.sickNoteDays,
+    absentDays: subject.absentDays,
+    waivedDays: subject.waivedDays,
+    partialDays: subject.partialDays,
+    bonusForfeited: subject.bonusForfeited,
+    toReceive: amount(subject.toReceive),
+    advance: amount(subject.advance),
+    workdaysLeft: Periods.workdaysLeft(of, today),
+    closableFrom: WorkDates.format(of.end),
+    closableNow: !WorkDates.isBefore(today, of.end),
   };
 }

@@ -105,6 +105,9 @@ export type {
 } from './wage-report.js';
 export * as WageReports from './wage-report.js';
 
+export type { SiteSummary } from './site-summary.js';
+export { siteSummary } from './site-summary.js';
+
 export type {
   BasketLine,
   BasketPerson,

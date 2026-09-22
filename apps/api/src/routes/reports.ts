@@ -14,6 +14,7 @@ import {
   MonthlyReports,
   WageReports,
   WorkDates,
+  siteSummary,
   workerId as buildWorkerId,
 } from '@portagentecontrole/domain';
 import type { Repository } from '../repository.js';
@@ -44,11 +45,30 @@ export function registerReports(
     periodId: string,
   ): Promise<ReturnType<typeof ClosingReports.closingReport>> => {
     const record = await repository.period(periodId);
-    const sites = await repository.sites();
+    const sections = await closingSections(record.id, undefined);
+
+    if (sections.length === 0) {
+      throw new DomainError(
+        'Nenhuma obra tem gente neste fechamento: não há relatório a imprimir.',
+      );
+    }
+
+    return ClosingReports.closingReport(record.period, sections);
+  };
+
+  /** As obras do relatório do fechamento — todas, ou uma. Obra sem ninguém
+   * na quinzena não entra. */
+  const closingSections = async (
+    periodId: string,
+    onlySite: string | undefined,
+  ): Promise<Parameters<typeof ClosingReports.closingReport>[1]> => {
+    const sites = (await repository.sites()).filter(
+      (each) => onlySite === undefined || each.id === onlySite,
+    );
     const sections = [];
 
     for (const site of sites) {
-      const sitePeriod = await repository.sitePeriod(record.id, site.id);
+      const sitePeriod = await repository.sitePeriod(periodId, site.id);
       const inputs = await repository.tallyInputs(sitePeriod);
       if (inputs.length === 0) continue;
 
@@ -73,14 +93,7 @@ export function registerReports(
         })),
       });
     }
-
-    if (sections.length === 0) {
-      throw new DomainError(
-        'Nenhuma obra tem gente neste fechamento: não há relatório a imprimir.',
-      );
-    }
-
-    return ClosingReports.closingReport(record.period, sections);
+    return sections;
   };
 
   /** O mesmo relatório que vira PDF, em número: é por ele que se confere. */
@@ -120,6 +133,22 @@ export function registerReports(
     onlySite: string | undefined,
   ): Promise<ReturnType<typeof WageReports.wageReport>> => {
     const record = await repository.period(periodId);
+    const sections = await wageSections(record.id, onlySite);
+
+    if (sections.length === 0) {
+      throw new DomainError(
+        'Ninguém trabalhou neste fechamento: não há remuneração a imprimir.',
+      );
+    }
+
+    return WageReports.wageReport(record.period, sections);
+  };
+
+  /** As obras do relatório de remuneração — todas, ou uma. */
+  const wageSections = async (
+    periodId: string,
+    onlySite: string | undefined,
+  ): Promise<Parameters<typeof WageReports.wageReport>[1]> => {
     const sites = await repository.sites();
     const names = new Map(sites.map((each) => [each.id, each.name] as const));
     const chosen =
@@ -132,7 +161,7 @@ export function registerReports(
 
     const sections = [];
     for (const site of chosen) {
-      const sitePeriod = await repository.sitePeriod(record.id, site.id);
+      const sitePeriod = await repository.sitePeriod(periodId, site.id);
       const inputs = await repository.tallyInputs(sitePeriod);
       if (inputs.length === 0) continue;
 
@@ -158,15 +187,39 @@ export function registerReports(
         })),
       });
     }
-
-    if (sections.length === 0) {
-      throw new DomainError(
-        'Ninguém trabalhou neste fechamento: não há remuneração a imprimir.',
-      );
-    }
-
-    return WageReports.wageReport(record.period, sections);
+    return sections;
   };
+
+  /**
+   * Os números da obra na quinzena, para o topo da apuração.
+   *
+   * São as seções desta obra nos dois relatórios — o do fechamento e o da
+   * remuneração —, juntas pelo domínio: a tela não soma nada, e o que ela
+   * mostra bate com os papéis. Obra sem ninguém na quinzena tem resumo zero.
+   */
+  app.get<{ Params: { periodId: string; siteId: string } }>(
+    '/periodos/:periodId/obras/:siteId/resumo',
+    async (request) => {
+      const { periodId, siteId: site } = request.params;
+      const record = await repository.sitePeriod(periodId, site);
+      const period = record.sitePeriod.period;
+      const happened = await closingSections(record.id, site);
+      const money = await wageSections(record.id, site);
+
+      return present.siteSummary(
+        siteSummary(
+          happened.length === 0
+            ? undefined
+            : ClosingReports.closingReport(period, happened).sections[0],
+          money.length === 0
+            ? undefined
+            : WageReports.wageReport(period, money).sections[0],
+        ),
+        period,
+        clock.today(),
+      );
+    },
+  );
 
   app.get<{ Params: { periodId: string }; Querystring: { obra?: string } }>(
     '/periodos/:periodId/relatorio-remuneracao',
