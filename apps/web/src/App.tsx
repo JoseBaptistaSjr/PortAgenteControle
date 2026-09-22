@@ -55,9 +55,11 @@ export function App(): React.JSX.Element {
     // rolagem: o botão de salvar numa, o valor a receber na outra.
     <main
       className={
-        route.name === 'registration' || route.name === 'period'
-          ? 'larga'
-          : undefined
+        route.name === 'period'
+          ? 'larga apuracao'
+          : route.name === 'registration'
+            ? 'larga'
+            : undefined
       }
     >
       <header>

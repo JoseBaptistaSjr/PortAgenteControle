@@ -1,5 +1,5 @@
+import { REASONS } from '../attention.js';
 import type {
-  Attention,
   ClosingReport,
   ReportLine,
   ReportSection,
@@ -24,20 +24,6 @@ import {
  * Nada é decidido aqui: as contagens e o quadro de atenção vêm do domínio.
  * Este arquivo mede, escreve e vira a página.
  */
-
-/** O que cada motivo do quadro de atenção quer dizer, em português. */
-const REASONS: Record<Attention, string> = {
-  GRATIFICACAO_PERDIDA: 'gratificação perdida',
-  ENTROU_NO_MEIO: 'entrou no meio da quinzena',
-  SAIU_NO_MEIO: 'saiu no meio da quinzena',
-  TROCOU_DE_OBRA: 'trocou de obra',
-  SEM_DIARIA: 'sem valor de diária',
-  FORA_DO_CALCULO: 'fora do cálculo',
-  ADIANTAMENTO_EM_ABERTO: 'adiantamento em aberto',
-  AFASTADO: 'afastado',
-  FERIAS: 'de férias',
-  SUMIDO: 'sumido, sem informação',
-};
 
 /** A última coluna é a que manda na altura da linha, e por isso tem nome. */
 const NOTE_COLUMN = {

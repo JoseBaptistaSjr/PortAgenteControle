@@ -21,6 +21,23 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A apuração ganhou uma coluna lateral, que começa por quem pede atenção
+
+**Data:** 2026-09-22
+
+Ao lado da grade, a apuração tem agora uma coluna com o que se olha antes de
+fechar. O primeiro cartão é **Atenção nesta obra**: quem perdeu a
+gratificação, quem está fora do cálculo, quem tem adiantamento em aberto — é
+o quadro de atenção do relatório do fechamento, só desta obra.
+
+Quem perdeu a gratificação vem com o dia que a custou: *Gratificação perdida —
+falta em 25/08*. O relatório dizia só que perdeu; para saber por quê, era
+preciso procurar a falta na grade.
+
+Numa tela sem largura para as duas, a coluna desce para baixo da grade.
+
+---
+
 ## A grade da apuração ganhou o dia de hoje, o total da obra e a gratificação de cada um
 
 **Data:** 2026-09-22
