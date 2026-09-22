@@ -165,3 +165,33 @@ describe('arquivar um fechamento', () => {
     expect(() => Periods.refuseReopeningArchived(false)).not.toThrow();
   });
 });
+
+describe('um trecho que toca a quinzena', () => {
+  const fortnight = Periods.period(
+    WorkDates.workDate('2026-08-16'),
+    WorkDates.workDate('2026-08-31'),
+    'OPEN',
+  );
+  const d = (text: string) => WorkDates.workDate(text);
+
+  it('toca quando tem ao menos um dia dentro dela, pontas incluídas', () => {
+    expect(Periods.overlaps(fortnight, d('2026-08-01'), d('2026-08-16'))).toBe(
+      true,
+    );
+    expect(Periods.overlaps(fortnight, d('2026-08-31'), d('2026-09-10'))).toBe(
+      true,
+    );
+    expect(Periods.overlaps(fortnight, d('2026-08-20'), d('2026-08-21'))).toBe(
+      true,
+    );
+    // Em aberto, começando antes: continua valendo.
+    expect(Periods.overlaps(fortnight, d('2026-01-05'), undefined)).toBe(true);
+  });
+
+  it('não toca quando acaba antes ou começa depois', () => {
+    expect(Periods.overlaps(fortnight, d('2026-08-01'), d('2026-08-15'))).toBe(
+      false,
+    );
+    expect(Periods.overlaps(fortnight, d('2026-09-01'), undefined)).toBe(false);
+  });
+});

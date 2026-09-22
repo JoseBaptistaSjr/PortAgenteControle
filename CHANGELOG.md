@@ -21,6 +21,23 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A ficha da pessoa ganhou a observação e onde a pessoa esteve
+
+**Data:** 2026-09-22
+
+A observação da quinzena se escreve na ficha, num campo maior que o da grade,
+e grava ao sair dele — a mesma observação, que sai no relatório do fechamento
+e no fechamento mensal. Na quinzena fechada, ela só se lê.
+
+**Onde esteve** mostra o que toca esta quinzena: a obra do vínculo, as idas a
+outra obra e os afastamentos, férias ou sumiços — ou *Sem movimentação nesta
+quinzena*. A vida inteira da pessoa continua na tela de onde esteve, a um
+clique.
+
+Com esta parte, a ficha da pessoa está completa.
+
+---
+
 ## A ficha da pessoa mostra como a conta chega ao valor
 
 **Data:** 2026-09-22

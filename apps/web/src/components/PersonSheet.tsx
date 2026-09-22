@@ -1,6 +1,18 @@
-import { useEffect, useId, useRef } from 'react';
-import { dayWord, daysLine, REGIME_LABEL, statusDetail } from '../labels.js';
-import type { CalculationView, WorkerTally } from '../types.js';
+import { useEffect, useId, useRef, useState } from 'react';
+import { api } from '../api.js';
+import { toHash } from '../route.js';
+import {
+  dayWord,
+  daysLine,
+  REGIME_LABEL,
+  statusDetail,
+  statusLabel,
+} from '../labels.js';
+import type {
+  CalculationView,
+  WhereaboutsView,
+  WorkerTally,
+} from '../types.js';
 
 type Wage = CalculationView['workers'][number];
 
@@ -14,6 +26,7 @@ type Wage = CalculationView['workers'][number];
  * voltar do navegador a fecha.
  */
 export function PersonSheet({
+  periodId,
   worker,
   wage,
   siteName,
@@ -26,8 +39,11 @@ export function PersonSheet({
   onPrevious,
   onNext,
   onReceipt,
+  onSaveNote,
   onClose,
+  onError,
 }: {
+  readonly periodId: string;
   readonly worker: WorkerTally;
   /** A conta da pessoa. Indefinida enquanto não chegou. */
   readonly wage: Wage | undefined;
@@ -45,12 +61,18 @@ export function PersonSheet({
   readonly onNext: (() => void) | undefined;
   /** Indefinido quando não há recibo a emitir aqui. */
   readonly onReceipt: (() => void) | undefined;
+  /** Indefinido na quinzena fechada: a observação só se lê. */
+  readonly onSaveNote: ((text: string) => void) | undefined;
   readonly onClose: () => void;
+  readonly onError: (message: string) => void;
 }): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const daysId = useId();
   const valueId = useId();
+  const noteId = useId();
+  const noteHelpId = useId();
+  const whereId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -141,6 +163,30 @@ export function PersonSheet({
           <h3 id={valueId}>Como chega ao valor</h3>
           <HowItAddsUp wage={wage} provisional={provisional} />
         </section>
+
+        <section className="ficha-secao" aria-labelledby={noteId}>
+          <h3 id={noteId}>Observação da quinzena</h3>
+          <SheetNote
+            // Recarregar traz o texto gravado — e outra pessoa, o dela.
+            key={`${worker.id}:${worker.note}`}
+            note={worker.note}
+            labelledBy={noteId}
+            describedBy={noteHelpId}
+            onSave={onSaveNote}
+          />
+          <p className="ajuda" id={noteHelpId}>
+            Sai no relatório de fechamento e no fechamento mensal.
+          </p>
+        </section>
+
+        <section className="ficha-secao" aria-labelledby={whereId}>
+          <h3 id={whereId}>Onde esteve</h3>
+          <WhereThisFortnight
+            workerId={worker.id}
+            periodId={periodId}
+            onError={onError}
+          />
+        </section>
       </div>
 
       <div className="ficha-rodape">
@@ -230,6 +276,99 @@ function HowItAddsUp({
           <span className="conta-detalhe">Prévia até a quinzena fechar</span>
         )}
       </div>
+    </>
+  );
+}
+
+/** A observação da quinzena: grava ao sair do campo, e só se o texto mudou. */
+function SheetNote({
+  note,
+  labelledBy,
+  describedBy,
+  onSave,
+}: {
+  readonly note: string;
+  readonly labelledBy: string;
+  readonly describedBy: string;
+  readonly onSave: ((text: string) => void) | undefined;
+}): React.JSX.Element {
+  const [text, setText] = useState(note);
+  return (
+    <textarea
+      className="ficha-observacao"
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      rows={3}
+      value={text}
+      readOnly={onSave === undefined}
+      placeholder={onSave === undefined ? '' : 'sem observação'}
+      onChange={(event) => setText(event.target.value)}
+      onBlur={() => {
+        if (onSave !== undefined && text !== note) onSave(text);
+      }}
+    />
+  );
+}
+
+/**
+ * Onde a pessoa esteve nesta quinzena: o vínculo, as idas a outra obra e os
+ * períodos fora do trabalho — só o que toca a quinzena, recortado pela API.
+ * A vida inteira fica na tela de onde esteve, a um clique.
+ */
+function WhereThisFortnight({
+  workerId,
+  periodId,
+  onError,
+}: {
+  readonly workerId: string;
+  readonly periodId: string;
+  readonly onError: (message: string) => void;
+}): React.JSX.Element {
+  const [where, setWhere] = useState<
+    { readonly workerId: string; readonly view: WhereaboutsView } | undefined
+  >();
+
+  useEffect(() => {
+    let current = true;
+    api.whereabouts(workerId, periodId).then(
+      (view) => {
+        if (current) setWhere({ workerId, view });
+      },
+      (cause: unknown) => {
+        onError(cause instanceof Error ? cause.message : String(cause));
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [workerId, periodId, onError]);
+
+  // A resposta da pessoa anterior não aparece na ficha da seguinte.
+  if (where?.workerId !== workerId) return <p className="ajuda">Carregando…</p>;
+  const { leaves, whereabouts } = where.view;
+  const moved =
+    leaves.length > 0 || whereabouts.some((each) => each.kind === 'TEMPORARIA');
+
+  return (
+    <>
+      <ul className="onde-esteve-lista">
+        {whereabouts.map((each) => (
+          <li key={each.kind === 'TEMPORARIA' ? each.id : each.start}>
+            {each.kind === 'TEMPORARIA'
+              ? `${each.site}, emprestada de ${each.from} · ${each.formatted} · ${each.reason}`
+              : `${each.site} · ${each.formatted}`}
+          </li>
+        ))}
+        {leaves.map((each) => (
+          <li key={each.id} className="fora-do-trabalho">
+            {`${statusLabel(each.kind)} · ${each.formatted}`}
+          </li>
+        ))}
+      </ul>
+      {!moved && <p className="ajuda">Sem movimentação nesta quinzena.</p>}
+      <a href={toHash({ name: 'whereabouts', workerId })}>
+        Ver tudo onde esteve
+      </a>
     </>
   );
 }

@@ -2187,6 +2187,50 @@ withDatabase('the API over a seeded database', () => {
         ).json(),
       ]);
 
+    it('com a quinzena no endereço, traz só o que toca aquela quinzena', async () => {
+      const registrada = await move({
+        toSiteId: SPARE_SITE,
+        start: '2026-08-18',
+        end: '2026-08-19',
+        reason: 'Ajudar na concretagem',
+        reportedBy: 'Encarregado',
+        source: 'ENCARREGADO',
+      });
+      expect(registrada.statusCode).toBe(201);
+      const { id } = registrada.json() as { id: string };
+      const of = async (period: string): Promise<readonly Where[]> =>
+        (
+          (
+            await app.inject({
+              method: 'GET',
+              url: `/funcionarios/${WORKER}/onde-esteve?periodo=${period}`,
+            })
+          ).json() as { whereabouts: readonly Where[] }
+        ).whereabouts;
+
+      try {
+        // Na quinzena aberta, o vínculo e a ida à outra obra.
+        expect((await of(OPEN_PERIOD)).map((each) => each.kind)).toEqual(
+          expect.arrayContaining(['VINCULO', 'TEMPORARIA']),
+        );
+        // Na anterior, que acabou em 15/08, a ida de 18/08 não aparece.
+        expect(
+          (await of(CLOSED_PERIOD)).some((each) => each.kind === 'TEMPORARIA'),
+        ).toBe(false);
+        const unknown = await app.inject({
+          method: 'GET',
+          url: `/funcionarios/${WORKER}/onde-esteve?periodo=nenhuma`,
+        });
+        expect(unknown.statusCode).toBeGreaterThanOrEqual(400);
+      } finally {
+        await app.inject({
+          method: 'DELETE',
+          url: `/funcionarios/${WORKER}/movimentacoes/${id}`,
+          payload: {},
+        });
+      }
+    });
+
     it('fica registrada em onde a pessoa esteve, e não mexe em mais nada', async () => {
       const antes = await snapshot();
       const obraAntes = (await whereOf()).worker.siteId;
