@@ -18,6 +18,23 @@ describe('reading the address', () => {
     });
   });
 
+  it('abre a ficha de uma pessoa ao lado da grade, pelo endereço', () => {
+    expect(
+      parseRoute('#/periodo/quinzena-2/obra/obra-1/pessoa/func-01'),
+    ).toEqual({
+      name: 'period',
+      periodId: 'quinzena-2',
+      siteId: 'obra-1',
+      workerId: 'func-01',
+    });
+    // Sem a pessoa, é a grade sozinha.
+    expect(parseRoute('#/periodo/quinzena-2/obra/obra-1/pessoa')).toEqual({
+      name: 'period',
+      periodId: 'quinzena-2',
+      siteId: 'obra-1',
+    });
+  });
+
   it('opens one person receipt straight from a link', () => {
     expect(
       parseRoute('#/periodo/quinzena-1/obra/obra-1/recibo/func-01'),
@@ -73,6 +90,12 @@ describe('writing the address', () => {
       { name: 'sites' },
       { name: 'registration', siteId: 'obra-1' },
       { name: 'period', periodId: 'quinzena-2', siteId: 'obra-1' },
+      {
+        name: 'period',
+        periodId: 'quinzena-2',
+        siteId: 'obra-1',
+        workerId: 'func-01',
+      },
       {
         name: 'receipt',
         periodId: 'quinzena-1',

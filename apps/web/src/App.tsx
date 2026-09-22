@@ -118,6 +118,15 @@ export function App(): React.JSX.Element {
         <PeriodBoard
           periodId={route.periodId}
           siteId={route.siteId}
+          workerId={route.workerId}
+          onSheet={(workerId) =>
+            go({
+              name: 'period',
+              periodId: route.periodId,
+              siteId: route.siteId,
+              ...(workerId === undefined ? {} : { workerId }),
+            })
+          }
           onError={setError}
           onClosed={() => void loadSites()}
           onReceipt={(workerId) =>

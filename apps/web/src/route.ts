@@ -16,6 +16,8 @@ export type Route =
       readonly name: 'period';
       readonly periodId: string;
       readonly siteId: string;
+      /** A ficha aberta ao lado da grade, quando há uma. */
+      readonly workerId?: string;
     }
   | { readonly name: 'registration'; readonly siteId: string }
   | { readonly name: 'company' }
@@ -62,6 +64,14 @@ export function parseRoute(hash: string): Route {
           workerId: parts[5],
         };
       }
+      if (parts[4] === 'pessoa' && parts[5] !== undefined) {
+        return {
+          name: 'period',
+          periodId: parts[1],
+          siteId,
+          workerId: parts[5],
+        };
+      }
       return { name: 'period', periodId: parts[1], siteId };
     }
   }
@@ -81,7 +91,9 @@ export function toHash(route: Route): string {
     return `#/obra/${route.siteId}/cadastro`;
   }
   if (route.name === 'period') {
-    return `#/periodo/${route.periodId}/obra/${route.siteId}`;
+    const sheet =
+      route.workerId === undefined ? '' : `/pessoa/${route.workerId}`;
+    return `#/periodo/${route.periodId}/obra/${route.siteId}${sheet}`;
   }
   if (route.name === 'receipt') {
     return `#/periodo/${route.periodId}/obra/${route.siteId}/recibo/${route.workerId}`;

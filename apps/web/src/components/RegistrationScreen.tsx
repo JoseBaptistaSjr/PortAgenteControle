@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import type { RegistrationValues } from '../api.js';
-import { BONDS } from '../labels.js';
+import { BONDS, REGIME_LABEL } from '../labels.js';
 import { toCents, toField } from '../money-field.js';
 import {
   nicknamesChanged,
@@ -17,12 +17,6 @@ import type {
 } from '../types.js';
 import { CheckpointsPanel } from './CheckpointsPanel.js';
 import { SiteEditor } from './SiteForm.js';
-
-const REGIME_LABEL: Record<WageRegime, string> = {
-  PROPRIO: 'próprio',
-  SEM_GRATIFICACAO: 'sem gratificação',
-  FORA_DO_CALCULO: 'fora do cálculo',
-};
 
 /** Uma linha do cadastro enquanto é editada: tudo texto, como foi digitado. */
 interface Draft {

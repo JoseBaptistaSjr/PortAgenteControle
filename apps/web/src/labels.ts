@@ -4,6 +4,8 @@ import type {
   DayStatus,
   DayTally,
   SheetType,
+  Tally,
+  WageRegime,
 } from './types.js';
 
 /**
@@ -330,3 +332,62 @@ export const BONDS: ReadonlyArray<{
   { value: 'TERCEIRIZADO', label: 'terceirizado' },
   { value: 'DIARISTA', label: 'diarista' },
 ];
+
+/** O regime de cada pessoa, como o cadastro e a ficha o escrevem. */
+export const REGIME_LABEL: Readonly<Record<WageRegime, string>> = {
+  PROPRIO: 'próprio',
+  SEM_GRATIFICACAO: 'sem gratificação',
+  FORA_DO_CALCULO: 'fora do cálculo',
+};
+
+/**
+ * O dia na ficha da pessoa, numa palavra curta abaixo do número: a grade usa
+ * símbolo, a ficha tem espaço para escrever. Vazio quando o fundo já diz —
+ * fim de semana, dia por vir, fora do vínculo.
+ */
+const WORDS: Record<DayStatus, string> = {
+  WORKED: 'pres.',
+  HALF_DAY: 'meia',
+  SICK_NOTE: 'atest.',
+  ABSENT: 'falta',
+  PENDING: '',
+  WEEKEND: '',
+  BEFORE_ADMISSION: '',
+  AFTER_DEPARTURE: '',
+  AFASTADO: 'afast.',
+  FERIAS: 'férias',
+  SUMIDO: 'sumido',
+};
+
+export function dayWord(day: DayTally): string {
+  if (day.elsewhere) return 'outra obra';
+  if (day.waived) return day.status === 'ABSENT' ? 'abon.' : 'meia abon.';
+  return WORDS[day.status];
+}
+
+/**
+ * Os dias da pessoa numa linha: "5,5 trabalhadas · 2 atestados · 1 meia
+ * diária · 3 dias por vir". Só o que aconteceu entra — zero atestado não se
+ * escreve —, e os números vêm contados do domínio.
+ */
+export function daysLine(tally: Tally): string {
+  const plural = (count: number, one: string, many: string): string =>
+    `${String(count)} ${count === 1 ? one : many}`;
+  return [
+    `${tally.workedDays} trabalhadas`,
+    tally.sickNoteDays > 0
+      ? plural(tally.sickNoteDays, 'atestado', 'atestados')
+      : '',
+    tally.absentDays > 0 ? plural(tally.absentDays, 'falta', 'faltas') : '',
+    tally.partialDays > 0
+      ? plural(tally.partialDays, 'meia diária', 'meias diárias')
+      : '',
+    // Falta e meia diária abonadas juntas: o domínio as conta num número só.
+    tally.waivedDays > 0 ? plural(tally.waivedDays, 'abonada', 'abonadas') : '',
+    tally.pendingDays > 0
+      ? plural(tally.pendingDays, 'dia por vir', 'dias por vir')
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}

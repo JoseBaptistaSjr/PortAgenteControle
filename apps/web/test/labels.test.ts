@@ -3,12 +3,14 @@ import {
   LEGEND,
   canRecord,
   dayOptions,
+  dayWord,
+  daysLine,
   optionForKey,
   statusDetail,
   statusMark,
   statusTitle,
 } from '../src/labels.js';
-import type { DayStatus, DayTally } from '../src/types.js';
+import type { DayStatus, DayTally, Tally } from '../src/types.js';
 
 const day = (
   overrides: Partial<DayTally> & Pick<DayTally, 'status'>,
@@ -301,5 +303,53 @@ describe('a legenda da grade', () => {
       mark: 'A',
       meaning: 'Atestado',
     });
+  });
+});
+
+describe('os dias na ficha da pessoa', () => {
+  it('cada dia leva uma palavra curta, e fica em branco quando o fundo diz', () => {
+    expect(dayWord(day({ status: 'WORKED', halfDays: 2 }))).toBe('pres.');
+    expect(dayWord(day({ status: 'SICK_NOTE' }))).toBe('atest.');
+    expect(dayWord(day({ status: 'HALF_DAY', halfDays: 1 }))).toBe('meia');
+    expect(dayWord(day({ status: 'ABSENT' }))).toBe('falta');
+    // A abonada não pode se ler como a falta que custa a gratificação.
+    expect(dayWord(day({ status: 'ABSENT', waived: true }))).toBe('abon.');
+    expect(dayWord(day({ status: 'HALF_DAY', waived: true }))).toBe(
+      'meia abon.',
+    );
+    expect(
+      dayWord(day({ status: 'WORKED', halfDays: 2, elsewhere: true })),
+    ).toBe('outra obra');
+    expect(dayWord(day({ status: 'WEEKEND', weekend: true }))).toBe('');
+    expect(dayWord(day({ status: 'PENDING' }))).toBe('');
+  });
+
+  it('a linha dos dias diz só o que aconteceu', () => {
+    const tally: Tally = {
+      days: [],
+      workedDays: '5,5',
+      sickNoteDays: 2,
+      fullWorkedDays: 5,
+      absentDays: 0,
+      partialDays: 1,
+      waivedDays: 0,
+      forfeitingDays: 1,
+      pendingDays: 3,
+      weekendDays: 4,
+      outsideDays: 0,
+    };
+    expect(daysLine(tally)).toBe(
+      '5,5 trabalhadas · 2 atestados · 1 meia diária · 3 dias por vir',
+    );
+    expect(
+      daysLine({
+        ...tally,
+        sickNoteDays: 0,
+        absentDays: 1,
+        waivedDays: 1,
+        partialDays: 0,
+        pendingDays: 1,
+      }),
+    ).toBe('5,5 trabalhadas · 1 falta · 1 abonada · 1 dia por vir');
   });
 });
