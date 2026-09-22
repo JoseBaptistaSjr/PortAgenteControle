@@ -76,3 +76,10 @@ do produto: a saída é decisão, e continua sendo o gesto de sempre, no cadastr
 **A regra do dia vazio ganha uma exceção**, escrita no ADR 0005: vazio é
 presença **fora** de um período. Toda a apuração passa a receber os períodos da
 pessoa, junto do vínculo.
+
+## Revisto em 2026-09-21 — do clique para o menu
+
+O item 2 diz que o primeiro clique num dia de afastamento, férias ou sumiço
+lança que a pessoa veio trabalhar. O clique agora abre o menu do dia; a regra
+continua a mesma na forma nova: nesses dias, "presente" (`P`) lança que a
+pessoa veio trabalhar, em vez de apagar o lançamento. [ADR 0026](0026-menu-do-dia.md).

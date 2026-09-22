@@ -146,9 +146,9 @@ Clique numa quinzena para abrir a apuração. A quinzena em aberto já mostra
 presença em todo dia útil que passou, e o valor a receber de cada pessoa como
 **prévia**.
 
-Lance as exceções — um clique num dia percorre falta → falta abonada →
-atestado → meia diária → meia abonada → volta a presente, e o clique direito
-(ou Shift+clique) volta um passo — e a prévia acompanha. O feriado se abona de uma vez, na linha **Feriado** da grade, e se
+Lance as exceções — um clique num dia abre o menu do dia, e no teclado as
+letras lançam direto (`P` presente, `F` falta, `B` falta abonada, `A`
+atestado, `M` meia diária, `N` meia abonada) —, e a prévia acompanha. O feriado se abona de uma vez, na linha **Feriado** da grade, e se
 desfaz do mesmo jeito, devolvendo exatamente o que havia no dia. Mudar a diária
 no cadastro também alcança a quinzena aberta. Quando a quinzena termina,
 **Fechar quinzena** congela os valores; antes do último dia, o sistema recusa e

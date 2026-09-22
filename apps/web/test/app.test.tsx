@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { App } from '../src/App.js';
 
@@ -747,24 +748,43 @@ describe('recording, on the screen where the fortnight is lived', () => {
 
   it('refuses to record a day that has not come', async () => {
     // 27/08 is after today. The tally calls it pending, and the screen must
-    // not offer to turn it into anything.
+    // not offer to turn it into anything — nem pelo clique, nem pela letra.
     await openBoard();
     const tomorrow = screen.getByLabelText(
       'Alfa Fulano, 27/08/2026 — Ainda não chegou',
     );
-    expect(tomorrow.hasAttribute('disabled')).toBe(true);
+    // Continua lendo-se e no caminho das setas: por isso aria, e não disabled.
+    expect(tomorrow.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(tomorrow);
+    fireEvent.keyDown(tomorrow, { key: 'f' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(posted).toHaveLength(0);
   });
 
-  it('records the exception with one click, starting from presence', async () => {
-    // The present day is the default, so the first click on it is the one
-    // that says something departed from the ordinary.
-    await openBoard();
-    screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou').click();
+  /** O menu de um dia, depois do clique. */
+  const menuOf = () => screen.getByRole('menu');
 
+  it('um clique abre o menu do dia, com o que o dia já é marcado', async () => {
+    await openBoard();
+    fireEvent.click(
+      screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou'),
+    );
+
+    const menu = await screen.findByRole('menu', {
+      name: 'Lançar Alfa Fulano, segunda, 17/08',
+    });
+    expect(
+      within(menu)
+        .getByRole('menuitemradio', { name: 'Presente' })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+    // Abrir não lança nada.
+    expect(posted).toHaveLength(0);
+
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Falta' }));
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
-    expect(posted[0]?.method).toBe('POST');
     expect(posted[0]?.body).toEqual({
       workerId: 'func-01',
       day: '2026-08-17',
@@ -773,51 +793,80 @@ describe('recording, on the screen where the fortnight is lived', () => {
     });
   });
 
-  it('clique direito volta um passo: a falta volta a presente', async () => {
+  it('a letra lança direto, sem abrir menu nenhum', async () => {
     await openBoard();
-    fireEvent.contextMenu(
-      screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta'),
+    fireEvent.keyDown(
+      screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou'),
+      { key: 'a' },
     );
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
-    // Voltar a presente é tirar o lançamento: só a exceção se grava.
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(posted[0]?.body).toMatchObject({ kind: 'SICK_NOTE' });
+  });
+
+  it('presente desfaz a falta: só a exceção se grava', async () => {
+    await openBoard();
+    fireEvent.keyDown(
+      screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta'),
+      {
+        key: 'P',
+      },
+    );
+
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
     expect(posted[0]).toMatchObject({
       method: 'DELETE',
       url: '/api/periodos/quinzena-2/obras/obra-1/lancamentos/func-01/2026-08-16',
     });
   });
 
-  it('Shift+clique também volta, para quem não tem botão direito', async () => {
+  it('o menu diz o que a falta custa antes de ela ser escolhida', async () => {
     await openBoard();
     fireEvent.click(
-      screen.getByLabelText('Alfa Fulano, 19/08/2026 — Atestado'),
-      { shiftKey: true },
+      screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou'),
     );
+    await screen.findByRole('menu');
 
-    await waitFor(() => {
-      expect(posted).toHaveLength(1);
-    });
-    expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
+    // Da opção marcada (presente), uma seta para baixo chega à falta.
+    fireEvent.keyDown(menuOf(), { key: 'ArrowDown' });
+    expect(screen.getByRole('note').textContent).toBe(
+      'Esta falta zera a gratificação da quinzena inteira. Abonada, não.',
+    );
+    expect(posted).toHaveLength(0);
   });
 
-  it('Shift+Enter volta um passo, para quem usa o teclado', async () => {
-    // Sem mouse não há clique direito, e o Shift+clique também não existe:
-    // o Enter é o clique de quem navega com Tab.
+  it('Esc fecha o menu sem lançar, e o foco volta ao dia', async () => {
     await openBoard();
-    const atestado = screen.getByLabelText(
-      'Alfa Fulano, 19/08/2026 — Atestado',
-    );
+    const cell = screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou');
+    fireEvent.click(cell);
+    await screen.findByRole('menu');
 
-    // `false` é o gesto tratado: o Enter não vira um clique para a frente.
-    expect(fireEvent.keyDown(atestado, { key: 'Enter', shiftKey: true })).toBe(
-      false,
+    fireEvent.keyDown(menuOf(), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(posted).toHaveLength(0);
+    expect(document.activeElement).toBe(cell);
+  });
+
+  it('as setas andam pela grade, e só o dia em foco entra no Tab', async () => {
+    await openBoard();
+    const start = screen.getByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou');
+    start.focus();
+
+    fireEvent.keyDown(start, { key: 'ArrowRight' });
+    expect(document.activeElement?.getAttribute('aria-label')).toMatch(
+      /^Alfa Fulano, 18\/08\/2026/,
     );
-    await waitFor(() => {
-      expect(posted).toHaveLength(1);
-    });
-    expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(start);
+    expect(start.getAttribute('tabindex')).toBe('0');
+    expect(
+      document.querySelectorAll('td.dia button[tabindex="0"]'),
+    ).toHaveLength(1);
   });
 
   /** O que o leitor de tela lê ao entrar na grade: cada id, na ordem. */
@@ -833,7 +882,8 @@ describe('recording, on the screen where the fortnight is lived', () => {
 
   it('a ajuda descreve a grade, e diz como se usa pelo teclado', async () => {
     await openBoard();
-    expect(descriptionOfGrid()).toMatch(/Shift\+Enter volta/);
+    expect(descriptionOfGrid()).toMatch(/use as letras direto/);
+    expect(descriptionOfGrid()).toMatch(/Esc o fecha/);
     expect(descriptionOfGrid()).toMatch(
       /Dia útil sem lançamento vale presença/,
     );
@@ -870,36 +920,30 @@ describe('recording, on the screen where the fortnight is lived', () => {
     expect(descriptionOfGrid()).toMatch(/Falta abonada/);
   });
 
-  it('offers the abono right after the falta', async () => {
-    // O gesto de quem acabou de lançar um feriado: marcar a falta e, no
-    // clique seguinte, dizer que ela não custa a gratificação.
+  it('B abona a falta, e N abona a meia diária', async () => {
+    // O gesto de quem lança um feriado: uma letra, sem passar pela falta.
     await openBoard();
-    screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta').click();
-
+    fireEvent.keyDown(
+      screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta'),
+      {
+        key: 'b',
+      },
+    );
     await waitFor(() => {
       expect(posted).toHaveLength(1);
     });
     expect(posted[0]?.body).toMatchObject({ kind: 'ABSENCE', waived: true });
-  });
 
-  it('abona a meia diária antes de desfazê-la', async () => {
-    // O ciclo põe o abono logo depois do que ele abona, nos dois casos.
-    await openBoard();
-    screen
-      .getByLabelText(
+    fireEvent.keyDown(
+      await screen.findByLabelText(
         'Alfa Fulano, 18/08/2026 — Meia diária (zera a gratificação da quinzena)',
-      )
-      .click();
-
+      ),
+      { key: 'n' },
+    );
     await waitFor(() => {
-      expect(posted).toHaveLength(1);
+      expect(posted).toHaveLength(2);
     });
-    // A meia diária ainda não foi abonada, então o próximo clique abona.
-    expect(posted[0]?.method).toBe('POST');
-    expect(posted[0]?.body).toMatchObject({
-      kind: 'HALF_DAY',
-      waived: true,
-    });
+    expect(posted[1]?.body).toMatchObject({ kind: 'HALF_DAY', waived: true });
   });
 });
 
@@ -1547,7 +1591,9 @@ describe('a closed period', () => {
 
     expect(await screen.findByText(/Quinzena fechada/)).toBeDefined();
     const cell = screen.getByLabelText('Alfa Fulano, 16/08/2026 — Falta');
-    expect(cell.hasAttribute('disabled')).toBe(true);
+    expect(cell.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(cell);
+    expect(screen.queryByRole('menu')).toBeNull();
 
     // O valor a receber é o caminho para o recibo, e sai do cálculo.
     expect(screen.getByTitle('Ver recibo').textContent).toBe('R$ 343,88');

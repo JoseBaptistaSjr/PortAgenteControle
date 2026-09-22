@@ -12,6 +12,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { createServer } from 'vite';
 import type { ViteDevServer } from 'vite';
@@ -174,13 +175,17 @@ withDatabase(
       render(<App />);
     };
 
-    it('um clique na grade grava de verdade, e o clique direito desfaz', async () => {
+    it('o menu do dia grava de verdade, e a letra P desfaz', async () => {
       open('#/periodo/quinzena-2/obra/obra-1');
 
-      // Um lançamento com corpo: POST em JSON, pelo proxy, até o banco — e a
-      // grade só muda porque releu da API o que ficou gravado.
+      // Um lançamento com corpo, escolhido no menu: POST em JSON, pelo proxy,
+      // até o banco — e a grade só muda porque releu da API o que ficou.
       fireEvent.click(
         await screen.findByLabelText('Alfa Fulano, 17/08/2026 — Trabalhou'),
+      );
+      const menu = await screen.findByRole('menu');
+      fireEvent.click(
+        within(menu).getByRole('menuitemradio', { name: 'Falta' }),
       );
       // "Falta (zera a gratificação da quinzena)": o rótulo diz o efeito.
       const falta = await screen.findByLabelText(
@@ -189,14 +194,14 @@ withDatabase(
         { timeout: 10_000 },
       );
 
-      // Voltar a presente é apagar o lançamento: o gesto sem corpo, que foi o
-      // que parou todos os botões no primeiro dia de uso real (#67).
-      // O rótulo muda antes de a grade terminar de recarregar, e até lá o
-      // botão fica desabilitado. Quem usa espera a grade voltar; o teste também.
+      // Voltar a presente é apagar o lançamento: o pedido sem corpo, que foi o
+      // que parou todos os botões no primeiro dia de uso real (#67). O rótulo
+      // muda antes de a grade terminar de recarregar, e até lá o dia recusa
+      // lançamento; quem usa espera a grade voltar, e o teste também.
       await waitFor(() => {
-        expect(falta.hasAttribute('disabled')).toBe(false);
+        expect(falta.getAttribute('aria-disabled')).toBe('false');
       });
-      fireEvent.contextMenu(falta);
+      fireEvent.keyDown(falta, { key: 'p' });
       expect(
         await screen.findByLabelText(
           'Alfa Fulano, 17/08/2026 — Trabalhou',

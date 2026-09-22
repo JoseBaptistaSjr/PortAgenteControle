@@ -155,3 +155,11 @@ o mesmo do começo deste ADR: o abono é quase sempre feriado, e um feriado
 lançado como falta abonada para todo mundo tiraria a cesta da empresa inteira no
 mês. A marca continua uma só, por pessoa e por dia; o que mudou é quem a lê. A
 decisão, com as alternativas, está no [ADR 0017](0017-cesta-basica.md).
+
+## Revisto em 2026-09-21 — o ciclo do clique saiu
+
+O item 5 descreve o ciclo do clique, com o abono logo depois da falta. O ciclo
+deu lugar a um menu do dia e a uma letra por opção — a falta abonada é `B`, e
+a meia abonada, `N` —, e o gesto de quem lança um feriado passou a ser uma
+tecla só. A marca própria da falta abonada (`⊘` contra `—`) continua valendo.
+[ADR 0026](0026-menu-do-dia.md).

@@ -111,7 +111,8 @@ a API de verdade; fica anotado aqui como lacuna conhecida.
 **Revisto em 2026-09-21** · a lacuna fechou: `apps/web/test/end-to-end.test.tsx`
 clica na grade e no botão Abrir, e os pedidos passam pelo `api.ts`, pelo
 servidor do Vite e pela API de verdade, até o Postgres. Com o cabeçalho de JSON
-recolocado nos pedidos sem corpo, o clique direito e o botão Abrir falham.
+recolocado nos pedidos sem corpo, o desfazer do lançamento e o botão Abrir
+falham.
 
 **Revisto em 2026-09-21** · a correção mudou de forma: a API passou a recusar
 escrita que não chegue em JSON ([ADR 0024](adr/0024-escrita-so-em-json.md)),

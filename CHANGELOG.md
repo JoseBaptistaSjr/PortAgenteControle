@@ -21,6 +21,22 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O dia da grade passou a se lançar por menu e por letra
+
+**Data:** 2026-09-21
+
+O clique num dia não anda mais um ciclo: abre o **menu do dia**, com o que se
+pode lançar, a letra de cada opção, a opção que o dia já é marcada e o que a
+destacada custa — *"Esta falta zera a gratificação da quinzena inteira.
+Abonada, não."* No teclado, as letras lançam direto, sem menu: `P` presente,
+`F` falta, `B` falta abonada, `A` atestado, `M` meia diária, `N` meia abonada.
+As setas andam pela grade, `Enter` abre o menu e `Esc` o fecha.
+
+O ciclo, o clique direito, o Shift+clique e o Shift+Enter saíram: o menu vai
+direto a qualquer estado. [ADR 0026](docs/adr/0026-menu-do-dia.md).
+
+---
+
 ## O logo grande passou a ser reduzido na tela, antes de subir
 
 **Data:** 2026-09-21
