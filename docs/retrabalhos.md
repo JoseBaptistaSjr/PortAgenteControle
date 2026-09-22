@@ -45,6 +45,33 @@ porta"*. Se não houver barreira possível, dizer isso — também é informaç�
 
 ## Entradas
 
+### O recibo escrevia "9,5 × R$ 10,00" ao lado de R$ 90,00
+
+**Quando** · desde o #9, que criou o recibo, até 2026-09-22. O valor sempre
+esteve certo; o que estava errado era o texto que explica a conta, e só numa
+quinzena com meia diária abonada.
+
+**A causa** · o rótulo da gratificação multiplicava o valor por dia pelos
+**dias trabalhados**, e a conta multiplica pelos **dias inteiros
+trabalhados**. Os dois só diferem quando há meia diária que não zera a
+gratificação — a abonada —, que conta metade nos trabalhados e nada nos
+inteiros. Sem abono, a meia diária zera a gratificação, a linha não sai, e o
+defeito ficava escondido.
+
+**Como apareceu** · ao montar "como chega ao valor" na ficha da pessoa (#99),
+que precisou escrever a mesma conta. Escrevendo-a de novo, com os dias certos,
+a diferença para o recibo ficou à vista. Nenhum teste do recibo tinha meia
+diária abonada com gratificação.
+
+**A correção** · o cálculo passou a dizer por quantos dias pagou a
+gratificação (`bonusDays`), e o recibo e a ficha leem esse número em vez de
+recontar. Um número só, dito por quem fez a conta.
+
+**O que impede de voltar** · `packages/domain/test/receipt.test.ts`, "conta a
+gratificação pelos dias inteiros, como a conta, e não pelos trabalhados":
+meia diária abonada, R$ 10,00 por dia, rótulo "9 × R$ 10,00" e valor
+R$ 90,00.
+
 ### O ADR 0024 dizia "não há CORS", e o servidor da tela autorizava a própria máquina
 
 **Quando** · 2026-09-21, logo depois do merge do #80, que fechou a escrita

@@ -152,6 +152,22 @@ describe('the optional clauses', () => {
     expect(receipt.advance).toBe(2000);
   });
 
+  it('conta a gratificação pelos dias inteiros, como a conta, e não pelos trabalhados', () => {
+    // A meia diária abonada não zera a gratificação, e também não gera
+    // gratificação para si: são 9 dias inteiros × R$ 10,00 = R$ 90,00. O
+    // rótulo dizia "9,5 × R$ 10,00" ao lado de R$ 90,00 — uma conta que não
+    // fecha, no papel que a pessoa assina.
+    const receipt = build({
+      bonusPerDay: Money.brl(10),
+      entries: [Entries.halfDay(WORKER_ID, day('2026-08-03'), true)],
+    });
+    const bonus = receipt.lines.find((line) =>
+      line.label.startsWith('Gratificação'),
+    );
+    expect(bonus?.label).toBe('Gratificação (9 × R$ 10,00)');
+    expect(Money.format(bonus?.amount ?? Money.ZERO)).toBe('R$ 90,00');
+  });
+
   it('diz quantas das diárias são de abono, quando o abono paga', () => {
     // Um dia que ninguém trabalhou, pago: sem dizer, o papel parece errado.
     const receipt = build({

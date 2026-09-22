@@ -73,7 +73,7 @@ export function registerWages(
                 : present.amount(base.dailyWage),
             breakdown: present.breakdown(calculated),
             // A mesma conta, aberta em frases para a ficha da pessoa.
-            explanation: explanation(base, tally, calculated),
+            explanation: explanation(base, calculated),
           };
         }),
       };

@@ -153,7 +153,9 @@ function linesOf(
   }
   if (!Money.isZero(breakdown.bonus)) {
     lines.push({
-      label: `Gratificação (${WorkedDays.format(breakdown.workedHalfDays)} × ${Money.format(base.bonusPerDay)})`,
+      // Os dias que a gratificação pagou, e não os trabalhados: a meia
+      // diária conta nestes e não gera gratificação.
+      label: `Gratificação (${String(breakdown.bonusDays)} × ${Money.format(base.bonusPerDay)})`,
       amount: breakdown.bonus,
     });
   }
