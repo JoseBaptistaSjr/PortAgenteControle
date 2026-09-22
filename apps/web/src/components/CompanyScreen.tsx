@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { shrinkLogo } from '../logo.js';
 import type { CompanyView } from '../types.js';
 
 /**
@@ -20,6 +21,8 @@ export function CompanyScreen({
   const [city, setCity] = useState('');
   /** `undefined` mantém o logo que está; `null` tira; texto é o novo. */
   const [logo, setLogo] = useState<string | null | undefined>();
+  /** O que aconteceu com o arquivo escolhido, dito a quem escolheu. */
+  const [logoNote, setLogoNote] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -29,6 +32,7 @@ export function CompanyScreen({
       setName(loaded.name);
       setCity(loaded.city);
       setLogo(undefined);
+      setLogoNote('');
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -40,15 +44,20 @@ export function CompanyScreen({
 
   if (company === undefined) return <p>Carregando empresa…</p>;
 
-  const chose = (file: File | undefined): void => {
+  const chose = async (file: File | undefined): Promise<void> => {
     if (file === undefined) return;
-    const reader = new FileReader();
-    // `readAsDataURL` devolve texto; o tipo admite `ArrayBuffer`, e um
-    // `String()` nele viraria "[object ArrayBuffer]" dentro do data URL.
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setLogo(reader.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const shrunk = await shrinkLogo(file);
+      setLogo(shrunk.dataUrl);
+      setLogoNote(
+        shrunk.reducedTo === undefined
+          ? ''
+          : `A imagem tinha ${shrunk.original.width} × ${shrunk.original.height} pixels e foi reduzida para ${shrunk.reducedTo.width} × ${shrunk.reducedTo.height} — o recibo imprime o logo pequeno, e o resto só pesaria.`,
+      );
+    } catch (cause) {
+      setLogoNote('');
+      onError(cause instanceof Error ? cause.message : String(cause));
+    }
   };
 
   const save = async (
@@ -102,9 +111,14 @@ export function CompanyScreen({
           <input
             type="file"
             accept="image/png,image/jpeg"
-            onChange={(e) => chose(e.target.files?.[0])}
+            onChange={(e) => void chose(e.target.files?.[0])}
           />
         </label>
+        {logoNote !== '' && (
+          <p className="ajuda" role="status">
+            {logoNote}
+          </p>
+        )}
         <button type="submit" disabled={busy}>
           Salvar empresa
         </button>
