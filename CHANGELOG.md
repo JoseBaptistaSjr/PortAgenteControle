@@ -21,6 +21,26 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A apuração ganhou a ficha da pessoa, com os dias da quinzena
+
+**Data:** 2026-09-22
+
+O nome de cada pessoa na grade abre a ficha dela, num painel que entra pela
+direita sem sair da apuração: a quinzena, a obra e o regime; os dias, um por
+quadro, com uma palavra — *pres.*, *atest.*, *meia*, *falta*, *abon.* — e o de
+hoje marcado; e uma linha com o que houve — *5,5 trabalhadas · 2 atestados ·
+1 meia diária · 3 dias por vir*.
+
+**Anterior** e **Próxima** andam pelas pessoas da obra na ordem da grade. O
+rodapé leva ao recibo, quando há recibo, e ao cadastro. A ficha tem endereço
+próprio — pode ir num link —, e o Esc ou o voltar do navegador a fecham, com o
+foco de volta no nome de quem estava nela.
+
+É a primeira parte da ficha; como se chega ao valor, a observação e onde a
+pessoa esteve vêm nas próximas.
+
+---
+
 ## A coluna lateral da apuração ganhou as últimas alterações da obra
 
 **Data:** 2026-09-22

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api } from '../api.js';
+import { toHash } from '../route.js';
 import { AdvancesPanel } from './AdvancesPanel.js';
 import { DayMenu } from './DayMenu.js';
+import { PersonSheet } from './PersonSheet.js';
 import { RecentChanges } from './RecentChanges.js';
 import { SiteAttention } from './SiteAttention.js';
 import { SiteHeader } from './SiteHeader.js';
@@ -81,12 +83,18 @@ export function PeriodBoard({
   onError,
   onClosed,
   onReceipt,
+  workerId,
+  onSheet,
 }: {
   readonly periodId: string;
   readonly siteId: string;
   readonly onError: (message: string) => void;
   readonly onClosed: () => void;
   readonly onReceipt: (workerId: string) => void;
+  /** A pessoa cuja ficha está aberta, quando há uma. */
+  readonly workerId?: string | undefined;
+  /** Abre a ficha de uma pessoa, ou a fecha com `undefined`. */
+  readonly onSheet: (workerId: string | undefined) => void;
 }): React.JSX.Element {
   const [view, setView] = useState<PeriodTallyView | undefined>();
   // A ajuda é a legenda da grade: quem usa leitor de tela a ouve ao entrar
@@ -129,6 +137,18 @@ export function PeriodBoard({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A ficha fechou: o foco volta ao nome de quem estava nela, e não ao começo
+  // da página — quem lê pessoa por pessoa continua de onde parou.
+  const sheetWas = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (workerId === undefined && sheetWas.current !== undefined) {
+      document
+        .querySelector<HTMLElement>(`[data-ficha="${sheetWas.current}"]`)
+        ?.focus();
+    }
+    sheetWas.current = workerId;
+  }, [workerId]);
 
   if (view === undefined) {
     return <p>Carregando apuração…</p>;
@@ -454,7 +474,17 @@ export function PeriodBoard({
                   );
                   return (
                     <tr key={worker.id}>
-                      <th scope="row">{worker.name}</th>
+                      <th scope="row">
+                        <button
+                          type="button"
+                          className="nome-pessoa"
+                          data-ficha={worker.id}
+                          title="Abrir a ficha"
+                          onClick={() => onSheet(worker.id)}
+                        >
+                          {worker.name}
+                        </button>
+                      </th>
                       {worker.tally.days.map((day, col) => {
                         const editable = canRecord(
                           view.period.status,
@@ -696,6 +726,44 @@ export function PeriodBoard({
           {changes !== undefined && <RecentChanges changes={changes} />}
         </aside>
       </div>
+
+      {workerId !== undefined &&
+        (() => {
+          const index = view.workers.findIndex((each) => each.id === workerId);
+          const worker = view.workers[index];
+          if (worker === undefined) return null;
+          const wage = calculation?.workers.find(
+            (each) => each.id === workerId,
+          );
+          // Recibo só há quando a conta foi feita aqui: nem fora do cálculo,
+          // nem de quem é pago em outra obra.
+          const receipt =
+            wage?.breakdown !== undefined &&
+            wage.breakdown !== null &&
+            !wage.breakdown.outOfCalculation &&
+            wage.paidAt === undefined;
+          const neighbour = (step: number): (() => void) | undefined => {
+            const next = view.workers[index + step];
+            return next === undefined ? undefined : () => onSheet(next.id);
+          };
+          return (
+            <PersonSheet
+              worker={worker}
+              regime={wage?.regime}
+              siteName={view.period.site}
+              dates={`${view.period.start.split('-').reverse().join('/')} a ${view.period.end.split('-').reverse().join('/')}`}
+              provisional={!closed}
+              today={view.today}
+              position={index + 1}
+              count={view.workers.length}
+              registrationHref={toHash({ name: 'registration', siteId })}
+              onPrevious={neighbour(-1)}
+              onNext={neighbour(1)}
+              onReceipt={receipt ? () => onReceipt(worker.id) : undefined}
+              onClose={() => onSheet(undefined)}
+            />
+          );
+        })()}
     </section>
   );
 }

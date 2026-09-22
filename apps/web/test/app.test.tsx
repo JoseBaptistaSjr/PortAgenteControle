@@ -1146,6 +1146,109 @@ describe('a coluna lateral da apuração', () => {
   });
 });
 
+describe('a ficha da pessoa', () => {
+  const openBoard = async (): Promise<void> => {
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+    await screen.findByText(/Hoje é 26\/08\/2026/);
+  };
+  const BRAVO = {
+    ...TALLY.workers[0],
+    id: 'func-02',
+    name: 'Bravo Beltrano',
+    note: '',
+  };
+
+  it('abre pelo nome na grade, ao lado dela, com o endereço próprio', async () => {
+    await openBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Alfa Fulano' }));
+
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    expect(window.location.hash).toBe(
+      '#/periodo/quinzena-2/obra/obra-1/pessoa/func-01',
+    );
+    expect(sheet.textContent).toContain(
+      'Quinzena 16/08/2026 a 31/08/2026 · prévia',
+    );
+    expect(sheet.textContent).toContain('Obra Rua Inventada · regime próprio');
+    expect(sheet.textContent).toContain('1 de 1 na obra');
+  });
+
+  it('mostra os dias com uma palavra cada, e a linha do que houve', async () => {
+    window.location.hash = '#/periodo/quinzena-2/obra/obra-1/pessoa/func-01';
+    render(<App />);
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    const days = within(
+      within(sheet).getByRole('region', { name: 'Os dias' }),
+    ).getAllByRole('listitem');
+    expect(days).toHaveLength(DAYS.length);
+    expect(days[0]?.getAttribute('aria-label')).toBe('16/08/2026 — Falta');
+    expect(days[0]?.textContent).toBe('16falta');
+    expect(days[2]?.textContent).toBe('18meia');
+    expect(
+      within(sheet).getByText(
+        /^1,5 trabalhadas · 1 atestado · 1 falta · 1 meia diária · 1 dia por vir$/,
+      ),
+    ).toBeDefined();
+  });
+
+  it('anda pelas pessoas da obra na ordem da grade', async () => {
+    stubFetch({ workers: [TALLY.workers[0], BRAVO] });
+    await openBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Alfa Fulano' }));
+    await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    expect(
+      (screen.getByRole('button', { name: '← Anterior' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima →' }));
+    const bravo = await screen.findByRole('dialog', { name: 'Bravo Beltrano' });
+    expect(bravo.textContent).toContain('2 de 2 na obra');
+    expect(window.location.hash).toBe(
+      '#/periodo/quinzena-2/obra/obra-1/pessoa/func-02',
+    );
+    expect(
+      (screen.getByRole('button', { name: 'Próxima →' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it('o Esc fecha, e o foco volta ao nome de quem estava na ficha', async () => {
+    await openBoard();
+    const name = screen.getByRole('button', { name: 'Alfa Fulano' });
+    fireEvent.click(name);
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+
+    fireEvent(sheet, new Event('cancel', { cancelable: true }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(window.location.hash).toBe('#/periodo/quinzena-2/obra/obra-1');
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Alfa Fulano' }),
+    );
+  });
+
+  it('o recibo e o cadastro saem do rodapé', async () => {
+    await openBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Alfa Fulano' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    expect(
+      within(sheet)
+        .getByRole('link', { name: 'Cadastro' })
+        .getAttribute('href'),
+    ).toBe('#/obra/obra-1/cadastro');
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Ver recibo' }));
+    await waitFor(() => {
+      expect(window.location.hash).toBe(
+        '#/periodo/quinzena-2/obra/obra-1/recibo/func-01',
+      );
+    });
+  });
+});
+
 describe('a grade nova', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);

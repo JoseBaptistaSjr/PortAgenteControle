@@ -1055,3 +1055,165 @@ main.apuracao {
   color: #5f5b54;
   font-variant-numeric: tabular-nums;
 }
+
+/* A ficha da pessoa (roadmap, "A nova interface"): um painel que entra pela
+   direita, por cima da grade, com o topo e o rodapé fixos e o meio rolando. */
+.nome-pessoa {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nome-pessoa:hover {
+  text-decoration: underline;
+}
+
+dialog.ficha {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(34rem, 100vw);
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  border: none;
+  border-left: 1px solid var(--linha);
+}
+
+dialog.ficha[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.ficha::backdrop {
+  background: rgb(28 28 28 / 35%);
+}
+
+.ficha-topo {
+  position: relative;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--linha);
+}
+
+.ficha-quinzena {
+  margin: 0;
+  color: #5f5b54;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ficha h2 {
+  margin: 0.2rem 3rem 0 0;
+  font-size: 1.6rem;
+}
+
+.ficha-obra {
+  margin: 0.1rem 0 0.8rem;
+  color: #5f5b54;
+}
+
+.ficha-fechar {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.ficha-navegacao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ficha-navegacao span {
+  margin-left: auto;
+  color: #5f5b54;
+  font-size: 0.85rem;
+}
+
+.ficha-corpo {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.ficha-secao {
+  padding: 1rem 1.5rem;
+}
+
+.ficha-secao h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.ficha-dias {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.2rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.ficha-dia.dia-worked {
+  background: color-mix(in srgb, var(--trabalhou) 10%, transparent);
+}
+
+.ficha-dia.dia-sick_note {
+  background: color-mix(in srgb, var(--atestado) 14%, transparent);
+}
+
+.ficha-dia.dia-absent {
+  background: color-mix(in srgb, var(--falta) 12%, transparent);
+}
+
+.ficha-dia.dia-abonado {
+  border: 1px dashed var(--falta);
+}
+
+.ficha-dia.dia-hoje {
+  border: 2px solid var(--atestado);
+}
+
+.ficha-dia-numero {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha-dia-palavra {
+  color: #5f5b54;
+  font-size: 0.75rem;
+}
+
+.ficha-rodape {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--linha);
+}
+
+.ficha-rodape .principal {
+  flex: 1;
+  border: 2px solid var(--tinta);
+  font-weight: 600;
+}
