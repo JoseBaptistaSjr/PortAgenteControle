@@ -915,3 +915,77 @@ td.coluna-hoje {
 .gratificacao.com {
   color: var(--trabalhou);
 }
+
+/* A coluna lateral da apuração (roadmap, "A nova interface"): a grade à
+   esquerda, e ao lado o que se olha antes de fechar. Sem largura para as
+   duas, a coluna desce para baixo da grade. */
+main.apuracao {
+  max-width: 1760px;
+}
+
+.apuracao-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.apuracao-principal {
+  min-width: 0;
+}
+
+.apuracao-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 1100px) {
+  .apuracao-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cartao {
+  padding: 0.8rem 1rem;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+}
+
+.cartao h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.cartao .ajuda {
+  margin: 0;
+}
+
+.atencao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A marca à esquerda diz o peso: vermelha para quem perdeu a gratificação,
+   que é o que custa dinheiro; ocre para o resto. */
+.atencao li {
+  display: flex;
+  flex-direction: column;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--atestado);
+}
+
+.atencao li.perdeu {
+  border-left-color: var(--falta);
+}
+
+.atencao li span {
+  color: #5f5b54;
+  font-size: 0.85rem;
+}

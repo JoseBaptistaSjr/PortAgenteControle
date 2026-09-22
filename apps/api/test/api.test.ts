@@ -678,6 +678,40 @@ withDatabase('the API over a seeded database', () => {
     }
   });
 
+  it('o resumo diz quem pede atenção, e o dia que custou a gratificação', async () => {
+    const resumo = (
+      await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/obras/obra-3/resumo`,
+      })
+    ).json() as {
+      attention: ReadonlyArray<{
+        workerName: string;
+        text: string;
+        bonusLost: boolean;
+      }>;
+    };
+    expect(resumo.attention).toEqual(
+      expect.arrayContaining([
+        {
+          workerName: 'Lima Fulano',
+          text: 'Gratificação perdida — falta em 25/08',
+          bonusLost: true,
+        },
+        {
+          workerName: 'Foxtrote Beltrano',
+          text: 'Gratificação perdida — meia diária em 18/08',
+          bonusLost: true,
+        },
+        {
+          workerName: 'Índia Sicrano',
+          text: 'Fora do cálculo · adiantamento em aberto',
+          bonusLost: false,
+        },
+      ]),
+    );
+  });
+
   it('o resumo diz quanto falta para fechar, na medida da recusa', async () => {
     const resumo = (
       await app.inject({

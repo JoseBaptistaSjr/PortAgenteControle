@@ -363,6 +363,18 @@ const SUMMARY_DEFAULT = {
   workdaysLeft: 3,
   closableFrom: '31/08/2026',
   closableNow: false,
+  attention: [
+    {
+      workerName: 'Alfa Fulano',
+      text: 'Gratificação perdida — falta em 18/08',
+      bonusLost: true,
+    },
+    {
+      workerName: 'Bravo Beltrano',
+      text: 'Fora do cálculo',
+      bonusLost: false,
+    },
+  ],
 };
 let summary: Record<string, unknown> = SUMMARY_DEFAULT;
 
@@ -1052,6 +1064,37 @@ describe('o topo da apuração', () => {
       screen.getByRole('navigation', { name: 'Caminho' }).textContent,
     ).toBe('Obras / Obra Rua Inventada / 16/08/2026 a 31/08/2026');
     expect(screen.getByText('Em apuração · valores são prévia')).toBeDefined();
+  });
+});
+
+describe('a coluna lateral da apuração', () => {
+  const openBoard = async (): Promise<void> => {
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+    await screen.findByText(/Hoje é 26\/08\/2026/);
+  };
+
+  it('diz quem pede atenção, com a frase que a API monta', async () => {
+    await openBoard();
+    const column = screen.getByRole('complementary', {
+      name: 'Coluna da obra',
+    });
+    const card = within(column).getByRole('region', {
+      name: 'Atenção nesta obra',
+    });
+    const items = within(card).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Alfa FulanoGratificação perdida — falta em 18/08',
+      'Bravo BeltranoFora do cálculo',
+    ]);
+    // Quem perdeu a gratificação vem marcado: é o que custa dinheiro.
+    expect(items.map((item) => item.className)).toEqual(['perdeu', '']);
+  });
+
+  it('e diz que nada pede atenção, quando nada pede', async () => {
+    summary = { ...SUMMARY_DEFAULT, attention: [] };
+    await openBoard();
+    expect(screen.getByText('Nada pede atenção nesta quinzena.')).toBeDefined();
   });
 });
 
@@ -1827,7 +1870,9 @@ describe('quem está fora do cálculo', () => {
     // E não oferece recibo, porque não há recibo do outro lado.
     expect(screen.queryByTitle('Ver recibo')).toBeNull();
     // Mas a pessoa continua na grade.
-    expect(screen.getByText('Alfa Fulano')).toBeDefined();
+    expect(
+      screen.getByRole('rowheader', { name: 'Alfa Fulano' }),
+    ).toBeDefined();
   });
 });
 

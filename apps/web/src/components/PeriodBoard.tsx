@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { api } from '../api.js';
 import { AdvancesPanel } from './AdvancesPanel.js';
 import { DayMenu } from './DayMenu.js';
+import { SiteAttention } from './SiteAttention.js';
 import { SiteHeader } from './SiteHeader.js';
 import {
   LEGEND,
@@ -322,361 +323,375 @@ export function PeriodBoard({
         onUnarchive={() => void changeStatus(api.unarchive)}
       />
 
-      {open && (
-        <p className="ajuda" id={helpId}>
-          Dia útil sem lançamento vale presença. Clique num dia para escolher o
-          lançamento — ou, no teclado, use as letras direto: <kbd>P</kbd>{' '}
-          presente, <kbd>F</kbd> falta, <kbd>B</kbd> falta abonada, <kbd>A</kbd>{' '}
-          atestado, <kbd>M</kbd> meia diária, <kbd>N</kbd> meia abonada. As
-          setas andam pela grade, <kbd>Enter</kbd> abre o menu do dia e{' '}
-          <kbd>Esc</kbd> o fecha. Dia que ainda não chegou não se lança. Uma
-          falta zera a gratificação da quinzena inteira; abonada, não. O dia
-          abonado paga a diária só a quem é do regime próprio com carteira — sem
-          a gratificação dele —; para os demais, é um dia a menos.{' '}
-          <strong>Os valores são prévia</strong>: lançamentos, cadastro e
-          cobranças podem mudar até você fechar a quinzena.
-        </p>
-      )}
-
-      <Legend id={legendId} />
-
-      {menu !== undefined &&
-        (() => {
-          const cell = cellAt(menu.row, menu.col);
-          if (cell === undefined) return null;
-          return (
-            <DayMenu
-              title={cell.worker.name}
-              subtitle={weekdayOf(cell.day.day, cell.day.formatted)}
-              options={dayOptions(cell.day)}
-              anchor={{ top: menu.top, left: menu.left }}
-              onChoose={(choice) => void record(menu.row, menu.col, choice)}
-              onClose={() => {
-                setMenu(undefined);
-                focusCell(menu.row, menu.col);
-              }}
-            />
-          );
-        })()}
-
-      <div className="rolagem">
-        <table aria-describedby={open ? `${helpId} ${legendId}` : legendId}>
-          <thead>
-            <tr>
-              <th scope="col">Funcionário</th>
-              {days.map((day) => (
-                <th
-                  key={day.day}
-                  scope="col"
-                  title={day.formatted}
-                  className={dayColumnClass(day, view.today)}
-                  aria-current={day.day === view.today ? 'date' : undefined}
-                >
-                  <span className="dia-numero">
-                    {day.formatted.slice(0, 2)}
-                  </span>
-                  <span className="dia-semana" aria-hidden="true">
-                    {WEEKDAY_INITIALS[weekdayIndex(day.day)]}
-                  </span>
-                </th>
-              ))}
-              <th scope="col">Diárias</th>
-              <th
-                scope="col"
-                title="Faltas lançadas; entre parênteses, quantas foram abonadas"
-              >
-                Faltas
-              </th>
-              <th
-                scope="col"
-                title="O que o sistema não modela: empréstimo, acordo, a explicação de uma falta"
-              >
-                Observação
-              </th>
-              {calculation !== undefined && (
-                <th scope="col">
-                  A receber
-                  {calculation.period.provisional && (
-                    <span className="previa"> (prévia)</span>
-                  )}
-                </th>
-              )}
-            </tr>
-            {open && (
-              <tr className="abono-do-dia">
-                <th scope="row">Feriado</th>
-                {days.map((day) => (
-                  <td key={day.day}>
-                    {!day.weekend && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          title={`Abonar ${day.formatted} para toda a obra`}
-                          aria-label={`Abonar ${day.formatted} para toda a obra`}
-                          onClick={() => void waiveDay(day)}
-                        >
-                          ab
-                        </button>
-                        {columnHasWaiver(view, day.day) && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            title={`Desfazer o abono de ${day.formatted}`}
-                            aria-label={`Desfazer o abono de ${day.formatted}`}
-                            onClick={() => void unwaiveDay(day)}
-                          >
-                            ↺
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </td>
-                ))}
-                <td colSpan={calculation !== undefined ? 4 : 3} />
-              </tr>
-            )}
-          </thead>
-          <tbody>
-            {view.workers.map((worker, row) => {
-              const wage = calculation?.workers.find(
-                (each) => each.id === worker.id,
-              );
-              return (
-                <tr key={worker.id}>
-                  <th scope="row">{worker.name}</th>
-                  {worker.tally.days.map((day, col) => {
-                    const editable = canRecord(
-                      view.period.status,
-                      day,
-                      view.today,
-                    );
-                    return (
-                      <td
-                        key={day.day}
-                        className={[
-                          'dia',
-                          `dia-${day.status.toLowerCase()}`,
-                          day.waived ? 'dia-abonado' : '',
-                          day.elsewhere ? 'dia-em-outra-obra' : '',
-                          day.day === view.today ? 'coluna-hoje' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                      >
-                        <button
-                          type="button"
-                          data-dia={`${String(row)}-${String(col)}`}
-                          // Desabilitado por aria, e não por `disabled`: o dia
-                          // que não aceita lançamento continua lendo-se e
-                          // continua no caminho das setas.
-                          aria-disabled={!editable || busy}
-                          tabIndex={
-                            focus.row === row && focus.col === col ? 0 : -1
-                          }
-                          aria-haspopup={editable ? 'menu' : undefined}
-                          aria-expanded={
-                            menu?.row === row && menu.col === col
-                              ? true
-                              : undefined
-                          }
-                          title={statusDetail(day)}
-                          aria-label={`${worker.name}, ${statusTitle(day)}`}
-                          onFocus={() => setFocus({ row, col })}
-                          onClick={(event) => {
-                            if (editable && !busy) {
-                              openMenu(row, col, event.currentTarget);
-                            }
-                          }}
-                          onKeyDown={(event) =>
-                            cellKeyDown(event, row, col, editable)
-                          }
-                        >
-                          {statusMark(day)}
-                        </button>
-                      </td>
-                    );
-                  })}
-                  <td className="numero">{worker.tally.workedDays}</td>
-                  <td className="numero">
-                    {worker.tally.absentDays === 0
-                      ? '—'
-                      : worker.tally.absentDays}
-                    {worker.tally.waivedDays > 0 && (
-                      <span className="abonadas">
-                        {' '}
-                        ({worker.tally.waivedDays} abonada
-                        {worker.tally.waivedDays > 1 ? 's' : ''})
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <Note
-                      // Recarregar traz o texto gravado; remontar o campo evita
-                      // que ele guarde o que o domínio acabou de arrumar.
-                      key={worker.note}
-                      note={worker.note}
-                      label={`Observação de ${worker.name}`}
-                      editable={open && !busy}
-                      onSave={(text) => void saveNote(worker.id, text)}
-                    />
-                  </td>
-                  {calculation !== undefined && (
-                    <td className="numero">
-                      {wage?.paidAt !== undefined ? (
-                        // Transferida no meio da quinzena: a conta é uma só, e
-                        // sai na obra onde a quinzena terminou.
-                        <span
-                          className="fora-do-calculo"
-                          title={`Transferida nesta quinzena: a conta e o recibo saem na obra ${wage.paidAt}.`}
-                        >
-                          paga em {wage.paidAt}
-                        </span>
-                      ) : wage?.breakdown?.outOfCalculation === true ? (
-                        // Fora do cálculo aparece marcado, e não some nem vira
-                        // R$ 0,00: zero afirmaria que a pessoa não tem nada a
-                        // receber, e o que se sabe é que ninguém fez a conta.
-                        <span
-                          className="fora-do-calculo"
-                          title="Fora do cálculo neste período: a presença foi apurada, a remuneração não é calculada aqui, e não há recibo a emitir."
-                        >
-                          fora do cálculo
-                        </span>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onReceipt(worker.id)}
-                            title={receiptTitle(wage?.breakdown ?? undefined)}
-                          >
-                            {wage?.breakdown?.toReceive.formatted ?? '—'}
-                          </button>
-                          <BonusNote wage={wage} />
-                        </>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-          {summary !== undefined && (
-            // Os totais vêm do resumo da API — os mesmos do topo e dos
-            // relatórios. A tela não soma as linhas.
-            <tfoot>
-              <tr className="total-da-obra">
-                <th scope="row">Total da obra</th>
-                <td colSpan={days.length} className="total-resumo">
-                  {totalLine(summary)}
-                </td>
-                <td className="numero">{summary.workedDays}</td>
-                <td className="numero">{summary.absentDays}</td>
-                <td />
-                {calculation !== undefined && (
-                  <td className="numero">{summary.toReceive.formatted}</td>
-                )}
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
-
-      <AdvancesPanel
-        periodId={periodId}
-        advances={advances}
-        workers={view.workers}
-        editable={open}
-        onChanged={() => void load()}
-        onError={onError}
-      />
-
-      {open && (
-        <>
-          <p className="ajuda">
-            Clique no valor a receber para ver o recibo, ou baixe{' '}
-            <a
-              href={api.receiptsPdfUrl(periodId, siteId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              o maço de recibos da obra em PDF
-            </a>{' '}
-            — os dois saem marcados como prévia enquanto a quinzena estiver
-            aberta. Antes de fechar, vale olhar{' '}
-            <a
-              href={api.closingReportUrl(periodId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              o relatório do fechamento
-            </a>
-            : ele mostra a quinzena inteira, obra por obra, com um quadro de
-            atenção. A conta de cada pessoa sai no{' '}
-            <a
-              href={api.wageReportUrl(periodId, siteId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              relatório de remuneração da obra
-            </a>{' '}
-            ou{' '}
-            <a
-              href={api.wageReportUrl(periodId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              da empresa inteira
-            </a>
-            , também como prévia.
-          </p>
-        </>
-      )}
-      {closed && (
-        <>
-          <p className="ajuda">
-            Quinzena fechada: os valores estão congelados e o recibo pode ser
-            emitido. Clique no valor a receber, ou baixe{' '}
-            <a
-              href={api.receiptsPdfUrl(periodId, siteId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              o maço de recibos da obra em PDF
-            </a>{' '}
-            e{' '}
-            <a
-              href={api.closingReportUrl(periodId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              o relatório do fechamento
-            </a>
-            . A conta de cada pessoa está no{' '}
-            <a
-              href={api.wageReportUrl(periodId, siteId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              relatório de remuneração da obra
-            </a>{' '}
-            e no{' '}
-            <a
-              href={api.wageReportUrl(periodId)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              da empresa inteira
-            </a>
-            .
-          </p>
-          {archived && (
-            <p className="ajuda">
-              Arquivada: fora da lista do dia a dia, e fechada em tudo. Para
-              corrigir, desarquive antes — a correção acontece à vista.
+      {/* A grade à esquerda e, ao lado, a coluna da obra — que desce para
+          baixo da grade quando a tela não tem largura para as duas. */}
+      <div className="apuracao-corpo">
+        <div className="apuracao-principal">
+          {open && (
+            <p className="ajuda" id={helpId}>
+              Dia útil sem lançamento vale presença. Clique num dia para
+              escolher o lançamento — ou, no teclado, use as letras direto:{' '}
+              <kbd>P</kbd> presente, <kbd>F</kbd> falta, <kbd>B</kbd> falta
+              abonada, <kbd>A</kbd> atestado, <kbd>M</kbd> meia diária,{' '}
+              <kbd>N</kbd> meia abonada. As setas andam pela grade,{' '}
+              <kbd>Enter</kbd> abre o menu do dia e <kbd>Esc</kbd> o fecha. Dia
+              que ainda não chegou não se lança. Uma falta zera a gratificação
+              da quinzena inteira; abonada, não. O dia abonado paga a diária só
+              a quem é do regime próprio com carteira — sem a gratificação dele
+              —; para os demais, é um dia a menos.{' '}
+              <strong>Os valores são prévia</strong>: lançamentos, cadastro e
+              cobranças podem mudar até você fechar a quinzena.
             </p>
           )}
-        </>
-      )}
+
+          <Legend id={legendId} />
+
+          {menu !== undefined &&
+            (() => {
+              const cell = cellAt(menu.row, menu.col);
+              if (cell === undefined) return null;
+              return (
+                <DayMenu
+                  title={cell.worker.name}
+                  subtitle={weekdayOf(cell.day.day, cell.day.formatted)}
+                  options={dayOptions(cell.day)}
+                  anchor={{ top: menu.top, left: menu.left }}
+                  onChoose={(choice) => void record(menu.row, menu.col, choice)}
+                  onClose={() => {
+                    setMenu(undefined);
+                    focusCell(menu.row, menu.col);
+                  }}
+                />
+              );
+            })()}
+
+          <div className="rolagem">
+            <table aria-describedby={open ? `${helpId} ${legendId}` : legendId}>
+              <thead>
+                <tr>
+                  <th scope="col">Funcionário</th>
+                  {days.map((day) => (
+                    <th
+                      key={day.day}
+                      scope="col"
+                      title={day.formatted}
+                      className={dayColumnClass(day, view.today)}
+                      aria-current={day.day === view.today ? 'date' : undefined}
+                    >
+                      <span className="dia-numero">
+                        {day.formatted.slice(0, 2)}
+                      </span>
+                      <span className="dia-semana" aria-hidden="true">
+                        {WEEKDAY_INITIALS[weekdayIndex(day.day)]}
+                      </span>
+                    </th>
+                  ))}
+                  <th scope="col">Diárias</th>
+                  <th
+                    scope="col"
+                    title="Faltas lançadas; entre parênteses, quantas foram abonadas"
+                  >
+                    Faltas
+                  </th>
+                  <th
+                    scope="col"
+                    title="O que o sistema não modela: empréstimo, acordo, a explicação de uma falta"
+                  >
+                    Observação
+                  </th>
+                  {calculation !== undefined && (
+                    <th scope="col">
+                      A receber
+                      {calculation.period.provisional && (
+                        <span className="previa"> (prévia)</span>
+                      )}
+                    </th>
+                  )}
+                </tr>
+                {open && (
+                  <tr className="abono-do-dia">
+                    <th scope="row">Feriado</th>
+                    {days.map((day) => (
+                      <td key={day.day}>
+                        {!day.weekend && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              title={`Abonar ${day.formatted} para toda a obra`}
+                              aria-label={`Abonar ${day.formatted} para toda a obra`}
+                              onClick={() => void waiveDay(day)}
+                            >
+                              ab
+                            </button>
+                            {columnHasWaiver(view, day.day) && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                title={`Desfazer o abono de ${day.formatted}`}
+                                aria-label={`Desfazer o abono de ${day.formatted}`}
+                                onClick={() => void unwaiveDay(day)}
+                              >
+                                ↺
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </td>
+                    ))}
+                    <td colSpan={calculation !== undefined ? 4 : 3} />
+                  </tr>
+                )}
+              </thead>
+              <tbody>
+                {view.workers.map((worker, row) => {
+                  const wage = calculation?.workers.find(
+                    (each) => each.id === worker.id,
+                  );
+                  return (
+                    <tr key={worker.id}>
+                      <th scope="row">{worker.name}</th>
+                      {worker.tally.days.map((day, col) => {
+                        const editable = canRecord(
+                          view.period.status,
+                          day,
+                          view.today,
+                        );
+                        return (
+                          <td
+                            key={day.day}
+                            className={[
+                              'dia',
+                              `dia-${day.status.toLowerCase()}`,
+                              day.waived ? 'dia-abonado' : '',
+                              day.elsewhere ? 'dia-em-outra-obra' : '',
+                              day.day === view.today ? 'coluna-hoje' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                          >
+                            <button
+                              type="button"
+                              data-dia={`${String(row)}-${String(col)}`}
+                              // Desabilitado por aria, e não por `disabled`: o dia
+                              // que não aceita lançamento continua lendo-se e
+                              // continua no caminho das setas.
+                              aria-disabled={!editable || busy}
+                              tabIndex={
+                                focus.row === row && focus.col === col ? 0 : -1
+                              }
+                              aria-haspopup={editable ? 'menu' : undefined}
+                              aria-expanded={
+                                menu?.row === row && menu.col === col
+                                  ? true
+                                  : undefined
+                              }
+                              title={statusDetail(day)}
+                              aria-label={`${worker.name}, ${statusTitle(day)}`}
+                              onFocus={() => setFocus({ row, col })}
+                              onClick={(event) => {
+                                if (editable && !busy) {
+                                  openMenu(row, col, event.currentTarget);
+                                }
+                              }}
+                              onKeyDown={(event) =>
+                                cellKeyDown(event, row, col, editable)
+                              }
+                            >
+                              {statusMark(day)}
+                            </button>
+                          </td>
+                        );
+                      })}
+                      <td className="numero">{worker.tally.workedDays}</td>
+                      <td className="numero">
+                        {worker.tally.absentDays === 0
+                          ? '—'
+                          : worker.tally.absentDays}
+                        {worker.tally.waivedDays > 0 && (
+                          <span className="abonadas">
+                            {' '}
+                            ({worker.tally.waivedDays} abonada
+                            {worker.tally.waivedDays > 1 ? 's' : ''})
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <Note
+                          // Recarregar traz o texto gravado; remontar o campo evita
+                          // que ele guarde o que o domínio acabou de arrumar.
+                          key={worker.note}
+                          note={worker.note}
+                          label={`Observação de ${worker.name}`}
+                          editable={open && !busy}
+                          onSave={(text) => void saveNote(worker.id, text)}
+                        />
+                      </td>
+                      {calculation !== undefined && (
+                        <td className="numero">
+                          {wage?.paidAt !== undefined ? (
+                            // Transferida no meio da quinzena: a conta é uma só, e
+                            // sai na obra onde a quinzena terminou.
+                            <span
+                              className="fora-do-calculo"
+                              title={`Transferida nesta quinzena: a conta e o recibo saem na obra ${wage.paidAt}.`}
+                            >
+                              paga em {wage.paidAt}
+                            </span>
+                          ) : wage?.breakdown?.outOfCalculation === true ? (
+                            // Fora do cálculo aparece marcado, e não some nem vira
+                            // R$ 0,00: zero afirmaria que a pessoa não tem nada a
+                            // receber, e o que se sabe é que ninguém fez a conta.
+                            <span
+                              className="fora-do-calculo"
+                              title="Fora do cálculo neste período: a presença foi apurada, a remuneração não é calculada aqui, e não há recibo a emitir."
+                            >
+                              fora do cálculo
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => onReceipt(worker.id)}
+                                title={receiptTitle(
+                                  wage?.breakdown ?? undefined,
+                                )}
+                              >
+                                {wage?.breakdown?.toReceive.formatted ?? '—'}
+                              </button>
+                              <BonusNote wage={wage} />
+                            </>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+              {summary !== undefined && (
+                // Os totais vêm do resumo da API — os mesmos do topo e dos
+                // relatórios. A tela não soma as linhas.
+                <tfoot>
+                  <tr className="total-da-obra">
+                    <th scope="row">Total da obra</th>
+                    <td colSpan={days.length} className="total-resumo">
+                      {totalLine(summary)}
+                    </td>
+                    <td className="numero">{summary.workedDays}</td>
+                    <td className="numero">{summary.absentDays}</td>
+                    <td />
+                    {calculation !== undefined && (
+                      <td className="numero">{summary.toReceive.formatted}</td>
+                    )}
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+
+          <AdvancesPanel
+            periodId={periodId}
+            advances={advances}
+            workers={view.workers}
+            editable={open}
+            onChanged={() => void load()}
+            onError={onError}
+          />
+
+          {open && (
+            <>
+              <p className="ajuda">
+                Clique no valor a receber para ver o recibo, ou baixe{' '}
+                <a
+                  href={api.receiptsPdfUrl(periodId, siteId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  o maço de recibos da obra em PDF
+                </a>{' '}
+                — os dois saem marcados como prévia enquanto a quinzena estiver
+                aberta. Antes de fechar, vale olhar{' '}
+                <a
+                  href={api.closingReportUrl(periodId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  o relatório do fechamento
+                </a>
+                : ele mostra a quinzena inteira, obra por obra, com um quadro de
+                atenção. A conta de cada pessoa sai no{' '}
+                <a
+                  href={api.wageReportUrl(periodId, siteId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  relatório de remuneração da obra
+                </a>{' '}
+                ou{' '}
+                <a
+                  href={api.wageReportUrl(periodId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  da empresa inteira
+                </a>
+                , também como prévia.
+              </p>
+            </>
+          )}
+          {closed && (
+            <>
+              <p className="ajuda">
+                Quinzena fechada: os valores estão congelados e o recibo pode
+                ser emitido. Clique no valor a receber, ou baixe{' '}
+                <a
+                  href={api.receiptsPdfUrl(periodId, siteId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  o maço de recibos da obra em PDF
+                </a>{' '}
+                e{' '}
+                <a
+                  href={api.closingReportUrl(periodId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  o relatório do fechamento
+                </a>
+                . A conta de cada pessoa está no{' '}
+                <a
+                  href={api.wageReportUrl(periodId, siteId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  relatório de remuneração da obra
+                </a>{' '}
+                e no{' '}
+                <a
+                  href={api.wageReportUrl(periodId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  da empresa inteira
+                </a>
+                .
+              </p>
+              {archived && (
+                <p className="ajuda">
+                  Arquivada: fora da lista do dia a dia, e fechada em tudo. Para
+                  corrigir, desarquive antes — a correção acontece à vista.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        {summary !== undefined && (
+          <aside className="apuracao-lateral" aria-label="Coluna da obra">
+            <SiteAttention attention={summary.attention} />
+          </aside>
+        )}
+      </div>
     </section>
   );
 }

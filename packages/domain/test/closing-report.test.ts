@@ -90,6 +90,31 @@ describe('o que o relatório conta', () => {
   });
 });
 
+describe('o dia que custou a gratificação', () => {
+  it('é o primeiro que zerou, e diz o que foi', () => {
+    const report = ClosingReports.closingReport(period, [
+      site([
+        person('Alfa Fulano', {
+          entries: [
+            Entries.halfDay(WORKER, day('2026-09-04')),
+            Entries.absence(WORKER, day('2026-09-08')),
+          ],
+        }),
+        person('Bravo Beltrano', {
+          // Abonada não custa: não há dia a apontar.
+          entries: [Entries.absence(WORKER, day('2026-09-02'), true)],
+        }),
+      ]),
+    ]);
+    const [alfa, bravo] = report.sections[0]?.lines ?? [];
+    expect(alfa?.forfeitedOn).toEqual({
+      day: day('2026-09-04'),
+      status: 'HALF_DAY',
+    });
+    expect(bravo?.forfeitedOn).toBeUndefined();
+  });
+});
+
 describe('quem trocou de obra dentro da quinzena', () => {
   // Cada obra apura a quinzena inteira da pessoa, com os dias da outra obra
   // marcados. O relatório somava os dois lados, e a mesma falta e as mesmas

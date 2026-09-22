@@ -42,6 +42,18 @@ export interface ReportLine {
   readonly partialDays: number;
   readonly note: string;
   readonly attention: readonly Attention[];
+  /**
+   * O primeiro dia que zerou a gratificação desta pessoa na quinzena, e o que
+   * foi — falta, meia diária ou sumiço. É o que o escritório vai querer ver
+   * primeiro: "perdeu a gratificação" sem dizer onde manda procurar na grade.
+   * Só existe quando a gratificação foi perdida.
+   */
+  readonly forfeitedOn:
+    | {
+        readonly day: WorkDate;
+        readonly status: 'ABSENT' | 'HALF_DAY' | 'SUMIDO';
+      }
+    | undefined;
 }
 
 export interface ReportTotals {
@@ -161,6 +173,8 @@ function line(
   // inteira da pessoa, com os dias da outra obra marcados — somá-los aqui
   // contaria a mesma falta nas duas obras, e duas vezes na empresa.
   const own = person.tally.days.filter((day) => !day.elsewhere);
+  const attention = reasonsFor(period, site.siteId, person);
+  const first = own.find((day) => day.forfeits);
   return {
     workerName: person.name,
     workedDays: WorkedDays.format(
@@ -171,7 +185,15 @@ function line(
     sickNoteDays: countOf(own, (day) => day.status === 'SICK_NOTE'),
     partialDays: countOf(own, (day) => day.status === 'HALF_DAY'),
     note: person.note,
-    attention: reasonsFor(period, site.siteId, person),
+    attention,
+    forfeitedOn:
+      attention.includes('GRATIFICACAO_PERDIDA') &&
+      first !== undefined &&
+      (first.status === 'ABSENT' ||
+        first.status === 'HALF_DAY' ||
+        first.status === 'SUMIDO')
+        ? { day: first.date, status: first.status }
+        : undefined,
   };
 }
 

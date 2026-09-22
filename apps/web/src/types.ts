@@ -283,6 +283,12 @@ export interface SiteSummaryView {
   readonly workdaysLeft: number;
   readonly closableFrom: string;
   readonly closableNow: boolean;
+  /** Quem pede um olhar antes de fechar, numa frase — a mesma do relatório. */
+  readonly attention: ReadonlyArray<{
+    readonly workerName: string;
+    readonly text: string;
+    readonly bonusLost: boolean;
+  }>;
 }
 
 /** Quem emite o recibo. Sem ela, não há recibo a emitir. */

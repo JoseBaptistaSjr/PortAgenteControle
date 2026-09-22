@@ -1,4 +1,4 @@
-import type { ReportSection } from './closing-report.js';
+import type { ReportLine, ReportSection } from './closing-report.js';
 import type { Cents } from './money.js';
 import * as Money from './money.js';
 import type { WageReportSection } from './wage-report.js';
@@ -31,6 +31,8 @@ export interface SiteSummary {
   readonly bonusForfeited: number;
   readonly toReceive: Cents;
   readonly advance: Cents;
+  /** Quem pede um olhar antes de fechar — as linhas do quadro de atenção. */
+  readonly attention: readonly ReportLine[];
 }
 
 /**
@@ -59,5 +61,8 @@ export function siteSummary(
     ).length,
     toReceive: money?.totals.toReceive ?? Money.ZERO,
     advance: money?.totals.advance ?? Money.ZERO,
+    attention: (happened?.lines ?? []).filter(
+      (line) => line.attention.length > 0,
+    ),
   };
 }

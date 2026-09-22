@@ -20,6 +20,7 @@ import {
   WorkDates,
   WorkedDays,
 } from '@portagentecontrole/domain';
+import { attentionText } from './attention.js';
 import type { RegistrationRecord } from './repository.js';
 
 /**
@@ -317,5 +318,11 @@ export function siteSummary(
     workdaysLeft: Periods.workdaysLeft(of, today),
     closableFrom: WorkDates.format(of.end),
     closableNow: !WorkDates.isBefore(today, of.end),
+    attention: subject.attention.map((line) => ({
+      workerName: line.workerName,
+      text: attentionText(line),
+      // A gratificação perdida é a que custa dinheiro: a tela a distingue.
+      bonusLost: line.attention.includes('GRATIFICACAO_PERDIDA'),
+    })),
   };
 }

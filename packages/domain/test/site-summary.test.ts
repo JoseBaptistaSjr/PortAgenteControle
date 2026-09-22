@@ -132,6 +132,20 @@ describe('o resumo de uma obra na quinzena', () => {
     );
   });
 
+  it('traz quem pede atenção, com o dia que custou a gratificação', () => {
+    expect(
+      summary.attention.map((line) => [line.workerName, line.attention]),
+    ).toEqual([
+      ['Alfa Fulano', ['GRATIFICACAO_PERDIDA']],
+      ['Bravo Beltrano', ['FORA_DO_CALCULO']],
+      ['Charlie Sicrano', ['GRATIFICACAO_PERDIDA', 'ADIANTAMENTO_EM_ABERTO']],
+    ]);
+    expect(summary.attention[0]?.forfeitedOn).toEqual({
+      day: day('2026-09-02'),
+      status: 'ABSENT',
+    });
+  });
+
   it('e o dinheiro é o total da obra no relatório de remuneração', () => {
     expect(summary.toReceive).toBe(money?.totals.toReceive);
     expect(summary.advance).toBe(Money.brl(200));
@@ -152,6 +166,7 @@ describe('o resumo de uma obra na quinzena', () => {
       bonusForfeited: 0,
       toReceive: Money.ZERO,
       advance: Money.ZERO,
+      attention: [],
     });
   });
 });
