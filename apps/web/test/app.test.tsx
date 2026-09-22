@@ -1177,6 +1177,12 @@ describe('o topo da apuração', () => {
     expect(
       screen.getByRole('navigation', { name: 'Caminho' }).textContent,
     ).toBe('Obras / Obra Rua Inventada / 16/08/2026 a 31/08/2026');
+    // "Obras" leva à tela de obras, e não ao painel.
+    expect(
+      within(screen.getByRole('navigation', { name: 'Caminho' }))
+        .getByRole('link', { name: 'Obras' })
+        .getAttribute('href'),
+    ).toBe('#/obras');
     expect(screen.getByText('Em apuração · valores são prévia')).toBeDefined();
   });
 });
@@ -1996,10 +2002,76 @@ describe('a agenda', () => {
   });
 });
 
+describe('o menu do topo', () => {
+  const menu = async (): Promise<HTMLElement> =>
+    screen.findByRole('navigation', { name: 'Menu principal' });
+
+  it('leva a cada tela por um endereço, e marca a tela atual', async () => {
+    render(<App />);
+    const nav = await menu();
+    const links = within(nav).getAllByRole('link');
+    expect(
+      links.map((each) => [each.textContent, each.getAttribute('href')]),
+    ).toEqual([
+      ['Painel', '#/'],
+      ['Obras', '#/obras'],
+      ['Fechamentos', '#/fechamentos'],
+      ['Documentos', '#/documentos'],
+      ['Histórico', '#/historico'],
+    ]);
+    expect(
+      within(nav)
+        .getByRole('link', { name: 'Painel' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
+  });
+
+  it('a apuração fica em Obras, e a empresa tem botão à parte', async () => {
+    window.location.hash = '#/periodo/quinzena-2/obra/obra-1';
+    render(<App />);
+    const nav = await menu();
+    expect(
+      within(nav)
+        .getByRole('link', { name: 'Obras' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      screen.getByRole('link', { name: 'Empresa' }).getAttribute('href'),
+    ).toBe('#/empresa');
+  });
+
+  it('Obras, Fechamentos e Documentos têm tela própria', async () => {
+    window.location.hash = '#/obras';
+    render(<App />);
+    expect(
+      await screen.findByRole('article', { name: 'Obra Rua Inventada' }),
+    ).toBeDefined();
+    // Só as obras: o topo da quinzena e os documentos ficam no painel.
+    expect(screen.queryByRole('region', { name: 'Documentos' })).toBeNull();
+    cleanup();
+
+    window.location.hash = '#/fechamentos';
+    render(<App />);
+    expect(
+      await screen.findByRole('region', { name: 'Fechamentos' }),
+    ).toBeDefined();
+    cleanup();
+
+    window.location.hash = '#/documentos';
+    render(<App />);
+    expect(
+      await screen.findByRole('link', { name: 'Remuneração da empresa' }),
+    ).toBeDefined();
+  });
+});
+
 describe('o histórico de alterações', () => {
   it('abre pelo cabeçalho e mostra o que mudou, do mais recente', async () => {
     render(<App />);
-    (await screen.findByRole('button', { name: 'histórico' })).click();
+    const menu = await screen.findByRole('navigation', {
+      name: 'Menu principal',
+    });
+    fireEvent.click(within(menu).getByRole('link', { name: 'Histórico' }));
 
     await screen.findByText('Fechou a quinzena');
     expect(window.location.hash).toBe('#/historico');

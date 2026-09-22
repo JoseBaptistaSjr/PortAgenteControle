@@ -43,7 +43,7 @@ export function SiteHeader({
     // Uma `div`, e não `header`: o `header` do CSS é a barra do topo do app.
     <div className="topo-obra">
       <nav className="caminho" aria-label="Caminho">
-        <a href="#/">Obras</a> / {siteName}
+        <a href="#/obras">Obras</a> / {siteName}
         {summary !== undefined && <> / {summary.dates}</>}
       </nav>
 

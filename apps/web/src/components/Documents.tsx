@@ -44,6 +44,25 @@ export function Documents({
   );
 }
 
+/** Os documentos na tela deles, com o dia das folhas guardado aqui. */
+export function DocumentsScreen({
+  sites,
+  currentPeriodId,
+}: {
+  readonly sites: readonly SiteSummary[];
+  readonly currentPeriodId: string | undefined;
+}): React.JSX.Element {
+  const [sheetDay, setSheetDay] = useState('');
+  return (
+    <Documents
+      sites={sites}
+      sheetDay={sheetDay}
+      onSheetDay={setSheetDay}
+      currentPeriodId={currentPeriodId}
+    />
+  );
+}
+
 function Document({
   href,
   name,

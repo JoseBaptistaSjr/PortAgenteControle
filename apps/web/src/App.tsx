@@ -8,10 +8,21 @@ import { HistoryScreen } from './components/HistoryScreen.js';
 import { ReceiptScreen } from './components/ReceiptScreen.js';
 import { Search } from './components/Search.js';
 import { WhereaboutsScreen } from './components/WhereaboutsScreen.js';
-import { SitesPanel } from './components/SitesPanel.js';
+import { SitesPanel, SitesSection } from './components/SitesPanel.js';
+import { DocumentsScreen } from './components/Documents.js';
+import { Fortnights } from './components/Fortnights.js';
+import { TopMenu } from './components/TopMenu.js';
 import { parseRoute, toHash } from './route.js';
 import type { Route } from './route.js';
 import type { CompanyDashboard, SiteSummary } from './types.js';
+
+/** As telas que mostram obras ou fechamentos, e releem ao entrar. */
+const LISTINGS: ReadonlySet<Route['name']> = new Set([
+  'sites',
+  'siteList',
+  'fortnights',
+  'documents',
+]);
 
 export function App(): React.JSX.Element {
   const [sites, setSites] = useState<readonly SiteSummary[] | undefined>();
@@ -32,12 +43,12 @@ export function App(): React.JSX.Element {
     }
   }, []);
 
-  // Ao voltar à porta da frente, relê: os números do painel mudam com o que
-  // se lançou na apuração.
-  const onFront = route.name === 'sites';
+  // Ao entrar numa tela que lista obras ou fechamentos, relê: os números do
+  // painel mudam com o que se lançou na apuração.
+  const listing = LISTINGS.has(route.name) ? route.name : 'outra';
   useEffect(() => {
     void loadSites();
-  }, [loadSites, onFront]);
+  }, [loadSites, listing]);
 
   // O botão de voltar do navegador tem de funcionar: numa tela de apuração,
   // voltar é o gesto mais repetido depois de clicar.
@@ -72,33 +83,18 @@ export function App(): React.JSX.Element {
     >
       <header>
         <h1>Controle de diárias</h1>
-        {route.name !== 'sites' && (
-          <button type="button" onClick={() => go({ name: 'sites' })}>
-            ← Obras
-          </button>
-        )}
-        {route.name !== 'company' && (
-          <button
-            type="button"
-            className="ver-empresa"
-            onClick={() => go({ name: 'company' })}
-          >
-            empresa
-          </button>
-        )}
-        {route.name !== 'history' && (
-          <button
-            type="button"
-            className="ver-empresa"
-            onClick={() => go({ name: 'history' })}
-          >
-            histórico
-          </button>
-        )}
+        <TopMenu route={route} />
         <Search
           onPick={(siteId) => go({ name: 'registration', siteId })}
           onError={setError}
         />
+        <a
+          className="ver-empresa"
+          href={toHash({ name: 'company' })}
+          aria-current={route.name === 'company' ? 'page' : undefined}
+        >
+          Empresa
+        </a>
       </header>
 
       {error !== undefined && (
@@ -156,6 +152,51 @@ export function App(): React.JSX.Element {
           }
         />
       )}
+
+      {route.name === 'siteList' &&
+        (sites === undefined ? (
+          <p>Carregando obras…</p>
+        ) : (
+          <SitesSection
+            sites={sites}
+            dashboard={dashboard}
+            sheetDay=""
+            onOpen={(periodId, siteId) =>
+              go({ name: 'period', periodId, siteId })
+            }
+            onRegistration={(siteId) => go({ name: 'registration', siteId })}
+            onChanged={() => void loadSites()}
+            onError={setError}
+          />
+        ))}
+
+      {route.name === 'fortnights' &&
+        (sites === undefined ? (
+          <p>Carregando fechamentos…</p>
+        ) : (
+          <Fortnights
+            sites={sites}
+            onOpen={(periodId, siteId) =>
+              go({ name: 'period', periodId, siteId })
+            }
+            onChanged={() => void loadSites()}
+            onError={setError}
+          />
+        ))}
+
+      {route.name === 'documents' &&
+        (sites === undefined ? (
+          <p>Carregando documentos…</p>
+        ) : (
+          <DocumentsScreen
+            sites={sites}
+            currentPeriodId={
+              dashboard !== undefined && dashboard.period !== null
+                ? dashboard.period.id
+                : undefined
+            }
+          />
+        ))}
 
       {route.name === 'company' && <CompanyScreen onError={setError} />}
 

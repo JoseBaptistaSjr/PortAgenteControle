@@ -21,6 +21,24 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O topo ganhou um menu, e Obras, Fechamentos e Documentos têm tela própria
+
+**Data:** 2026-09-22
+
+O cabeçalho trocou os botões soltos — *← Obras*, *empresa*, *histórico* — por
+um menu: **Painel, Obras, Fechamentos, Documentos e Histórico**, com a tela
+atual marcada. A apuração, o cadastro e o recibo contam como Obras. A empresa
+tem botão próprio, à direita, depois da busca.
+
+Cada item é um endereço — `#/obras`, `#/fechamentos`, `#/documentos` —, que
+pode ir num link e que o voltar do navegador respeita. As três telas mostram
+só a sua parte do painel: os cartões das obras, os fechamentos, os documentos.
+O caminho no alto da apuração passou a levar à tela de Obras.
+
+A tela de Pessoas vem na próxima entrega.
+
+---
+
 ## O painel ganhou fechamentos, documentos e agenda no lugar dos formulários
 
 **Data:** 2026-09-22
