@@ -405,34 +405,6 @@ tbody th {
 
 /* Cobrar é uma decisão, e não consequência de dever: por isso o painel mostra
    o que falta ao lado do que está sendo cobrado, e deixa não cobrar nada. */
-.adiantamentos {
-  margin-top: 2rem;
-}
-
-.adiantamentos h3 {
-  margin-bottom: 0.5rem;
-}
-
-.adiantamentos input[type='text'] {
-  width: 6rem;
-  margin-right: 0.35rem;
-}
-
-.novo-adiantamento {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-top: 0.75rem;
-}
-
-.novo-adiantamento label {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--pendente);
-}
-
 /* O cadastro é de outra natureza que a apuração: mora em tela própria, e o
    caminho para ela fica junto do nome da obra. */
 .ver-cadastro {
@@ -988,4 +960,82 @@ main.apuracao {
 .atencao li span {
   color: #5f5b54;
   font-size: 0.85rem;
+}
+
+/* Os adiantamentos, um por pessoa: o total, a barra do que já saiu dele, a
+   conta em três números e a parcela desta quinzena. */
+.cartao-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.novo-adiantamento {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.novo-adiantamento label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--pendente);
+}
+
+.novo-adiantamento select,
+.novo-adiantamento input {
+  flex: 1;
+  min-width: 0;
+}
+
+.adiantamentos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.adiantamento-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.adiantamentos progress {
+  width: 100%;
+  height: 0.5rem;
+  margin: 0.35rem 0 0.2rem;
+  accent-color: var(--trabalhou);
+}
+
+.adiantamento-conta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+}
+
+.adiantamento-conta dt {
+  color: #5f5b54;
+}
+
+.adiantamento-conta dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cobrar {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.cobrar input {
+  flex: 1;
+  min-width: 0;
 }

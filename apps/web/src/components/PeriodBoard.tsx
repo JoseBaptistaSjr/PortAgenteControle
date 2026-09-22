@@ -589,15 +589,6 @@ export function PeriodBoard({
             </table>
           </div>
 
-          <AdvancesPanel
-            periodId={periodId}
-            advances={advances}
-            workers={view.workers}
-            editable={open}
-            onChanged={() => void load()}
-            onError={onError}
-          />
-
           {open && (
             <>
               <p className="ajuda">
@@ -686,11 +677,19 @@ export function PeriodBoard({
             </>
           )}
         </div>
-        {summary !== undefined && (
-          <aside className="apuracao-lateral" aria-label="Coluna da obra">
+        <aside className="apuracao-lateral" aria-label="Coluna da obra">
+          {summary !== undefined && (
             <SiteAttention attention={summary.attention} />
-          </aside>
-        )}
+          )}
+          <AdvancesPanel
+            periodId={periodId}
+            advances={advances}
+            workers={view.workers}
+            editable={open}
+            onChanged={() => void load()}
+            onError={onError}
+          />
+        </aside>
       </div>
     </section>
   );

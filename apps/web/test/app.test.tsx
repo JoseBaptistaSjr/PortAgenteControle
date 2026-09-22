@@ -1656,6 +1656,53 @@ describe('o adiantamento, cobrado por decisão', () => {
     expect(screen.getAllByText('R$ 300,00').length).toBeGreaterThan(0);
   });
 
+  it('cada adiantamento é um cartão: o total, a barra e a conta em três números', async () => {
+    await openBoard();
+    const card = screen.getByRole('region', { name: 'Adiantamentos' });
+    const item = within(card).getByRole('listitem');
+    expect(within(item).getByText('Alfa Fulano')).toBeDefined();
+    expect(within(item).getByText('R$ 600,00')).toBeDefined();
+    // A barra é o que já saiu do total: R$ 300,00 de R$ 600,00.
+    const bar = within(item).getByRole('progressbar', {
+      name: 'Quanto já foi cobrado do adiantamento de Alfa Fulano',
+    });
+    expect([bar.getAttribute('value'), bar.getAttribute('max')]).toEqual([
+      '30000',
+      '60000',
+    ]);
+    expect(
+      [...item.querySelectorAll('dt')].map((dt) => dt.textContent),
+    ).toEqual(['Cobrado antes', 'Nesta quinzena', 'Falta']);
+    expect(
+      [...item.querySelectorAll('dd')].map((dd) => dd.textContent),
+    ).toEqual(['R$ 300,00', 'R$ 0,00', 'R$ 300,00']);
+    // E o cartão mora na coluna ao lado da grade.
+    expect(
+      screen.getByRole('complementary', { name: 'Coluna da obra' }),
+    ).toContain(card);
+  });
+
+  it('o formulário de adiantar só aparece a pedido', async () => {
+    await openBoard();
+    const toggle = screen.getByRole('button', { name: '+ Adiantar' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByLabelText('Adiantar a')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText('Adiantar a')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByLabelText('Adiantar a')).toBeNull();
+  });
+
+  it('na quinzena fechada, o cartão só mostra: nem parcela, nem adiantar', async () => {
+    stubFetch({ period: { ...TALLY.period, status: 'CLOSED' } });
+    await openBoard();
+    const card = screen.getByRole('region', { name: 'Adiantamentos' });
+    expect(within(card).getByText('R$ 600,00')).toBeDefined();
+    expect(within(card).queryByRole('textbox')).toBeNull();
+    expect(within(card).queryByRole('button')).toBeNull();
+  });
+
   it('cobra a parcela que o operador digitou, e não uma que ele não pediu', async () => {
     await openBoard();
     await screen.findByText('Adiantamentos');
@@ -1676,8 +1723,7 @@ describe('o adiantamento, cobrado por decisão', () => {
 
   it('registra um adiantamento pelo valor cheio', async () => {
     await openBoard();
-    await screen.findByText('Adiantamentos');
-
+    fireEvent.click(await screen.findByText('+ Adiantar'));
     fireEvent.change(screen.getByLabelText('Adiantar a'), {
       target: { value: 'func-01' },
     });
@@ -1697,8 +1743,7 @@ describe('o adiantamento, cobrado por decisão', () => {
     // "1.200" virava Number("1.200"), que é 1,2: o adiantamento de mil e
     // duzentos reais era gravado como R$ 1,20.
     await openBoard();
-    await screen.findByText('Adiantamentos');
-
+    fireEvent.click(await screen.findByText('+ Adiantar'));
     fireEvent.change(screen.getByLabelText('Adiantar a'), {
       target: { value: 'func-01' },
     });
