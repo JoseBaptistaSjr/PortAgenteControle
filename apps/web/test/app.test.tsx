@@ -307,6 +307,13 @@ const CALCULATION = {
         advanceBalance: { cents: 0, formatted: 'R$ 0,00' },
         toReceive: { cents: 34388, formatted: 'R$ 343,88' },
       },
+      explanation: {
+        wages: '2,5 × R$ 137,55 — 1,5 trabalhadas + 1 de atestado',
+        rounding:
+          'A conta dá R$ 343,875. Meio centavo arredonda para cima — ADR 0002.',
+        bonus: 'Perdida — falta em dom, 16/08',
+        bonusLost: true,
+      },
     },
   ],
 };
@@ -1228,6 +1235,73 @@ describe('a ficha da pessoa', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Alfa Fulano' }),
     );
+  });
+
+  it('abre a conta linha por linha, com o arredondamento e o dia perdido', async () => {
+    await openBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Alfa Fulano' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    const value = within(sheet).getByRole('region', {
+      name: 'Como chega ao valor',
+    });
+    const lines = within(value).getAllByRole('listitem');
+    expect(lines.map((line) => line.textContent)).toEqual([
+      'Diárias pagasR$ 343,882,5 × R$ 137,55 — 1,5 trabalhadas + 1 de atestadoA conta dá R$ 343,875. Meio centavo arredonda para cima — ADR 0002.',
+      'GratificaçãoR$ 0,00Perdida — falta em dom, 16/08',
+      'AuxílioR$ 0,00',
+      'Adiantamento cobrado aqui—',
+    ]);
+    // A perdida vem marcada: riscada, com o dia em vermelho.
+    expect(lines[1]?.className).toBe('perdida');
+    expect(value.textContent).toContain(
+      'A receberR$ 343,88Prévia até a quinzena fechar',
+    );
+  });
+
+  it('fora do cálculo, a ficha diz que não há conta, e não mostra R$ 0,00', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const common = shared(url);
+        if (common !== undefined) return common;
+        const body =
+          url === '/api/obras'
+            ? SITES
+            : url.endsWith('/apuracao')
+              ? TALLY
+              : url.endsWith('/calculo')
+                ? {
+                    ...CALCULATION,
+                    workers: [
+                      {
+                        ...CALCULATION.workers[0],
+                        regime: 'FORA_DO_CALCULO',
+                        breakdown: {
+                          ...CALCULATION.workers[0]?.breakdown,
+                          outOfCalculation: true,
+                        },
+                        explanation: null,
+                      },
+                    ],
+                  }
+                : [];
+        return Promise.resolve(new Response(JSON.stringify(body)));
+      }),
+    );
+    window.location.hash = '#/periodo/quinzena-2/obra/obra-1/pessoa/func-01';
+    render(<App />);
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    const value = within(sheet).getByRole('region', {
+      name: 'Como chega ao valor',
+    });
+    await waitFor(() => {
+      expect(value.textContent).toContain('Fora do cálculo nesta quinzena');
+    });
+    expect(value.textContent).not.toContain('R$');
+    // E sem recibo no rodapé.
+    expect(
+      within(sheet).queryByRole('button', { name: 'Ver recibo' }),
+    ).toBeNull();
   });
 
   it('o recibo e o cadastro saem do rodapé', async () => {

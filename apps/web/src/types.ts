@@ -264,7 +264,19 @@ export interface CalculationView {
     readonly breakdown: Breakdown | null;
     /** A obra que paga a quinzena, quando não é esta. */
     readonly paidAt?: string;
+    /** A conta aberta em frases. Nula fora do cálculo; ausente se paga fora. */
+    readonly explanation?: ExplanationView | null;
   }>;
+}
+
+/** Como a conta de uma pessoa chega ao valor, em frases prontas da API. */
+export interface ExplanationView {
+  /** "7,5 × R$ 157,95 — 5,5 trabalhadas + 2 de atestado". */
+  readonly wages: string;
+  /** Só quando a diária arredondou meio centavo. */
+  readonly rounding: string | null;
+  readonly bonus: string;
+  readonly bonusLost: boolean;
 }
 
 /**

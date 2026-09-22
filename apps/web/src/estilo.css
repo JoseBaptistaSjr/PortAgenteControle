@@ -1217,3 +1217,66 @@ dialog.ficha::backdrop {
   border: 2px solid var(--tinta);
   font-weight: 600;
 }
+
+/* Como chega ao valor: o rótulo e o valor na mesma linha, a explicação
+   embaixo; a gratificação perdida riscada, com o dia em vermelho. */
+.conta {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.conta li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.conta-valor {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.conta-detalhe {
+  grid-column: 1 / -1;
+  color: #5f5b54;
+  font-size: 0.85rem;
+}
+
+.conta-nota {
+  grid-column: 1 / -1;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  background: color-mix(in srgb, var(--linha) 28%, transparent);
+  border-radius: 4px;
+  color: #5f5b54;
+  font-size: 0.85rem;
+}
+
+.conta li.perdida .conta-valor {
+  text-decoration: line-through;
+}
+
+.conta li.perdida .conta-detalhe {
+  color: var(--falta);
+}
+
+.conta-total {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  align-items: baseline;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--tinta);
+  border-radius: 6px;
+}
+
+.conta-total .conta-rotulo {
+  font-weight: 600;
+}
+
+.conta-total .conta-valor {
+  font-size: 1.5rem;
+}

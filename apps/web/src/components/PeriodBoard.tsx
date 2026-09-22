@@ -749,7 +749,7 @@ export function PeriodBoard({
           return (
             <PersonSheet
               worker={worker}
-              regime={wage?.regime}
+              wage={wage}
               siteName={view.period.site}
               dates={`${view.period.start.split('-').reverse().join('/')} a ${view.period.end.split('-').reverse().join('/')}`}
               provisional={!closed}

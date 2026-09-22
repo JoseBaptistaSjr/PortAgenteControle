@@ -694,3 +694,50 @@ describe('o dia abonado, conforme o regime e o vínculo', () => {
     expect(result.bonusForfeited).toBe(true);
   });
 });
+
+describe('o que a conta conta sobre si mesma', () => {
+  it('diz quando a diária arredondou meio centavo para cima', () => {
+    // 9,5 × R$ 137,55 dá R$ 1.306,725: o meio centavo sobe — ADR 0002. Quem
+    // confere à mão chega no R$ 1.306,72 e precisa saber por que o papel diz
+    // R$ 1.306,73.
+    const half = Wages.calculate(
+      wageBase(Money.brl(137, 55), Money.brl(11)),
+      tallyOf([Entries.halfDay(WORKER, day(EVERY_WORKDAY[0] ?? ''))]),
+    );
+    expect(Money.format(half.wages)).toBe('R$ 1.306,73');
+    expect(half.roundedHalfCent).toBe(true);
+
+    // Dez dias inteiros: conta exata, nada arredondou.
+    const whole = Wages.calculate(
+      wageBase(Money.brl(137, 55), Money.brl(11)),
+      tallyOf([]),
+    );
+    expect(whole.roundedHalfCent).toBe(false);
+  });
+
+  it('diz o primeiro dia que custou a gratificação, e só quando custou', () => {
+    const lost = Wages.calculate(
+      wageBase(Money.brl(137, 55), Money.brl(11)),
+      tallyOf([
+        Entries.absence(WORKER, day(EVERY_WORKDAY[4] ?? '')),
+        Entries.halfDay(WORKER, day(EVERY_WORKDAY[2] ?? '')),
+      ]),
+    );
+    expect(lost.forfeitedOn).toEqual({
+      day: day('2026-08-05'),
+      status: 'HALF_DAY',
+    });
+
+    // Sem gratificação no regime, não há o que ter sido perdido.
+    const none = Wages.calculate(
+      wageBase(
+        Money.brl(137, 55),
+        Money.brl(11),
+        Money.ZERO,
+        'SEM_GRATIFICACAO',
+      ),
+      tallyOf([Entries.absence(WORKER, day(EVERY_WORKDAY[4] ?? ''))]),
+    );
+    expect(none.forfeitedOn).toBeUndefined();
+  });
+});
