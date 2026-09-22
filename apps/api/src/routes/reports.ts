@@ -14,6 +14,7 @@ import {
   MonthlyReports,
   WageReports,
   WorkDates,
+  companySummary,
   siteSummary,
   workerId as buildWorkerId,
 } from '@portagentecontrole/domain';
@@ -220,6 +221,33 @@ export function registerReports(
       );
     },
   );
+
+  /**
+   * O painel da empresa: a quinzena em apuração, os números dela e o que
+   * pede atenção antes de fechar — os dois relatórios da empresa inteira,
+   * juntos pelo domínio. Sem quinzena aberta, diz isso: `period` nulo.
+   */
+  app.get('/painel', async () => {
+    const open = (await repository.periods()).filter(
+      (each) => each.period.status === 'OPEN',
+    );
+    const current = open[0];
+    if (current === undefined) return { period: null };
+    const happened = ClosingReports.closingReport(
+      current.period,
+      await closingSections(current.id, undefined),
+    );
+    const money = WageReports.wageReport(
+      current.period,
+      await wageSections(current.id, undefined),
+    );
+    return present.companySummary(
+      current,
+      companySummary(happened, money),
+      clock.today(),
+      open.length - 1,
+    );
+  });
 
   app.get<{ Params: { periodId: string }; Querystring: { obra?: string } }>(
     '/periodos/:periodId/relatorio-remuneracao',

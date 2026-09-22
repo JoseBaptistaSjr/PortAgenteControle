@@ -678,6 +678,87 @@ withDatabase('the API over a seeded database', () => {
     }
   });
 
+  it('o painel mostra a quinzena aberta mais antiga, e bate com os dois relatórios', async () => {
+    // Outros testes abrem quinzenas próprias: a escolha se confere contra o
+    // que estiver aberto agora, e não contra o seed.
+    const get = async (url: string): Promise<Record<string, unknown>> =>
+      (await app.inject({ method: 'GET', url })).json() as Record<
+        string,
+        unknown
+      >;
+    const open = (
+      (await app.inject({ method: 'GET', url: '/periodos' })).json() as Array<{
+        id: string;
+        status: string;
+      }>
+    ).filter((each) => each.status === 'OPEN');
+    const painel = await get('/painel');
+    const chosen = (painel['period'] as { id: string }).id;
+    expect(chosen).toBe(open[0]?.id);
+    expect(painel['alsoOpen']).toBe(open.length - 1);
+
+    // A mesma conta, lida de três lugares.
+    const fechamento = await get(`/periodos/${chosen}/relatorio-fechamento`);
+    const remuneracao = await get(`/periodos/${chosen}/relatorio-remuneracao`);
+    expect(painel['people']).toBe(
+      (fechamento['totals'] as { people: number }).people,
+    );
+    expect(painel['toReceive']).toEqual(
+      (remuneracao['totals'] as { toReceive: unknown }).toReceive,
+    );
+  });
+
+  it('na quinzena do seed, o painel diz os dias úteis e agrupa a atenção', async () => {
+    // Um servidor que só enxerga a quinzena aberta do seed.
+    const repository = new Repository(prisma);
+    const all = repository.periods.bind(repository);
+    vi.spyOn(repository, 'periods').mockImplementation(async () =>
+      (await all()).filter(
+        (each) => each.period.status !== 'OPEN' || each.id === OPEN_PERIOD,
+      ),
+    );
+    const seedOnly = buildServer(
+      repository,
+      fixedClock(WorkDates.workDate('2026-08-26')),
+    );
+    const painel = (
+      await seedOnly.inject({ method: 'GET', url: '/painel' })
+    ).json() as Record<string, unknown>;
+
+    expect(painel).toMatchObject({
+      period: {
+        id: OPEN_PERIOD,
+        title: '16 a 31 de agosto',
+        dates: '16/08/2026 a 31/08/2026',
+      },
+      alsoOpen: 0,
+      // 26/08 é o 8º dos 11 dias úteis; faltam 27, 28 e 31.
+      workdays: 11,
+      workdaysPassed: 8,
+      workdaysLeft: 3,
+      closableFrom: '31/08/2026',
+      closableNow: false,
+    });
+    const attention = painel['attention'] as ReadonlyArray<{
+      reason: string;
+      label: string;
+      count: number;
+      names: string;
+    }>;
+    expect(attention[0]).toEqual({
+      reason: 'GRATIFICACAO_PERDIDA',
+      label: 'Gratificação perdida',
+      count: 3,
+      names: 'Foxtrote Beltrano, Lima Fulano e mais 1',
+    });
+    expect(attention.find((each) => each.reason === 'ENTROU_NO_MEIO')).toEqual({
+      reason: 'ENTROU_NO_MEIO',
+      label: 'Entrou no meio da quinzena',
+      count: 1,
+      names: 'Quilo Fulano',
+    });
+  });
+
   it('o cálculo explica a conta de cada um em frases, para a ficha da pessoa', async () => {
     const explain = async (site: string): Promise<Map<string, unknown>> =>
       new Map(

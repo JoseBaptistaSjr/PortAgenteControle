@@ -34,6 +34,8 @@ export interface ReportSection {
 }
 
 export interface ReportLine {
+  /** Quem trocou de obra tem uma linha em cada: é por aqui que se sabe. */
+  readonly workerId: WorkerId;
   readonly workerName: string;
   /** Diárias apuradas, no formato do sistema: `10`, `9,5`. */
   readonly workedDays: string;
@@ -61,6 +63,11 @@ export interface ReportTotals {
   readonly sickNoteDays: number;
   readonly partialDays: number;
   readonly notes: number;
+  /**
+   * O que falta dos adiantamentos de quem está aqui. Na empresa, cada pessoa
+   * conta uma vez: quem trocou de obra traz o mesmo saldo nas duas.
+   */
+  readonly advanceBalance: Cents;
 }
 
 /**
@@ -83,6 +90,7 @@ export type Attention =
   | 'SUMIDO';
 
 export interface AttentionItem {
+  readonly workerId: WorkerId;
   readonly siteName: string;
   readonly workerName: string;
   readonly reasons: readonly Attention[];
@@ -117,6 +125,7 @@ export function closingReport(
     each.lines
       .filter((line) => line.attention.length > 0)
       .map((line) => ({
+        workerId: line.workerId,
         siteName: each.siteName,
         workerName: line.workerName,
         reasons: line.attention,
@@ -132,6 +141,15 @@ export function closingReport(
       people: new Set(
         sites.flatMap((each) => each.people.map((person) => person.workerId)),
       ).size,
+      advanceBalance: Money.sum([
+        ...new Map(
+          sites.flatMap((each) =>
+            each.people.map(
+              (person) => [person.workerId, person.advanceBalance] as const,
+            ),
+          ),
+        ).values(),
+      ]),
     },
     attention,
   };
@@ -156,6 +174,9 @@ function section(period: Period, site: ReportSite): ReportSection {
       sickNoteDays: count(lines, (each) => each.sickNoteDays),
       partialDays: count(lines, (each) => each.partialDays),
       notes: lines.filter((each) => each.note !== '').length,
+      advanceBalance: Money.sum(
+        site.people.map((person) => person.advanceBalance),
+      ),
     },
   };
 }
@@ -171,6 +192,7 @@ function line(
   const own = person.tally.days.filter((day) => !day.elsewhere);
   const attention = reasonsFor(period, site.siteId, person);
   return {
+    workerId: person.workerId,
     workerName: person.name,
     workedDays: WorkedDays.format(
       WorkedDays.sum(own.map((day) => day.halfDays)),
@@ -280,5 +302,6 @@ function sum(totals: readonly ReportTotals[]): ReportTotals {
     sickNoteDays: totals.reduce((all, each) => all + each.sickNoteDays, 0),
     partialDays: totals.reduce((all, each) => all + each.partialDays, 0),
     notes: totals.reduce((all, each) => all + each.notes, 0),
+    advanceBalance: Money.sum(totals.map((each) => each.advanceBalance)),
   };
 }

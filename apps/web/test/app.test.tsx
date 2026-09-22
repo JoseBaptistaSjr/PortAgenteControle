@@ -134,6 +134,41 @@ const AGENDA = {
 };
 
 /** Duas linhas do histórico, a mais recente primeiro, como a API manda. */
+/** O painel da empresa, como a API manda: tudo pronto. */
+const DASHBOARD_DEFAULT = {
+  period: {
+    id: 'quinzena-2',
+    title: '16 a 31 de agosto',
+    dates: '16/08/2026 a 31/08/2026',
+    status: 'OPEN',
+  },
+  alsoOpen: 0,
+  today: '26/08/2026',
+  workdays: 11,
+  workdaysPassed: 8,
+  workdaysLeft: 3,
+  closableFrom: '31/08/2026',
+  closableNow: false,
+  people: 19,
+  toReceive: { cents: 1676123, formatted: 'R$ 16.761,23' },
+  advanceBalance: { cents: 56000, formatted: 'R$ 560,00' },
+  attention: [
+    {
+      reason: 'GRATIFICACAO_PERDIDA',
+      label: 'Gratificação perdida',
+      count: 6,
+      names: 'Charlie Fulano, Foxtrote Beltrano e mais 4',
+    },
+    {
+      reason: 'ENTROU_NO_MEIO',
+      label: 'Entrou no meio da quinzena',
+      count: 1,
+      names: 'Quilo Fulano',
+    },
+  ],
+};
+let dashboard: Record<string, unknown> = DASHBOARD_DEFAULT;
+
 /** As últimas alterações da obra, como a API as manda: a frase pronta. */
 const SITE_CHANGES_DEFAULT = [
   {
@@ -406,23 +441,26 @@ let summary: Record<string, unknown> = SUMMARY_DEFAULT;
  * pedaço novo da tela inicial.
  */
 function shared(url: string): Response | undefined {
-  const body = url.startsWith('/api/lembretes')
-    ? AGENDA
-    : url === '/api/periodos'
-      ? COMPANY_PERIODS
-      : /^\/api\/periodos\/[^/]+\/obras\/[^/]+\/historico/.test(url)
-        ? siteChanges
-        : url.startsWith('/api/historico')
-          ? HISTORY
-          : url.startsWith('/api/busca')
-            ? FOUND
-            : /\/onde-esteve(\?|$)/.test(url)
-              ? WHEREABOUTS
-              : url.endsWith('/checkpoints')
-                ? CHECKPOINTS
-                : url.endsWith('/resumo')
-                  ? summary
-                  : undefined;
+  const body =
+    url === '/api/painel'
+      ? dashboard
+      : url.startsWith('/api/lembretes')
+        ? AGENDA
+        : url === '/api/periodos'
+          ? COMPANY_PERIODS
+          : /^\/api\/periodos\/[^/]+\/obras\/[^/]+\/historico/.test(url)
+            ? siteChanges
+            : url.startsWith('/api/historico')
+              ? HISTORY
+              : url.startsWith('/api/busca')
+                ? FOUND
+                : /\/onde-esteve(\?|$)/.test(url)
+                  ? WHEREABOUTS
+                  : url.endsWith('/checkpoints')
+                    ? CHECKPOINTS
+                    : url.endsWith('/resumo')
+                      ? summary
+                      : undefined;
   return body === undefined ? undefined : new Response(JSON.stringify(body));
 }
 
@@ -466,6 +504,7 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
 beforeEach(() => {
   summary = SUMMARY_DEFAULT;
   siteChanges = SITE_CHANGES_DEFAULT;
+  dashboard = DASHBOARD_DEFAULT;
   posted.length = 0;
   // O endereço é estado global e sobrevive ao unmount: sem zerar, o teste
   // seguinte abriria na tela em que o anterior parou.
@@ -1089,6 +1128,82 @@ describe('o topo da apuração', () => {
       screen.getByRole('navigation', { name: 'Caminho' }).textContent,
     ).toBe('Obras / Obra Rua Inventada / 16/08/2026 a 31/08/2026');
     expect(screen.getByText('Em apuração · valores são prévia')).toBeDefined();
+  });
+});
+
+describe('o painel da empresa', () => {
+  it('mostra a quinzena da empresa com os números prontos da API', async () => {
+    render(<App />);
+    const fortnight = await screen.findByRole('region', {
+      name: '16 a 31 de agosto',
+    });
+    expect(fortnight.textContent).toContain(
+      'Hoje é 26/08/2026 · 8 de 11 dias úteis passados · 3 dias úteis até poder fechar',
+    );
+    const bar = within(fortnight).getByRole('progressbar', {
+      name: 'Dias úteis passados da quinzena',
+    });
+    expect([bar.getAttribute('value'), bar.getAttribute('max')]).toEqual([
+      '8',
+      '11',
+    ]);
+    expect(
+      [...fortnight.querySelectorAll('dl div')].map((each) => each.textContent),
+    ).toEqual([
+      'A receber (prévia)R$ 16.761,23',
+      'Pessoas nas obras19',
+      'Adiantamentos em abertoR$ 560,00',
+    ]);
+    expect(
+      within(fortnight)
+        .getByRole('link', { name: 'Relatório de fechamento' })
+        .getAttribute('href'),
+    ).toBe('/api/periodos/quinzena-2/relatorio-fechamento.pdf');
+  });
+
+  it('diz o que pede atenção antes de fechar, por motivo', async () => {
+    render(<App />);
+    const attention = await screen.findByRole('region', {
+      name: 'Atenção antes de fechar',
+    });
+    expect(
+      within(attention)
+        .getAllByRole('listitem')
+        .map((each) => each.textContent),
+    ).toEqual([
+      'Gratificação perdidaCharlie Fulano, Foxtrote Beltrano e mais 46',
+      'Entrou no meio da quinzenaQuilo Fulano1',
+    ]);
+  });
+
+  it('só fecha a quinzena quando ela libera, e fecha a da empresa', async () => {
+    render(<App />);
+    const waiting = (await screen.findByRole('button', {
+      name: 'Fechar quinzena · libera em 31/08/2026',
+    })) as HTMLButtonElement;
+    expect(waiting.disabled).toBe(true);
+    cleanup();
+
+    dashboard = { ...DASHBOARD_DEFAULT, closableNow: true, workdaysLeft: 0 };
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Fechar quinzena' }),
+    );
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      url: '/api/periodos/quinzena-2/fechamento',
+      method: 'POST',
+    });
+  });
+
+  it('sem quinzena aberta, diz isso', async () => {
+    dashboard = { period: null };
+    render(<App />);
+    expect(
+      await screen.findByText(/Nenhuma quinzena em apuração/),
+    ).toBeDefined();
   });
 });
 

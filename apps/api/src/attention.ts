@@ -1,4 +1,8 @@
-import type { Attention, ReportLine } from '@portagentecontrole/domain';
+import type {
+  Attention,
+  AttentionGroup,
+  ReportLine,
+} from '@portagentecontrole/domain';
 import { WorkDates } from '@portagentecontrole/domain';
 
 /**
@@ -42,4 +46,28 @@ export function attentionText(line: ReportLine): string {
     )
     .join(' · ');
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Um grupo do quadro de atenção da empresa, como o painel o mostra: o motivo,
+ * quantos, e os dois primeiros nomes — "Charlie Fulano, Foxtrote Beltrano e
+ * mais 4". A lista inteira está no relatório do fechamento.
+ */
+export function attentionGroup(group: AttentionGroup): {
+  readonly reason: Attention;
+  readonly label: string;
+  readonly count: number;
+  readonly names: string;
+} {
+  const names = group.people.map((each) => each.workerName);
+  const label = REASONS[group.reason];
+  return {
+    reason: group.reason,
+    label: label.charAt(0).toUpperCase() + label.slice(1),
+    count: names.length,
+    names:
+      names.length <= 2
+        ? names.join(' e ')
+        : `${names.slice(0, 2).join(', ')} e mais ${String(names.length - 2)}`,
+  };
 }

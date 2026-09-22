@@ -21,6 +21,27 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O painel abre com a quinzena da empresa e o que pede atenção antes de fechar
+
+**Data:** 2026-09-22
+
+A porta da frente ganhou, no alto, a quinzena em apuração da empresa inteira:
+*16 a 31 de agosto*, em que dia útil ela está e quantos faltam para poder
+fechar, com uma barra; o total a receber, as pessoas nas obras e o que falta
+dos adiantamentos; o relatório de fechamento e o botão de fechar, que diz
+quando libera.
+
+Ao lado, **Atenção antes de fechar**: o quadro de atenção do relatório do
+fechamento, agrupado por motivo — gratificação perdida, sem diária, sumido,
+adiantamento em aberto, quem entrou, saiu ou trocou de obra, fora do cálculo
+—, com quantos e os primeiros nomes.
+
+Os números são os dos relatórios da empresa: quem trocou de obra conta uma
+vez, nas pessoas e no saldo dos adiantamentos. Quando há mais de uma quinzena
+aberta, o painel mostra a mais antiga, e diz que há outras.
+
+---
+
 ## O recibo conta a gratificação pelos dias que ela pagou
 
 **Data:** 2026-09-22
