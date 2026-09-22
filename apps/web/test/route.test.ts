@@ -72,6 +72,7 @@ describe('reading the address', () => {
   it('abre as telas do menu do topo pelo endereço, e o endereço volta igual', () => {
     for (const [hash, name] of [
       ['#/obras', 'siteList'],
+      ['#/pessoas', 'people'],
       ['#/fechamentos', 'fortnights'],
       ['#/documentos', 'documents'],
     ] as const) {

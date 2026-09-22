@@ -21,6 +21,22 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Pessoas ganhou tela própria no menu do topo
+
+**Data:** 2026-09-22
+
+**Pessoas** lista a empresa inteira numa tela só: quem está trabalhando, com a
+obra, a função, o vínculo, o regime e a diária de cada um, e quem saiu,
+recolhido no pé com a data da saída. Um filtro procura no nome, nos apelidos,
+na obra e na função.
+
+De cada pessoa se vai à ficha dela na quinzena em apuração, ao cadastro da
+obra e a onde ela esteve — que agora conta como Pessoas no menu.
+
+Com esta tela, a nova interface proposta em 2026-09-21 está completa.
+
+---
+
 ## O topo ganhou um menu, e Obras, Fechamentos e Documentos têm tela própria
 
 **Data:** 2026-09-22

@@ -1732,6 +1732,49 @@ withDatabase('the API over a seeded database', () => {
       );
     });
 
+    it('a lista de pessoas da empresa diz a obra e quem saiu', async () => {
+      const gente = await cadastrar('Teste Saiu Sicrano', '2026-01-05');
+      const saida = await app.inject({
+        method: 'POST',
+        url: `/funcionarios/${gente.id}/saida`,
+        payload: { day: '2026-08-20' },
+      });
+      expect(saida.statusCode).toBe(200);
+
+      const pessoas = (
+        await app.inject({ method: 'GET', url: '/funcionarios' })
+      ).json() as ReadonlyArray<{
+        id: string;
+        name: string;
+        siteName: string;
+        employed: boolean;
+        leftOn: string | null;
+      }>;
+      expect(pessoas.find((each) => each.id === WORKER)).toMatchObject({
+        name: 'Alfa Fulano',
+        siteName: 'Obra Rua Inventada',
+        employed: true,
+        leftOn: null,
+      });
+      expect(pessoas.find((each) => each.id === gente.id)).toMatchObject({
+        siteName: 'Obra Travessa Fictícia',
+        employed: false,
+        leftOn: '20/08/2026',
+      });
+      // Todo mundo do cadastro de cada obra está na lista da empresa.
+      for (const site of [SITE, SPARE_SITE]) {
+        const daObra = (
+          await app.inject({
+            method: 'GET',
+            url: `/obras/${site}/funcionarios`,
+          })
+        ).json() as ReadonlyArray<{ id: string }>;
+        for (const person of daObra) {
+          expect(pessoas.some((each) => each.id === person.id)).toBe(true);
+        }
+      }
+    });
+
     it('registra saída, readmite depois e corrige a data', async () => {
       const gente = await cadastrar('Teste Sai Beltrano', '2026-01-05');
 

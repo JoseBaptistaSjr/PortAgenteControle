@@ -134,6 +134,58 @@ const AGENDA = {
 };
 
 /** Duas linhas do histórico, a mais recente primeiro, como a API manda. */
+/** A lista de pessoas da empresa: duas trabalhando e uma que saiu. */
+const PEOPLE = [
+  {
+    id: 'func-01',
+    siteId: 'obra-1',
+    siteName: 'Obra Rua Inventada',
+    name: 'Alfa Fulano',
+    role: 'Pedreiro',
+    bond: 'COM_CARTEIRA',
+    notes: '',
+    regime: 'PROPRIO',
+    dailyWage: { cents: 16350, formatted: 'R$ 163,50' },
+    allowance: { cents: 0, formatted: 'R$ 0,00' },
+    nicknames: ['Alfinha'],
+    employments: [{ siteId: 'obra-1', start: '2026-01-05', end: null }],
+    employed: true,
+    leftOn: null,
+  },
+  {
+    id: 'func-02',
+    siteId: 'obra-2',
+    siteName: 'Obra Travessa Fictícia',
+    name: 'Bravo Beltrano',
+    role: 'Servente',
+    bond: 'SEM_CARTEIRA',
+    notes: '',
+    regime: 'SEM_GRATIFICACAO',
+    dailyWage: null,
+    allowance: { cents: 0, formatted: 'R$ 0,00' },
+    nicknames: [],
+    employments: [{ siteId: 'obra-2', start: '2026-01-05', end: null }],
+    employed: true,
+    leftOn: null,
+  },
+  {
+    id: 'func-03',
+    siteId: 'obra-1',
+    siteName: 'Obra Rua Inventada',
+    name: 'Charlie Sicrano',
+    role: 'Servente',
+    bond: 'DIARISTA',
+    notes: '',
+    regime: 'PROPRIO',
+    dailyWage: { cents: 12000, formatted: 'R$ 120,00' },
+    allowance: { cents: 0, formatted: 'R$ 0,00' },
+    nicknames: [],
+    employments: [{ siteId: 'obra-1', start: '2026-01-05', end: '2026-08-20' }],
+    employed: false,
+    leftOn: '20/08/2026',
+  },
+];
+
 /** O painel da empresa, como a API manda: tudo pronto. */
 const DASHBOARD_DEFAULT = {
   period: {
@@ -491,23 +543,25 @@ function shared(url: string): Response | undefined {
   const body =
     url === '/api/painel'
       ? dashboard
-      : url.startsWith('/api/lembretes')
-        ? AGENDA
-        : url === '/api/periodos'
-          ? COMPANY_PERIODS
-          : /^\/api\/periodos\/[^/]+\/obras\/[^/]+\/historico/.test(url)
-            ? siteChanges
-            : url.startsWith('/api/historico')
-              ? HISTORY
-              : url.startsWith('/api/busca')
-                ? FOUND
-                : /\/onde-esteve(\?|$)/.test(url)
-                  ? WHEREABOUTS
-                  : url.endsWith('/checkpoints')
-                    ? CHECKPOINTS
-                    : url.endsWith('/resumo')
-                      ? summary
-                      : undefined;
+      : url === '/api/funcionarios'
+        ? PEOPLE
+        : url.startsWith('/api/lembretes')
+          ? AGENDA
+          : url === '/api/periodos'
+            ? COMPANY_PERIODS
+            : /^\/api\/periodos\/[^/]+\/obras\/[^/]+\/historico/.test(url)
+              ? siteChanges
+              : url.startsWith('/api/historico')
+                ? HISTORY
+                : url.startsWith('/api/busca')
+                  ? FOUND
+                  : /\/onde-esteve(\?|$)/.test(url)
+                    ? WHEREABOUTS
+                    : url.endsWith('/checkpoints')
+                      ? CHECKPOINTS
+                      : url.endsWith('/resumo')
+                        ? summary
+                        : undefined;
   return body === undefined ? undefined : new Response(JSON.stringify(body));
 }
 
@@ -2015,6 +2069,7 @@ describe('o menu do topo', () => {
     ).toEqual([
       ['Painel', '#/'],
       ['Obras', '#/obras'],
+      ['Pessoas', '#/pessoas'],
       ['Fechamentos', '#/fechamentos'],
       ['Documentos', '#/documentos'],
       ['Histórico', '#/historico'],
@@ -2061,6 +2116,76 @@ describe('o menu do topo', () => {
     render(<App />);
     expect(
       await screen.findByRole('link', { name: 'Remuneração da empresa' }),
+    ).toBeDefined();
+  });
+});
+
+describe('a tela de pessoas', () => {
+  const open = async (): Promise<HTMLElement> => {
+    window.location.hash = '#/pessoas';
+    render(<App />);
+    return screen.findByRole('region', { name: 'Pessoas' });
+  };
+
+  it('lista quem está trabalhando, com a obra, e recolhe quem saiu', async () => {
+    const people = await open();
+    expect(people.textContent).toContain('2 trabalhando · 1 saiu');
+    const rows = within(people).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.querySelector('th')?.textContent)).toEqual([
+      'Alfa FulanoAlfinha',
+      'Bravo Beltrano',
+    ]);
+    expect(
+      [...(rows[1]?.querySelectorAll('td') ?? [])]
+        .slice(0, 5)
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Obra Travessa Fictícia',
+      'Servente',
+      'sem carteira',
+      'sem gratificação',
+      'sem diária',
+    ]);
+    expect(
+      within(people).getByText('Saíram (1)').closest('details')?.textContent,
+    ).toContain('Charlie Sicrano · Obra Rua Inventada · saiu em 20/08/2026');
+  });
+
+  it('leva à ficha na quinzena em apuração, ao cadastro e a onde esteve', async () => {
+    const people = await open();
+    const link = (name: string): string | null =>
+      within(people).getByRole('link', { name }).getAttribute('href');
+    expect(link('Ficha de Alfa Fulano')).toBe(
+      '#/periodo/quinzena-2/obra/obra-1/pessoa/func-01',
+    );
+    expect(link('Cadastro de Bravo Beltrano')).toBe('#/obra/obra-2/cadastro');
+    expect(link('Onde Alfa Fulano esteve')).toBe(
+      '#/funcionario/func-01/onde-esteve',
+    );
+    // Quem saiu não tem ficha na quinzena em apuração.
+    expect(
+      within(people).queryByRole('link', { name: 'Ficha de Charlie Sicrano' }),
+    ).toBeNull();
+  });
+
+  it('o filtro procura no nome, no apelido, na obra e na função', async () => {
+    const people = await open();
+    const names = (): readonly (string | null | undefined)[] =>
+      within(people)
+        .queryAllByRole('row')
+        .slice(1)
+        .map((row) => row.querySelector('th')?.textContent);
+    const filter = within(people).getByRole('searchbox');
+
+    fireEvent.change(filter, { target: { value: 'alfinha' } });
+    expect(names()).toEqual(['Alfa FulanoAlfinha']);
+    fireEvent.change(filter, { target: { value: 'travessa' } });
+    expect(names()).toEqual(['Bravo Beltrano']);
+    fireEvent.change(filter, { target: { value: 'ninguém' } });
+    expect(
+      within(people).getByText(
+        'Ninguém trabalhando com esse nome, obra ou função.',
+      ),
     ).toBeDefined();
   });
 });

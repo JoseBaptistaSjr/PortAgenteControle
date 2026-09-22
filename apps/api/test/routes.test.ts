@@ -33,6 +33,7 @@ const ROTAS = [
   'GET /fechamento-mensal.pdf',
   'GET /folhas-diarias.pdf',
   'GET /folhas-semanais.pdf',
+  'GET /funcionarios',
   'GET /funcionarios/:workerId/onde-esteve',
   'GET /historico',
   'GET /lembretes',

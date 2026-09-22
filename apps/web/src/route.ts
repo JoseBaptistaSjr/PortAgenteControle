@@ -23,6 +23,7 @@ export type Route =
   | { readonly name: 'company' }
   | { readonly name: 'history' }
   | { readonly name: 'siteList' }
+  | { readonly name: 'people' }
   | { readonly name: 'fortnights' }
   | { readonly name: 'documents' }
   | { readonly name: 'whereabouts'; readonly workerId: string }
@@ -41,6 +42,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'empresa') return { name: 'company' };
   if (parts[0] === 'historico') return { name: 'history' };
   if (parts[0] === 'obras' && parts.length === 1) return { name: 'siteList' };
+  if (parts[0] === 'pessoas') return { name: 'people' };
   if (parts[0] === 'fechamentos') return { name: 'fortnights' };
   if (parts[0] === 'documentos') return { name: 'documents' };
   if (
@@ -91,6 +93,7 @@ export function toHash(route: Route): string {
   if (route.name === 'company') return '#/empresa';
   if (route.name === 'history') return '#/historico';
   if (route.name === 'siteList') return '#/obras';
+  if (route.name === 'people') return '#/pessoas';
   if (route.name === 'fortnights') return '#/fechamentos';
   if (route.name === 'documents') return '#/documentos';
   if (route.name === 'whereabouts') {

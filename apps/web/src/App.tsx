@@ -11,6 +11,7 @@ import { WhereaboutsScreen } from './components/WhereaboutsScreen.js';
 import { SitesPanel, SitesSection } from './components/SitesPanel.js';
 import { DocumentsScreen } from './components/Documents.js';
 import { Fortnights } from './components/Fortnights.js';
+import { PeopleScreen } from './components/PeopleScreen.js';
 import { TopMenu } from './components/TopMenu.js';
 import { parseRoute, toHash } from './route.js';
 import type { Route } from './route.js';
@@ -20,6 +21,7 @@ import type { CompanyDashboard, SiteSummary } from './types.js';
 const LISTINGS: ReadonlySet<Route['name']> = new Set([
   'sites',
   'siteList',
+  'people',
   'fortnights',
   'documents',
 ]);
@@ -169,6 +171,17 @@ export function App(): React.JSX.Element {
             onError={setError}
           />
         ))}
+
+      {route.name === 'people' && (
+        <PeopleScreen
+          currentPeriodId={
+            dashboard !== undefined && dashboard.period !== null
+              ? dashboard.period.id
+              : undefined
+          }
+          onError={setError}
+        />
+      )}
 
       {route.name === 'fortnights' &&
         (sites === undefined ? (
