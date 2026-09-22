@@ -69,6 +69,17 @@ describe('reading the address', () => {
     expect(toHash({ name: 'history' })).toBe('#/historico');
   });
 
+  it('abre as telas do menu do topo pelo endereço, e o endereço volta igual', () => {
+    for (const [hash, name] of [
+      ['#/obras', 'siteList'],
+      ['#/fechamentos', 'fortnights'],
+      ['#/documentos', 'documents'],
+    ] as const) {
+      expect(parseRoute(hash)).toEqual({ name });
+      expect(toHash({ name })).toBe(hash);
+    }
+  });
+
   it('sends an address nobody recognises to the front door', () => {
     // Quem digitou errado quer chegar a algum lugar, não a uma tela de erro.
     expect(parseRoute('#/nada')).toEqual({ name: 'sites' });

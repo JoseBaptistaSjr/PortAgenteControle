@@ -329,6 +329,42 @@ tbody th {
   font-size: 0.8rem;
 }
 
+/* O menu do topo: as telas da empresa, com a atual marcada. A empresa, que
+   não é tela do dia a dia, fica à direita, depois da busca. */
+.menu-topo ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-topo a,
+header > a.ver-empresa {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.menu-topo a:hover,
+header > a.ver-empresa:hover {
+  text-decoration: underline;
+}
+
+.menu-topo a[aria-current='page'],
+header > a.ver-empresa[aria-current='page'] {
+  background: color-mix(in srgb, var(--linha) 45%, transparent);
+  font-weight: 600;
+}
+
+header > a.ver-empresa {
+  font-size: 0.9rem;
+  border: 1px solid var(--linha);
+}
+
 /* A obra se cadastra e se edita com os mesmos quatro campos, na mesma forma. */
 .formulario-obra {
   display: flex;
