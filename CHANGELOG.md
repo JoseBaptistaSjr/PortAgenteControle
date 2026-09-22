@@ -21,6 +21,27 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O painel ganhou fechamentos, documentos e agenda no lugar dos formulários
+
+**Data:** 2026-09-22
+
+O painel deixou de abrir com uma pilha de formulários. Nova obra e novo
+fechamento ficam atrás dos botões **+ Nova obra** e **+ Novo fechamento** — num
+banco sem obra nenhuma, o formulário de obra continua à vista.
+
+**Fechamentos** lista os fechamentos em uso, com o estado de cada um e o que se
+faz com ele: abrir o que ainda não foi aberto, ou o relatório de fechamento e a
+remuneração dos outros. Os arquivados ficam recolhidos no pé do cartão.
+
+Numa coluna à direita, **Documentos** reúne o que se imprime — o fechamento
+mensal e a cesta básica do mês escolhido, as folhas de ponto da semana e a
+remuneração da quinzena em apuração —, cada um com uma linha dizendo para que
+serve. A agenda vem embaixo.
+
+Com esta parte, o painel da empresa está completo.
+
+---
+
 ## As obras do painel viraram cartões, com a presença de cada dia
 
 **Data:** 2026-09-22
