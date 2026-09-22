@@ -2,7 +2,8 @@ import type { Route } from '../route.js';
 import { toHash } from '../route.js';
 
 /** A seção do menu a que cada tela pertence. */
-type Section = 'panel' | 'sites' | 'fortnights' | 'documents' | 'history';
+type Section =
+  'panel' | 'sites' | 'people' | 'fortnights' | 'documents' | 'history';
 
 const ITEMS: ReadonlyArray<{
   readonly section: Section;
@@ -11,6 +12,7 @@ const ITEMS: ReadonlyArray<{
 }> = [
   { section: 'panel', label: 'Painel', route: { name: 'sites' } },
   { section: 'sites', label: 'Obras', route: { name: 'siteList' } },
+  { section: 'people', label: 'Pessoas', route: { name: 'people' } },
   {
     section: 'fortnights',
     label: 'Fechamentos',
@@ -21,7 +23,8 @@ const ITEMS: ReadonlyArray<{
 ];
 
 /**
- * A apuração, o cadastro e o recibo são de uma obra: moram em Obras. A
+ * A apuração, o cadastro e o recibo são de uma obra: moram em Obras. Onde a
+ * pessoa esteve é dela: mora em Pessoas. A
  * empresa tem botão próprio, à direita, e não é item do menu.
  */
 function sectionOf(route: Route): Section | undefined {
@@ -33,6 +36,9 @@ function sectionOf(route: Route): Section | undefined {
     case 'registration':
     case 'receipt':
       return 'sites';
+    case 'people':
+    case 'whereabouts':
+      return 'people';
     case 'fortnights':
       return 'fortnights';
     case 'documents':

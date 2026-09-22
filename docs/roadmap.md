@@ -407,7 +407,9 @@ escritório; a tela de celular continua fora (abaixo).
 - [x] **o painel da empresa** — a quinzena, o que pede atenção antes de fechar,
       as obras em cartões com a presença de cada dia, os fechamentos, os
       documentos e a agenda, com o resumo calculado na API.
-- [ ] **Pessoas, Fechamentos e Documentos** no menu do topo.
+- [x] **Pessoas, Fechamentos e Documentos** no menu do topo — com Painel,
+      Obras e Histórico, cada um com endereço próprio; Pessoas lista a
+      empresa inteira, com a obra de cada um e quem saiu.
 
 ---
 

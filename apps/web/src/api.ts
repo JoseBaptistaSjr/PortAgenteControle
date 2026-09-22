@@ -11,6 +11,7 @@ import type {
   CompanyDashboard,
   CompanyPeriod,
   HistoryLine,
+  PersonView,
   SiteChange,
   AgendaView,
   FoundView,
@@ -347,6 +348,9 @@ export const api = {
 
   receiptPdfUrl: (periodId: string, siteId: string, workerId: string) =>
     `/api/periodos/${periodId}/obras/${siteId}/funcionarios/${workerId}/recibo.pdf`,
+
+  /** Todas as pessoas da empresa, com a obra de cada uma. */
+  people: () => request<readonly PersonView[]>('/funcionarios'),
 
   registration: (siteId: string) =>
     request<readonly RegistrationView[]>(`/obras/${siteId}/funcionarios`),

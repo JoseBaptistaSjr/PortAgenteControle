@@ -380,6 +380,17 @@ export interface RegistrationView {
   }>;
 }
 
+/** Uma pessoa na lista da empresa: o cadastro, e onde está ou esteve. */
+export interface PersonView extends RegistrationView {
+  /** A obra de agora, ou a última, para quem saiu. */
+  readonly siteId: string;
+  readonly siteName: string;
+  /** Ainda no vínculo. */
+  readonly employed: boolean;
+  /** "20/08/2026", para quem saiu. */
+  readonly leftOn: string | null;
+}
+
 /** A quinzena da empresa no painel, pronta: a tela não soma nada. */
 export type CompanyDashboard =
   | { readonly period: null }

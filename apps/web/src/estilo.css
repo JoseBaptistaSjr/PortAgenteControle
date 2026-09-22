@@ -1698,3 +1698,62 @@ dialog.ficha::backdrop {
 .painel-lateral .agenda .formulario-obra {
   flex-wrap: wrap;
 }
+
+/* Texto para o leitor de tela, fora da vista: o cabeçalho de uma coluna de
+   links, que na tela se explica sozinha. */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A tela de Pessoas: a lista da empresa, com o filtro no título. */
+.filtro-pessoas {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  color: #5f5b54;
+  font-size: 0.9rem;
+}
+
+.filtro-pessoas input {
+  width: 16rem;
+}
+
+table.pessoas {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+table.pessoas th[scope='row'] {
+  text-align: left;
+}
+
+.apelidos {
+  display: block;
+  color: #5f5b54;
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.caminhos {
+  white-space: nowrap;
+}
+
+.caminhos a,
+.sairam a {
+  margin-right: 0.6rem;
+}
+
+.sairam {
+  margin-top: 1.5rem;
+}
+
+.sairam ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}

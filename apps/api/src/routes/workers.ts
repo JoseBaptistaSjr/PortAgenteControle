@@ -45,6 +45,30 @@ export function registerWorkers(
     }));
   });
 
+  /**
+   * Todas as pessoas da empresa, com a obra de agora — ou a última, para quem
+   * saiu — e se ainda está no vínculo. É a tela de Pessoas; o cadastro de
+   * cada uma continua na obra dela.
+   */
+  app.get('/funcionarios', async () => {
+    const names = new Map<string, string>(
+      (await repository.sites()).map((each) => [each.id, each.name] as const),
+    );
+    return (await repository.registrations()).map((person) => {
+      const open = Employments.openStretch(person.history);
+      const last = person.history[person.history.length - 1];
+      return {
+        ...present.registration(person),
+        siteName: names.get(person.siteId) ?? person.siteId,
+        employed: open !== undefined,
+        leftOn:
+          open === undefined && last?.end !== undefined
+            ? WorkDates.format(last.end)
+            : null,
+      };
+    });
+  });
+
   /** O cadastro de quem trabalha numa obra. */
   app.get<{ Params: { siteId: string } }>(
     '/obras/:siteId/funcionarios',
