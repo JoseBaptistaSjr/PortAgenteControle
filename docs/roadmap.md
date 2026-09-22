@@ -404,8 +404,9 @@ escritório; a tela de celular continua fora (abaixo).
 - [x] **a ficha da pessoa**, num painel lateral — os dias, como se chega ao
       valor (com o meio centavo que arredonda e o dia que custou a
       gratificação), a observação e onde esteve na quinzena.
-- [ ] **o painel da empresa** — a quinzena, o que pede atenção antes de fechar,
-      as obras e os documentos, com o resumo calculado na API.
+- [x] **o painel da empresa** — a quinzena, o que pede atenção antes de fechar,
+      as obras em cartões com a presença de cada dia, os fechamentos, os
+      documentos e a agenda, com o resumo calculado na API.
 - [ ] **Pessoas, Fechamentos e Documentos** no menu do topo.
 
 ---

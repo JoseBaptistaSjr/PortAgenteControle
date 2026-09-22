@@ -579,8 +579,8 @@ describe('the panel of sites', () => {
 
   it('oferece os papéis do mês da quinzena mais recente, da empresa ou de uma obra', async () => {
     render(<App />);
-    const cesta = await screen.findByRole('link', { name: 'cesta básica' });
-    const mensal = screen.getByRole('link', { name: 'fechamento mensal' });
+    const cesta = await screen.findByRole('link', { name: 'Cesta básica' });
+    const mensal = screen.getByRole('link', { name: 'Fechamento mensal' });
     expect(cesta.getAttribute('href')).toBe(
       '/api/cesta-basica.pdf?mes=2026-08',
     );
@@ -766,6 +766,9 @@ describe('criar e abrir um fechamento', () => {
     render(<App />);
     await screen.findByRole('heading', { name: /Obra Rua Inventada/ });
 
+    // Criar um fechamento é de duas vezes por mês: fica atrás de um botão.
+    expect(screen.queryByLabelText('De')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+ Novo fechamento' }));
     const de = screen.getByLabelText('De') as HTMLInputElement;
     const ate = screen.getByLabelText('até') as HTMLInputElement;
     fireEvent.change(de, { target: { value: '2026-08-31' } });
@@ -2010,10 +2013,50 @@ describe('o histórico de alterações', () => {
   });
 });
 
+describe('os fechamentos e os documentos do painel', () => {
+  it('lista os fechamentos em uso, com o que se faz com cada um', async () => {
+    render(<App />);
+    const card = await screen.findByRole('region', { name: 'Fechamentos' });
+    const rows = await within(card).findAllByRole('listitem');
+    // Só a quinzena em uso; a arquivada fica recolhida no pé.
+    expect(rows[0]?.textContent).toContain('16/08 – 31/08/2026');
+    expect(rows[0]?.textContent).toContain('Em apuração');
+    expect(
+      within(rows[0] as HTMLElement)
+        .getByRole('link', { name: 'relatório de fechamento' })
+        .getAttribute('href'),
+    ).toBe('/api/periodos/quinzena-2/relatorio-fechamento.pdf');
+  });
+
+  it('a nova obra fica atrás de um botão quando já há obras', async () => {
+    render(<App />);
+    await screen.findByRole('heading', { name: /Obra Rua Inventada/ });
+    expect(screen.queryByRole('form', { name: 'Nova obra' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+ Nova obra' }));
+    expect(screen.getByRole('form', { name: 'Nova obra' })).toBeDefined();
+  });
+
+  it('os documentos ficam na coluna ao lado, com a remuneração da quinzena', async () => {
+    render(<App />);
+    const column = await screen.findByRole('complementary', {
+      name: 'Documentos e agenda',
+    });
+    const docs = within(column).getByRole('region', { name: 'Documentos' });
+    expect(
+      within(docs)
+        .getByRole('link', { name: 'Remuneração da empresa' })
+        .getAttribute('href'),
+    ).toBe('/api/periodos/quinzena-2/relatorio-remuneracao.pdf');
+    expect(
+      within(docs).getByText('Prévia da quinzena em apuração'),
+    ).toBeDefined();
+  });
+});
+
 describe('os fechamentos arquivados', () => {
   it('ficam fora da lista do dia a dia, recolhidos, e abrem em cada obra', async () => {
     render(<App />);
-    const lista = await screen.findByText('Fechamentos arquivados (1)');
+    const lista = await screen.findByText('Arquivados (1)');
     expect(lista).toBeDefined();
     // Só o arquivado está ali; a quinzena em uso continua nas obras.
     expect(screen.getByText('16/07/2026 a 31/07/2026')).toBeDefined();
