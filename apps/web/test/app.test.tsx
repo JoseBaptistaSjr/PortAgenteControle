@@ -416,7 +416,7 @@ function shared(url: string): Response | undefined {
           ? HISTORY
           : url.startsWith('/api/busca')
             ? FOUND
-            : url.endsWith('/onde-esteve')
+            : /\/onde-esteve(\?|$)/.test(url)
               ? WHEREABOUTS
               : url.endsWith('/checkpoints')
                 ? CHECKPOINTS
@@ -1302,6 +1302,73 @@ describe('a ficha da pessoa', () => {
     expect(
       within(sheet).queryByRole('button', { name: 'Ver recibo' }),
     ).toBeNull();
+  });
+
+  it('a observação se escreve na ficha, e grava ao sair do campo', async () => {
+    await openBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Alfa Fulano' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    const note = within(sheet).getByRole('textbox', {
+      name: 'Observação da quinzena',
+    }) as HTMLTextAreaElement;
+    expect(note.value).toBe('Empréstimo em folha.');
+    expect(note.getAttribute('aria-describedby')).toBeTruthy();
+
+    // Sair sem mudar não grava nada.
+    fireEvent.blur(note);
+    expect(posted).toHaveLength(0);
+
+    fireEvent.change(note, { target: { value: 'Descontar em outubro.' } });
+    fireEvent.blur(note);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      url: '/api/periodos/quinzena-2/funcionarios/func-01/observacao',
+      method: 'PUT',
+      body: { text: 'Descontar em outubro.' },
+    });
+  });
+
+  it('na quinzena fechada, a observação só se lê', async () => {
+    stubFetch({ period: { ...TALLY.period, status: 'CLOSED' } });
+    window.location.hash = '#/periodo/quinzena-2/obra/obra-1/pessoa/func-01';
+    render(<App />);
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    expect(
+      (
+        within(sheet).getByRole('textbox', {
+          name: 'Observação da quinzena',
+        }) as HTMLTextAreaElement
+      ).readOnly,
+    ).toBe(true);
+  });
+
+  it('diz onde a pessoa esteve na quinzena, pedindo só o que toca nela', async () => {
+    await openBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Alfa Fulano' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Alfa Fulano' });
+    const where = within(sheet).getByRole('region', { name: 'Onde esteve' });
+    const items = await within(where).findAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Obra Rua Inventada · 05/01/2026 a hoje',
+      'Obra Travessa Fictícia, emprestada de Obra Rua Inventada · 10/08/2026 a 11/08/2026 · Reforço na concretagem.',
+      'Sumido, sem informação · desde 24/08/2026, em aberto',
+    ]);
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(
+          ([url]) =>
+            url === '/api/funcionarios/func-01/onde-esteve?periodo=quinzena-2',
+        ),
+    ).toBe(true);
+    expect(
+      within(where)
+        .getByRole('link', { name: 'Ver tudo onde esteve' })
+        .getAttribute('href'),
+    ).toBe('#/funcionario/func-01/onde-esteve');
+    expect(where.textContent).not.toContain('Sem movimentação');
   });
 
   it('o recibo e o cadastro saem do rodapé', async () => {

@@ -78,6 +78,22 @@ export function covers(subject: Period, day: WorkDate): boolean {
 }
 
 /**
+ * Se um trecho — de um vínculo, de uma movimentação, de um afastamento —
+ * toca a quinzena em ao menos um dia. Sem fim é em aberto: vai até hoje e
+ * além.
+ */
+export function overlaps(
+  subject: Period,
+  start: WorkDate,
+  end: WorkDate | undefined,
+): boolean {
+  return (
+    !WorkDates.isAfter(start, subject.end) &&
+    (end === undefined || !WorkDates.isBefore(end, subject.start))
+  );
+}
+
+/**
  * Quantos dias úteis faltam até a quinzena poder fechar: os de segunda a
  * sexta, depois de hoje e até o último dia dela.
  *

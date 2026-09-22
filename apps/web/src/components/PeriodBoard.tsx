@@ -748,6 +748,7 @@ export function PeriodBoard({
           };
           return (
             <PersonSheet
+              periodId={periodId}
               worker={worker}
               wage={wage}
               siteName={view.period.site}
@@ -760,7 +761,11 @@ export function PeriodBoard({
               onPrevious={neighbour(-1)}
               onNext={neighbour(1)}
               onReceipt={receipt ? () => onReceipt(worker.id) : undefined}
+              onSaveNote={
+                open ? (text) => void saveNote(worker.id, text) : undefined
+              }
               onClose={() => onSheet(undefined)}
+              onError={onError}
             />
           );
         })()}

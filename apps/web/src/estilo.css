@@ -1280,3 +1280,27 @@ dialog.ficha::backdrop {
 .conta-total .conta-valor {
   font-size: 1.5rem;
 }
+
+.ficha-observacao {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.onde-esteve-lista {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+}
+
+.onde-esteve-lista li {
+  margin-bottom: 0.3rem;
+}
+
+.onde-esteve-lista li::marker {
+  color: var(--trabalhou);
+}
+
+.onde-esteve-lista li.fora-do-trabalho::marker {
+  color: var(--atestado);
+}

@@ -204,8 +204,11 @@ export const api = {
     }),
 
   /** Onde a pessoa esteve: vínculo e movimentações temporárias. */
-  whereabouts: (workerId: string) =>
-    request<WhereaboutsView>(`/funcionarios/${workerId}/onde-esteve`),
+  /** Onde a pessoa esteve; com a quinzena, só o que toca nela. */
+  whereabouts: (workerId: string, periodId?: string) =>
+    request<WhereaboutsView>(
+      `/funcionarios/${workerId}/onde-esteve${periodId === undefined ? '' : `?periodo=${periodId}`}`,
+    ),
 
   /** Registro, e só registro: não muda a obra, a grade nem o pagamento. */
   addMovement: (

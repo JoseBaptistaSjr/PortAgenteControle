@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
-import type { Period } from '@portagentecontrole/domain';
+import type { Period, WorkDate } from '@portagentecontrole/domain';
 import {
   DomainError,
   Leaves,
   Movements,
+  Periods,
   WorkDates,
 } from '@portagentecontrole/domain';
 import type { Repository } from '../repository.js';
@@ -23,10 +24,18 @@ export function registerWhereabouts(
    * temporárias, numa linha só. Registro — nada aqui muda a obra do cadastro,
    * a grade ou quem paga a quinzena.
    */
-  app.get<{ Params: { workerId: string } }>(
+  app.get<{ Params: { workerId: string }; Querystring: { periodo?: string } }>(
     '/funcionarios/:workerId/onde-esteve',
     async (request) => {
       const person = await repository.registrationOf(request.params.workerId);
+      // Com `periodo`, só o que toca aquela quinzena: é o que a ficha da
+      // pessoa mostra. Sem, a vida inteira, como a tela de onde esteve.
+      const within =
+        request.query.periodo === undefined
+          ? undefined
+          : (await repository.period(request.query.periodo)).period;
+      const touches = (start: WorkDate, end: WorkDate | undefined): boolean =>
+        within === undefined || Periods.overlaps(within, start, end);
       const names = new Map<string, string>(
         (await repository.sites()).map((each) => [each.id, each.name] as const),
       );
@@ -37,19 +46,22 @@ export function registerWhereabouts(
         worker: { id: person.id, name: person.name, siteId: person.siteId },
         // Afastado, férias e sumido: à parte da linha do tempo de onde ela
         // esteve, porque não dizem onde, e sim que não estava trabalhando.
-        leaves: leaves.map((each) => ({
-          id: each.id,
-          kind: each.kind,
-          start: each.start,
-          end: each.end ?? null,
-          formatted:
-            each.end === undefined
-              ? `desde ${WorkDates.format(each.start)}, em aberto`
-              : `${WorkDates.format(each.start)} a ${WorkDates.format(each.end)}`,
-          note: each.note,
-        })),
-        whereabouts: Movements.whereabouts(person.history, movements).map(
-          (each) =>
+        leaves: leaves
+          .filter((each) => touches(each.start, each.end))
+          .map((each) => ({
+            id: each.id,
+            kind: each.kind,
+            start: each.start,
+            end: each.end ?? null,
+            formatted:
+              each.end === undefined
+                ? `desde ${WorkDates.format(each.start)}, em aberto`
+                : `${WorkDates.format(each.start)} a ${WorkDates.format(each.end)}`,
+            note: each.note,
+          })),
+        whereabouts: Movements.whereabouts(person.history, movements)
+          .filter((each) => touches(each.start, each.end))
+          .map((each) =>
             each.kind === 'VINCULO'
               ? {
                   kind: each.kind,
@@ -72,7 +84,7 @@ export function registerWhereabouts(
                   reportedBy: each.reportedBy,
                   source: each.source,
                 },
-        ),
+          ),
       };
     },
   );

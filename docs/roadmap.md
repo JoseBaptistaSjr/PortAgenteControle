@@ -401,8 +401,9 @@ escritório; a tela de celular continua fora (abaixo).
 - [x] **a coluna lateral da apuração** — atenção nesta obra, com o dia que
       custou a gratificação; os adiantamentos em cartões; e as últimas
       alterações da obra na quinzena, com o nome da pessoa.
-- [ ] **a ficha da pessoa**, num painel lateral — os dias, como se chega ao
-      valor, a observação e onde esteve.
+- [x] **a ficha da pessoa**, num painel lateral — os dias, como se chega ao
+      valor (com o meio centavo que arredonda e o dia que custou a
+      gratificação), a observação e onde esteve na quinzena.
 - [ ] **o painel da empresa** — a quinzena, o que pede atenção antes de fechar,
       as obras e os documentos, com o resumo calculado na API.
 - [ ] **Pessoas, Fechamentos e Documentos** no menu do topo.
