@@ -134,6 +134,21 @@ const AGENDA = {
 };
 
 /** Duas linhas do histórico, a mais recente primeiro, como a API manda. */
+/** As últimas alterações da obra, como a API as manda: a frase pronta. */
+const SITE_CHANGES_DEFAULT = [
+  {
+    id: 7,
+    at: '2026-08-26T12:14:00.000Z',
+    text: 'Lançou um dia — Alfa Fulano, 25/08, falta',
+  },
+  {
+    id: 6,
+    at: '2026-08-25T20:02:00.000Z',
+    text: 'Escreveu a observação da quinzena — Alfa Fulano',
+  },
+];
+let siteChanges: readonly unknown[] = SITE_CHANGES_DEFAULT;
+
 const HISTORY = [
   {
     id: 2,
@@ -388,17 +403,19 @@ function shared(url: string): Response | undefined {
     ? AGENDA
     : url === '/api/periodos'
       ? COMPANY_PERIODS
-      : url.startsWith('/api/historico')
-        ? HISTORY
-        : url.startsWith('/api/busca')
-          ? FOUND
-          : url.endsWith('/onde-esteve')
-            ? WHEREABOUTS
-            : url.endsWith('/checkpoints')
-              ? CHECKPOINTS
-              : url.endsWith('/resumo')
-                ? summary
-                : undefined;
+      : /^\/api\/periodos\/[^/]+\/obras\/[^/]+\/historico/.test(url)
+        ? siteChanges
+        : url.startsWith('/api/historico')
+          ? HISTORY
+          : url.startsWith('/api/busca')
+            ? FOUND
+            : url.endsWith('/onde-esteve')
+              ? WHEREABOUTS
+              : url.endsWith('/checkpoints')
+                ? CHECKPOINTS
+                : url.endsWith('/resumo')
+                  ? summary
+                  : undefined;
   return body === undefined ? undefined : new Response(JSON.stringify(body));
 }
 
@@ -441,6 +458,7 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
 
 beforeEach(() => {
   summary = SUMMARY_DEFAULT;
+  siteChanges = SITE_CHANGES_DEFAULT;
   posted.length = 0;
   // O endereço é estado global e sobrevive ao unmount: sem zerar, o teste
   // seguinte abriria na tela em que o anterior parou.
@@ -1089,6 +1107,36 @@ describe('a coluna lateral da apuração', () => {
     ]);
     // Quem perdeu a gratificação vem marcado: é o que custa dinheiro.
     expect(items.map((item) => item.className)).toEqual(['perdeu', '']);
+  });
+
+  it('mostra as últimas alterações da obra, com a hora e a frase da API', async () => {
+    await openBoard();
+    const card = screen.getByRole('region', { name: 'Últimas alterações' });
+    const items = within(card).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    // A hora é a do relógio de quem olha; a frase, a que a API montou.
+    expect(items[0]?.textContent).toMatch(
+      /^26\/08 \d{2}:14 · Lançou um dia — Alfa Fulano, 25\/08, falta$/,
+    );
+    expect(items[0]?.querySelector('time')?.getAttribute('dateTime')).toBe(
+      '2026-08-26T12:14:00.000Z',
+    );
+    expect(
+      within(card)
+        .getByRole('link', { name: 'Ver o histórico completo' })
+        .getAttribute('href'),
+    ).toBe('#/historico');
+    expect(
+      screen.getByRole('complementary', { name: 'Coluna da obra' }),
+    ).toContain(card);
+  });
+
+  it('e diz quando nada foi alterado ainda', async () => {
+    siteChanges = [];
+    await openBoard();
+    expect(
+      screen.getByText('Nada alterado nesta quinzena ainda.'),
+    ).toBeDefined();
   });
 
   it('e diz que nada pede atenção, quando nada pede', async () => {

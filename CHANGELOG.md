@@ -21,6 +21,24 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A coluna lateral da apuração ganhou as últimas alterações da obra
+
+**Data:** 2026-09-22
+
+O último cartão da coluna ao lado da grade: as cinco alterações mais recentes
+desta obra nesta quinzena, cada uma numa frase com a hora e o nome da pessoa —
+*26/08 09:14 · Lançou um dia — Lima Fulano, 25/08, falta*. O histórico
+completo continua na tela dele, a um clique.
+
+Entra o que foi escrito sobre esta obra na quinzena: os lançamentos e abonos
+dela, a observação e a parcela de quem trabalha nela, e o que vale para a
+quinzena inteira — abrir, fechar, reabrir. A observação de alguém de outra
+obra não aparece.
+
+Com este cartão, a coluna lateral da apuração está completa.
+
+---
+
 ## Os adiantamentos viraram cartões na coluna lateral da apuração
 
 **Data:** 2026-09-22

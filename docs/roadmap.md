@@ -398,8 +398,9 @@ escritório; a tela de celular continua fora (abaixo).
       a inicial da semana na grade, as exceções em destaque, o total da obra e
       o que houve com a gratificação de cada pessoa. "Quanto falta para
       fechar" passou a contar dias úteis, também na recusa da API.
-- [ ] **a coluna lateral da apuração** — atenção nesta obra, adiantamentos e
-      as últimas alterações da quinzena.
+- [x] **a coluna lateral da apuração** — atenção nesta obra, com o dia que
+      custou a gratificação; os adiantamentos em cartões; e as últimas
+      alterações da obra na quinzena, com o nome da pessoa.
 - [ ] **a ficha da pessoa**, num painel lateral — os dias, como se chega ao
       valor, a observação e onde esteve.
 - [ ] **o painel da empresa** — a quinzena, o que pede atenção antes de fechar,

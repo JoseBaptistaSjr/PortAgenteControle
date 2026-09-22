@@ -1138,6 +1138,25 @@ export class Repository {
     }));
   }
 
+  /**
+   * Every line written about one period, newest first: the ones whose route
+   * named it. Which site each line is about is decided by the caller.
+   */
+  async historyOfPeriod(periodId: string): Promise<readonly HistoryRecord[]> {
+    const rows = await this.prisma.historyEntry.findMany({
+      where: { params: { path: ['periodId'], equals: periodId } },
+      orderBy: { id: 'desc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      at: row.at.toISOString(),
+      action: row.action,
+      label: row.label,
+      params: row.params,
+      body: row.body,
+    }));
+  }
+
   /** Takes a closed period off the day-to-day list. Nothing else changes. */
   async archivePeriod(id: string, day: WorkDate): Promise<void> {
     await this.changeOnce(

@@ -10,6 +10,7 @@ import type {
   SiteSummary,
   CompanyPeriod,
   HistoryLine,
+  SiteChange,
   AgendaView,
   FoundView,
   CheckpointKind,
@@ -257,6 +258,12 @@ export const api = {
     request<PeriodTallyView>(`/periodos/${periodId}/obras/${siteId}/apuracao`),
 
   /** Os números da obra na quinzena, para o topo da apuração. */
+  /** As últimas alterações da obra na quinzena, da mais recente. */
+  siteChanges: (periodId: string, siteId: string) =>
+    request<readonly SiteChange[]>(
+      `/periodos/${periodId}/obras/${siteId}/historico?limite=5`,
+    ),
+
   summary: (periodId: string, siteId: string) =>
     request<SiteSummaryView>(`/periodos/${periodId}/obras/${siteId}/resumo`),
 

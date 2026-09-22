@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { instant } from '../instant.js';
 import type { HistoryLine } from '../types.js';
 
 /** Quantas linhas por vez: o bastante para uma semana de trabalho. */
@@ -87,9 +88,7 @@ export function HistoryScreen({
   );
 }
 
-/** O instante no relógio de quem olha: é o escritório, no fuso dele. */
 function when(at: string): string {
-  const moment = new Date(at);
-  const two = (value: number): string => String(value).padStart(2, '0');
-  return `${two(moment.getDate())}/${two(moment.getMonth() + 1)}/${moment.getFullYear()} ${two(moment.getHours())}:${two(moment.getMinutes())}`;
+  const { day, time } = instant(at);
+  return `${day} ${time}`;
 }

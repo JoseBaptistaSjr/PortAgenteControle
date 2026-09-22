@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { api } from '../api.js';
 import { AdvancesPanel } from './AdvancesPanel.js';
 import { DayMenu } from './DayMenu.js';
+import { RecentChanges } from './RecentChanges.js';
 import { SiteAttention } from './SiteAttention.js';
 import { SiteHeader } from './SiteHeader.js';
 import {
@@ -20,6 +21,7 @@ import type {
   CalculationView,
   DayTally,
   PeriodTallyView,
+  SiteChange,
   SiteSummaryView,
 } from '../types.js';
 
@@ -93,6 +95,7 @@ export function PeriodBoard({
   const legendId = useId();
   const [calculation, setCalculation] = useState<CalculationView | undefined>();
   const [summary, setSummary] = useState<SiteSummaryView | undefined>();
+  const [changes, setChanges] = useState<readonly SiteChange[] | undefined>();
   const [advances, setAdvances] = useState<readonly AdvanceView[]>([]);
   const [busy, setBusy] = useState(false);
   // O dia que o teclado segura: só ele entra na ordem do Tab, e as setas o
@@ -117,6 +120,7 @@ export function PeriodBoard({
       // vale.
       setCalculation(await api.calculation(periodId, siteId));
       setSummary(await api.summary(periodId, siteId));
+      setChanges(await api.siteChanges(periodId, siteId));
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -689,6 +693,7 @@ export function PeriodBoard({
             onChanged={() => void load()}
             onError={onError}
           />
+          {changes !== undefined && <RecentChanges changes={changes} />}
         </aside>
       </div>
     </section>

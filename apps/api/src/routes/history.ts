@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { DomainError } from '@portagentecontrole/domain';
-import type { Repository } from '../repository.js';
-import { details as historyDetails } from '../history.js';
+import type { HistoryRecord, Repository } from '../repository.js';
+import { asObject, brief, details as historyDetails } from '../history.js';
 
 /**
  * O histórico das escritas: quem mexeu em quê, e quando — a leitura dele.
@@ -40,4 +40,60 @@ export function registerHistoryReading(
       }));
     },
   );
+
+  /**
+   * As últimas alterações de uma obra numa quinzena, para a coluna lateral da
+   * apuração: o que foi escrito sobre esta quinzena, e desta obra.
+   *
+   * Uma linha é da obra quando o endereço dela diz a obra; quando diz só a
+   * pessoa — a observação — ou só o adiantamento — a parcela —, quando a
+   * pessoa é desta obra na quinzena. O que é da quinzena inteira — abrir,
+   * fechar, reabrir — vale para todas.
+   */
+  app.get<{
+    Params: { periodId: string; siteId: string };
+    Querystring: { limite?: string };
+  }>('/periodos/:periodId/obras/:siteId/historico', async (request) => {
+    const limit = Number(request.query.limite ?? '5');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      throw new DomainError(
+        'O limite das últimas alterações vai de 1 a 50 linhas.',
+      );
+    }
+    const { periodId, siteId } = request.params;
+    const record = await repository.sitePeriod(periodId, siteId);
+    const workers = new Map(
+      (await repository.tallyInputs(record)).map(
+        (input) => [String(input.worker.id), input.worker.name] as const,
+      ),
+    );
+    const advances = new Map(
+      (await repository.advancesOfSite(siteId, record.sitePeriod.period)).map(
+        (advance) => [advance.id, advance.workerName] as const,
+      ),
+    );
+
+    const nameOf = (line: Pick<HistoryRecord, 'params' | 'body'>) => {
+      const params = asObject(line.params);
+      const worker = params['workerId'] ?? asObject(line.body)['workerId'];
+      const advance = params['advanceId'];
+      return typeof worker === 'string'
+        ? workers.get(worker)
+        : typeof advance === 'string'
+          ? advances.get(advance)
+          : undefined;
+    };
+    const belongs = (line: HistoryRecord): boolean => {
+      const params = asObject(line.params);
+      if (params['siteId'] !== undefined) return params['siteId'] === siteId;
+      if (params['workerId'] !== undefined || params['advanceId'] !== undefined)
+        return nameOf(line) !== undefined;
+      return true;
+    };
+
+    return (await repository.historyOfPeriod(periodId))
+      .filter(belongs)
+      .slice(0, limit)
+      .map((line) => ({ id: line.id, at: line.at, text: brief(line, nameOf) }));
+  });
 }

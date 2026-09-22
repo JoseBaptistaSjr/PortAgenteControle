@@ -168,6 +168,14 @@ export interface HistoryLine {
   readonly details: readonly string[];
 }
 
+/** Uma alteração da obra na quinzena, já numa frase: a coluna da apuração. */
+export interface SiteChange {
+  readonly id: number;
+  /** O instante, em ISO. */
+  readonly at: string;
+  readonly text: string;
+}
+
 /** Um fechamento da empresa, arquivado ou não — a lista inteira. */
 export interface CompanyPeriod extends PeriodSummary {
   readonly archivedOn: string | null;
