@@ -687,3 +687,83 @@ tbody th {
   padding: 0.25rem 0;
   text-align: center;
 }
+
+/* O menu de um dia da grade (ADR 0026): por cima de tudo, na posição do dia —
+   dentro da grade, que rola na horizontal, ele seria cortado pela borda. */
+.menu-do-dia {
+  position: fixed;
+  z-index: 10;
+  width: 19rem;
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.menu-do-dia-titulo {
+  display: flex;
+  flex-direction: column;
+  margin: 0.2rem 0.4rem 0.5rem;
+}
+
+.menu-do-dia-titulo span {
+  color: #5f5b54;
+  font-size: 0.85rem;
+}
+
+.menu-do-dia [role='menu'] {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-do-dia [role='menuitemradio'] {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.35rem 0.4rem;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+}
+
+.menu-do-dia [role='menuitemradio'].ativo {
+  background: #efe9dc;
+}
+
+.menu-do-dia [aria-checked='true'] .rotulo-opcao {
+  font-weight: bold;
+}
+
+.menu-do-dia .dia {
+  display: inline-block;
+}
+
+.menu-do-dia .marca {
+  min-width: 1.6rem;
+  padding: 0.1rem 0;
+}
+
+.menu-do-dia .rotulo-opcao {
+  flex: 1;
+}
+
+.menu-do-dia kbd,
+.ajuda kbd {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8em;
+  padding: 0 0.3em;
+  border: 1px solid var(--linha);
+  border-radius: 3px;
+}
+
+.menu-do-dia-aviso {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.6rem;
+  color: var(--falta);
+  background: #fdf1ef;
+  border-radius: 5px;
+  font-size: 0.85rem;
+}

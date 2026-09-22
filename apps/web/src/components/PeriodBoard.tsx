@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { api } from '../api.js';
 import { AdvancesPanel } from './AdvancesPanel.js';
+import { DayMenu } from './DayMenu.js';
 import {
   LEGEND,
   canRecord,
-  nextChoice,
-  previousChoice,
+  dayOptions,
+  optionForKey,
   statusDetail,
   statusMark,
   statusTitle,
 } from '../labels.js';
+import type { EntryChoice } from '../labels.js';
 import type {
   AdvanceView,
   Breakdown,
@@ -89,6 +91,18 @@ export function PeriodBoard({
   const [calculation, setCalculation] = useState<CalculationView | undefined>();
   const [advances, setAdvances] = useState<readonly AdvanceView[]>([]);
   const [busy, setBusy] = useState(false);
+  // O dia que o teclado segura: só ele entra na ordem do Tab, e as setas o
+  // movem — a grade não vira cento e tantas paradas de Tab.
+  const [focus, setFocus] = useState({ row: 0, col: 0 });
+  const [menu, setMenu] = useState<
+    | {
+        readonly row: number;
+        readonly col: number;
+        readonly top: number;
+        readonly left: number;
+      }
+    | undefined
+  >();
 
   const load = useCallback(async () => {
     try {
@@ -169,30 +183,97 @@ export function PeriodBoard({
     }
   };
 
-  /** Um passo no ciclo do dia: para a frente, ou para trás. */
-  const record = async (
-    workerId: string,
-    day: string,
-    backwards = false,
-  ): Promise<void> => {
-    const worker = view.workers.find((each) => each.id === workerId);
-    const cell = worker?.tally.days.find((each) => each.day === day);
-    if (cell === undefined) return;
+  /** O dia de uma célula da grade, pela linha e pela coluna. */
+  const cellAt = (row: number, col: number) => {
+    const worker = view.workers[row];
+    const day = worker?.tally.days[col];
+    return worker === undefined || day === undefined
+      ? undefined
+      : { worker, day };
+  };
 
+  const focusCell = (row: number, col: number): void => {
+    document
+      .querySelector<HTMLElement>(`[data-dia="${String(row)}-${String(col)}"]`)
+      ?.focus();
+  };
+
+  /** Lança a escolha no dia, relê a grade e devolve o foco ao dia. */
+  const record = async (
+    row: number,
+    col: number,
+    choice: EntryChoice,
+  ): Promise<void> => {
+    const cell = cellAt(row, col);
+    if (cell === undefined) return;
+    setMenu(undefined);
     setBusy(true);
     try {
-      await api.record(
-        periodId,
-        siteId,
-        workerId,
-        day,
-        backwards ? previousChoice(cell) : nextChoice(cell),
-      );
+      await api.record(periodId, siteId, cell.worker.id, cell.day.day, choice);
       await load();
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setBusy(false);
+      focusCell(row, col);
+    }
+  };
+
+  const openMenu = (row: number, col: number, element: HTMLElement): void => {
+    const box = element.getBoundingClientRect();
+    // Abaixo do dia, ou acima quando embaixo não cabe: o aviso do fim do
+    // menu é o que não pode ficar cortado.
+    const height = 360;
+    const below = box.bottom + 4 + height <= window.innerHeight;
+    setMenu({
+      row,
+      col,
+      top: below ? box.bottom + 4 : Math.max(8, box.top - 4 - height),
+      // O menu não pode sair pela direita da janela.
+      left: Math.max(8, Math.min(box.left, window.innerWidth - 320)),
+    });
+  };
+
+  /** O teclado na grade: setas andam, letras lançam, Enter abre o menu. */
+  const cellKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    row: number,
+    col: number,
+    editable: boolean,
+  ): void => {
+    const moves: Readonly<Record<string, readonly [number, number]>> = {
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+    };
+    const move = moves[event.key];
+    if (move !== undefined) {
+      event.preventDefault();
+      const lastRow = view.workers.length - 1;
+      const lastCol = days.length - 1;
+      focusCell(
+        Math.min(lastRow, Math.max(0, row + move[0])),
+        Math.min(lastCol, Math.max(0, col + move[1])),
+      );
+      return;
+    }
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      focusCell(row, event.key === 'Home' ? 0 : days.length - 1);
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (editable && !busy) openMenu(row, col, event.currentTarget);
+      return;
+    }
+    const cell = cellAt(row, col);
+    const option =
+      cell === undefined ? undefined : optionForKey(cell.day, event.key);
+    if (option !== undefined && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      if (editable && !busy) void record(row, col, option.choice);
     }
   };
 
@@ -235,21 +316,40 @@ export function PeriodBoard({
 
       {open && (
         <p className="ajuda" id={helpId}>
-          Dia útil sem lançamento vale presença. Clique num dia para registrar a
-          exceção — falta → falta abonada → atestado → meia diária → meia
-          abonada → volta a presente. <strong>Clique direito</strong> (ou
-          Shift+clique) volta um passo. No teclado, Tab chega ao dia,{' '}
-          <kbd>Enter</kbd> anda e <kbd>Shift</kbd>+<kbd>Enter</kbd> volta. Dia
-          que ainda não chegou não se lança. Uma falta zera a gratificação da
-          quinzena inteira; abonada, não. O dia abonado paga a diária só a quem
-          é do regime próprio com carteira — sem a gratificação dele —; para os
-          demais, é um dia a menos. <strong>Os valores são prévia</strong>:
-          lançamentos, cadastro e cobranças podem mudar até você fechar a
-          quinzena.
+          Dia útil sem lançamento vale presença. Clique num dia para escolher o
+          lançamento — ou, no teclado, use as letras direto: <kbd>P</kbd>{' '}
+          presente, <kbd>F</kbd> falta, <kbd>B</kbd> falta abonada, <kbd>A</kbd>{' '}
+          atestado, <kbd>M</kbd> meia diária, <kbd>N</kbd> meia abonada. As
+          setas andam pela grade, <kbd>Enter</kbd> abre o menu do dia e{' '}
+          <kbd>Esc</kbd> o fecha. Dia que ainda não chegou não se lança. Uma
+          falta zera a gratificação da quinzena inteira; abonada, não. O dia
+          abonado paga a diária só a quem é do regime próprio com carteira — sem
+          a gratificação dele —; para os demais, é um dia a menos.{' '}
+          <strong>Os valores são prévia</strong>: lançamentos, cadastro e
+          cobranças podem mudar até você fechar a quinzena.
         </p>
       )}
 
       <Legend id={legendId} />
+
+      {menu !== undefined &&
+        (() => {
+          const cell = cellAt(menu.row, menu.col);
+          if (cell === undefined) return null;
+          return (
+            <DayMenu
+              title={cell.worker.name}
+              subtitle={weekdayOf(cell.day.day, cell.day.formatted)}
+              options={dayOptions(cell.day)}
+              anchor={{ top: menu.top, left: menu.left }}
+              onChoose={(choice) => void record(menu.row, menu.col, choice)}
+              onClose={() => {
+                setMenu(undefined);
+                focusCell(menu.row, menu.col);
+              }}
+            />
+          );
+        })()}
 
       <div className="rolagem">
         <table aria-describedby={open ? `${helpId} ${legendId}` : legendId}>
@@ -320,14 +420,14 @@ export function PeriodBoard({
             )}
           </thead>
           <tbody>
-            {view.workers.map((worker) => {
+            {view.workers.map((worker, row) => {
               const wage = calculation?.workers.find(
                 (each) => each.id === worker.id,
               );
               return (
                 <tr key={worker.id}>
                   <th scope="row">{worker.name}</th>
-                  {worker.tally.days.map((day) => {
+                  {worker.tally.days.map((day, col) => {
                     const editable = canRecord(
                       view.period.status,
                       day,
@@ -347,34 +447,31 @@ export function PeriodBoard({
                       >
                         <button
                           type="button"
-                          disabled={!editable || busy}
+                          data-dia={`${String(row)}-${String(col)}`}
+                          // Desabilitado por aria, e não por `disabled`: o dia
+                          // que não aceita lançamento continua lendo-se e
+                          // continua no caminho das setas.
+                          aria-disabled={!editable || busy}
+                          tabIndex={
+                            focus.row === row && focus.col === col ? 0 : -1
+                          }
+                          aria-haspopup={editable ? 'menu' : undefined}
+                          aria-expanded={
+                            menu?.row === row && menu.col === col
+                              ? true
+                              : undefined
+                          }
                           title={statusDetail(day)}
                           aria-label={`${worker.name}, ${statusTitle(day)}`}
-                          // Clique anda para a frente; clique direito, ou
-                          // Shift+clique, volta um passo — o clique errado
-                          // se desfaz sem dar a volta inteira no ciclo.
-                          onClick={(event) =>
-                            void record(worker.id, day.day, event.shiftKey)
-                          }
-                          onContextMenu={(event) => {
-                            event.preventDefault();
+                          onFocus={() => setFocus({ row, col })}
+                          onClick={(event) => {
                             if (editable && !busy) {
-                              void record(worker.id, day.day, true);
+                              openMenu(row, col, event.currentTarget);
                             }
                           }}
-                          // No teclado não há clique direito: Shift+Enter é
-                          // o "volta um passo". Tratado aqui, e o clique que o
-                          // navegador faria do Enter não sai — nem todo
-                          // navegador diz a esse clique que o Shift estava
-                          // apertado, e ele andaria para a frente.
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' && event.shiftKey) {
-                              event.preventDefault();
-                              if (editable && !busy) {
-                                void record(worker.id, day.day, true);
-                              }
-                            }
-                          }}
+                          onKeyDown={(event) =>
+                            cellKeyDown(event, row, col, editable)
+                          }
                         >
                           {statusMark(day)}
                         </button>
@@ -636,4 +733,23 @@ function Legend({ id }: { readonly id: string }): React.JSX.Element {
       ))}
     </ul>
   );
+}
+
+const WEEKDAYS = [
+  'domingo',
+  'segunda',
+  'terça',
+  'quarta',
+  'quinta',
+  'sexta',
+  'sábado',
+];
+
+/** "terça, 25/08" — o dia como se fala, a partir da data sem fuso. */
+function weekdayOf(day: string, formatted: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  const weekday = new Date(
+    Date.UTC(year ?? 0, (month ?? 1) - 1, date ?? 1),
+  ).getUTCDay();
+  return `${WEEKDAYS[weekday] ?? ''}, ${formatted.slice(0, 5)}`;
 }

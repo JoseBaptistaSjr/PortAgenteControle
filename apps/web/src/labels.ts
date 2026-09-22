@@ -132,18 +132,13 @@ export function statusTitle(day: DayTally): string {
 }
 
 /**
- * The next thing a click means.
+ * O que se pode lançar num dia — ADR 0026.
  *
- * Recording is the most repeated action on this screen, so a day cycles rather
- * than opening a menu. The cycle starts from **presence**, because presence is
- * what an empty workday already is: falta, atestado, meia diária, and back to
- * nothing recorded. Only the exception is ever written down, so going round
- * the last step deletes the entry instead of writing another one.
- *
- * A weekend is its own small cycle. Nothing is expected there, so the only
- * lançamento that means anything is saying a shift happened — and a click
- * must never be able to put a falta on a Saturday, which would cost the
- * bonus of the whole fortnight for a day nobody was due to work.
+ * O clique abre um menu com as opções, e cada opção tem uma letra que a lança
+ * direto, sem abrir menu nenhum: quem lança o dia inteiro usa o teclado, quem
+ * lança de vez em quando vê as opções escritas. Só a exceção se grava:
+ * "presente" num dia útil é apagar o lançamento, porque o dia vazio já vale
+ * presença (ADR 0005).
  */
 export type EntryChoice =
   | 'FULL'
@@ -154,46 +149,138 @@ export type EntryChoice =
   | 'ABSENCE_WAIVED'
   | 'NONE';
 
-export function nextChoice(day: DayTally): EntryChoice {
-  if (day.weekend) return day.status === 'WORKED' ? 'NONE' : 'FULL';
-  // Num dia de férias, afastamento ou sumiço, a exceção provável é a pessoa
-  // ter vindo trabalhar: o primeiro clique lança isso, e o ciclo segue o de
-  // sempre — ao fechar a volta, o dia retorna ao estado do período.
-  if (
-    day.status === 'AFASTADO' ||
-    day.status === 'FERIAS' ||
-    day.status === 'SUMIDO'
-  ) {
-    return 'FULL';
+export interface DayOption {
+  readonly choice: EntryChoice;
+  /** Como o dia fica depois: é o que desenha o símbolo com a cor da grade. */
+  readonly status: DayStatus;
+  readonly waived: boolean;
+  /** A letra que lança esta opção direto — ou a tecla, no fim de semana. */
+  readonly key: string;
+  readonly label: string;
+  readonly mark: string;
+  /** O que esta opção custa, dito antes de escolher. */
+  readonly warning: string;
+  /** É o que o dia já é. */
+  readonly current: boolean;
+}
+
+const WEEKDAY_OPTIONS: ReadonlyArray<{
+  readonly choice: EntryChoice;
+  readonly key: string;
+  readonly status: DayStatus;
+  readonly waived: boolean;
+  readonly warning: string;
+}> = [
+  { choice: 'NONE', key: 'P', status: 'WORKED', waived: false, warning: '' },
+  {
+    choice: 'ABSENCE',
+    key: 'F',
+    status: 'ABSENT',
+    waived: false,
+    warning:
+      'Esta falta zera a gratificação da quinzena inteira. Abonada, não.',
+  },
+  {
+    choice: 'ABSENCE_WAIVED',
+    key: 'B',
+    status: 'ABSENT',
+    waived: true,
+    warning:
+      'Abonada não zera a gratificação. A diária do dia, só quem é do regime próprio com carteira recebe.',
+  },
+  {
+    choice: 'SICK_NOTE',
+    key: 'A',
+    status: 'SICK_NOTE',
+    waived: false,
+    warning:
+      'Atestado paga a diária e não zera a gratificação — mas o dia não soma gratificação.',
+  },
+  {
+    choice: 'HALF_DAY',
+    key: 'M',
+    status: 'HALF_DAY',
+    waived: false,
+    warning:
+      'Meia diária também zera a gratificação da quinzena inteira. Abonada, não.',
+  },
+  {
+    choice: 'HALF_DAY_WAIVED',
+    key: 'N',
+    status: 'HALF_DAY',
+    waived: true,
+    warning: 'Meia abonada não zera a gratificação.',
+  },
+];
+
+const LEAVE: ReadonlySet<DayStatus> = new Set(['AFASTADO', 'FERIAS', 'SUMIDO']);
+
+/**
+ * As opções de um dia, na ordem do menu.
+ *
+ * No fim de semana só há duas: nada é esperado ali, e o menu não pode deixar
+ * pôr falta num sábado — custaria a gratificação da quinzena inteira por um
+ * dia que ninguém devia trabalhar. Num dia de afastamento, férias ou sumiço,
+ * "presente" é lançar que a pessoa veio trabalhar: apagar devolveria o dia ao
+ * período (ADR 0020).
+ */
+export function dayOptions(day: DayTally): readonly DayOption[] {
+  if (day.weekend) {
+    const worked = day.status === 'WORKED';
+    return [
+      {
+        choice: 'FULL',
+        status: 'WORKED',
+        waived: false,
+        key: 'P',
+        label: 'Trabalhou',
+        mark: markOf('WORKED', false),
+        warning: '',
+        current: worked,
+      },
+      {
+        choice: 'NONE',
+        status: 'WEEKEND',
+        waived: false,
+        key: 'Delete',
+        label: 'Folga',
+        mark: markOf('WEEKEND', false),
+        warning: '',
+        current: !worked,
+      },
+    ];
   }
-  // O abono vem logo depois do que ele abona, nos dois casos, porque é esse o
-  // gesto de quem acabou de lançar um feriado.
-  if (day.status === 'ABSENT') {
-    return day.waived ? 'SICK_NOTE' : 'ABSENCE_WAIVED';
-  }
-  if (day.status === 'SICK_NOTE') return 'HALF_DAY';
-  if (day.status === 'HALF_DAY') {
-    return day.waived ? 'NONE' : 'HALF_DAY_WAIVED';
-  }
-  return 'ABSENCE';
+  return WEEKDAY_OPTIONS.map((option) => ({
+    choice:
+      option.choice === 'NONE' && LEAVE.has(day.status)
+        ? 'FULL'
+        : option.choice,
+    status: option.status,
+    waived: option.waived,
+    key: option.key,
+    label:
+      option.choice === 'NONE'
+        ? 'Presente'
+        : option.waived
+          ? `${statusLabel(option.status)} abonada`
+          : statusLabel(option.status),
+    mark: markOf(option.status, option.waived),
+    warning: option.warning,
+    current: day.status === option.status && day.waived === option.waived,
+  }));
 }
 
 /**
- * O mesmo ciclo, andando para trás: o clique errado se desfaz com um gesto só,
- * em vez de dar a volta inteira. Falta abonada volta a falta, falta volta a
- * presente, e presente volta à meia abonada, que é o fim do ciclo.
- *
- * No fim de semana o ciclo tem dois passos, então para trás é o mesmo que para
- * a frente — e continua sem poder pôr falta num sábado.
+ * A opção que uma tecla lança, ou `undefined` se a tecla não é de lançamento.
+ * Maiúscula ou minúscula, tanto faz; no fim de semana, Delete e Backspace
+ * são a folga.
  */
-export function previousChoice(day: DayTally): EntryChoice {
-  if (day.weekend) return nextChoice(day);
-  if (day.status === 'ABSENT') return day.waived ? 'ABSENCE' : 'NONE';
-  if (day.status === 'SICK_NOTE') return 'ABSENCE_WAIVED';
-  if (day.status === 'HALF_DAY') {
-    return day.waived ? 'HALF_DAY' : 'SICK_NOTE';
-  }
-  return 'HALF_DAY_WAIVED';
+export function optionForKey(
+  day: DayTally,
+  key: string,
+): DayOption | undefined {
+  const pressed = (key === 'Backspace' ? 'Delete' : key).toUpperCase();
+  return dayOptions(day).find((option) => option.key.toUpperCase() === pressed);
 }
 
 /** The decisions the screen must not get wrong, so they live here and are

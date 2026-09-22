@@ -373,13 +373,36 @@ possível, mas obriga a manter o original aberto ao lado.
 O que apareceu com a instância real em uso, pedido pelo dono do produto.
 
 - [x] **voltar um passo no dia** — o clique direito, ou Shift+clique, desfaz o
-      último clique na grade, sem dar a volta inteira no ciclo.
+      último clique na grade, sem dar a volta inteira no ciclo. *Substituído
+      pelo menu do dia ([ADR 0026](adr/0026-menu-do-dia.md)), que vai direto a
+      qualquer estado.*
 - [x] **o dia abonado paga a diária a quem é do regime próprio com carteira** —
       os demais perdem o dia; o vínculo passa a ser congelado no fechamento
       ([ADR 0007](adr/0007-o-abono.md), revisto).
 - [x] **afastado, férias e sumido** — períodos da pessoa que tiram a presença
       do dia vazio; nenhum paga, só o sumido zera a gratificação, e afastado e
       sumido tiram a cesta ([ADR 0020](adr/0020-afastado-ferias-sumido.md)).
+
+### A nova interface
+
+Proposta pelo dono do produto em 2026-09-21, com desenhos do painel, da
+apuração e da ficha da pessoa. Entra aos pedaços, a apuração primeiro — é a
+tela usada o dia inteiro —, cada pedaço terminado. Só para o computador do
+escritório; a tela de celular continua fora (abaixo).
+
+- [x] **lançar o dia por menu e por letra** — o clique abre o menu do dia, as
+      letras lançam direto e as setas andam pela grade; o ciclo do clique saiu
+      ([ADR 0026](adr/0026-menu-do-dia.md)).
+- [ ] **a apuração com cabeçalho e grade nova** — os números da obra no topo,
+      o dia de hoje em destaque, a falta abonada distinta da falta também no
+      visual.
+- [ ] **a coluna lateral da apuração** — atenção nesta obra, adiantamentos e
+      as últimas alterações da quinzena.
+- [ ] **a ficha da pessoa**, num painel lateral — os dias, como se chega ao
+      valor, a observação e onde esteve.
+- [ ] **o painel da empresa** — a quinzena, o que pede atenção antes de fechar,
+      as obras e os documentos, com o resumo calculado na API.
+- [ ] **Pessoas, Fechamentos e Documentos** no menu do topo.
 
 ---
 
@@ -397,3 +420,4 @@ escrito.
 | Ferramentas de transição do original | `conferir-fontes`, scripts de migração e ligar/desligar o regime de conferência: aqui o modelo nasceu no formato final |
 | Importação dos dados do original | Decisão do dono do produto — o cadastro recomeça pela tela |
 | App mobile, notificações, integração contábil | Nunca estiveram no escopo |
+| Tela para celular | Decisão do dono do produto: a instância é usada no computador do escritório, e a nova interface é desenhada para ele |

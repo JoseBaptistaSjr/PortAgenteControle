@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   LEGEND,
   canRecord,
-  nextChoice,
-  previousChoice,
+  dayOptions,
+  optionForKey,
   statusDetail,
   statusMark,
   statusTitle,
@@ -54,37 +54,76 @@ describe('what a day looks like', () => {
   });
 });
 
-describe('what a click means next', () => {
-  it('starts from presence, because presence is what an empty workday is', () => {
-    // Only the exception is written down, so the cycle records one and the
-    // last step deletes it instead of writing another.
-    expect(nextChoice(day({ status: 'WORKED', halfDays: 2 }))).toBe('ABSENCE');
-    expect(nextChoice(day({ status: 'ABSENT' }))).toBe('ABSENCE_WAIVED');
-    expect(nextChoice(day({ status: 'ABSENT', waived: true }))).toBe(
-      'SICK_NOTE',
-    );
-    expect(nextChoice(day({ status: 'SICK_NOTE' }))).toBe('HALF_DAY');
-    expect(nextChoice(day({ status: 'HALF_DAY', halfDays: 1 }))).toBe(
-      'HALF_DAY_WAIVED',
-    );
-    expect(
-      nextChoice(day({ status: 'HALF_DAY', halfDays: 1, waived: true })),
-    ).toBe('NONE');
+describe('o que se pode lançar num dia útil', () => {
+  const choices = (each: DayTally) =>
+    dayOptions(each).map((option) => [option.key, option.label, option.choice]);
+
+  it('são seis opções, cada uma com a sua letra', () => {
+    expect(choices(day({ status: 'WORKED', halfDays: 2 }))).toEqual([
+      ['P', 'Presente', 'NONE'],
+      ['F', 'Falta', 'ABSENCE'],
+      ['B', 'Falta abonada', 'ABSENCE_WAIVED'],
+      ['A', 'Atestado', 'SICK_NOTE'],
+      ['M', 'Meia diária', 'HALF_DAY'],
+      ['N', 'Meia diária abonada', 'HALF_DAY_WAIVED'],
+    ]);
   });
 
-  it('marks an exception on a pending day', () => {
-    // The encarregado reports the faltas before the office checks the site.
-    expect(nextChoice(day({ status: 'PENDING' }))).toBe('ABSENCE');
+  it('"presente" apaga o lançamento: o dia vazio já vale presença', () => {
+    expect(optionForKey(day({ status: 'ABSENT' }), 'p')?.choice).toBe('NONE');
   });
 
-  it('never puts a falta on a weekend, whatever the click', () => {
-    // Nothing was expected on a Saturday, so an absence there is meaningless —
-    // and it would cost the bonus of the whole fortnight.
-    const saturday = { weekend: true } as const;
-    expect(nextChoice(day({ status: 'WEEKEND', ...saturday }))).toBe('FULL');
+  it('marca o que o dia já é', () => {
+    const current = (each: DayTally) =>
+      dayOptions(each).find((option) => option.current)?.key;
+    expect(current(day({ status: 'WORKED', halfDays: 2 }))).toBe('P');
+    expect(current(day({ status: 'ABSENT' }))).toBe('F');
+    expect(current(day({ status: 'ABSENT', waived: true }))).toBe('B');
     expect(
-      nextChoice(day({ status: 'WORKED', halfDays: 2, ...saturday })),
-    ).toBe('NONE');
+      current(day({ status: 'HALF_DAY', halfDays: 1, waived: true })),
+    ).toBe('N');
+    // Dia que ainda não chegou não é nenhuma das opções.
+    expect(current(day({ status: 'PENDING' }))).toBeUndefined();
+  });
+
+  it('a falta e a meia diária dizem, antes, que custam a gratificação', () => {
+    const warning = (key: string) =>
+      optionForKey(day({ status: 'WORKED', halfDays: 2 }), key)?.warning;
+    expect(warning('F')).toMatch(/zera a gratificação da quinzena inteira/);
+    expect(warning('M')).toMatch(/zera a gratificação da quinzena inteira/);
+    expect(warning('B')).toMatch(/não zera a gratificação/);
+    expect(warning('P')).toBe('');
+  });
+
+  it('a letra vale maiúscula ou minúscula, e o resto das teclas não lança', () => {
+    const today = day({ status: 'WORKED', halfDays: 2 });
+    expect(optionForKey(today, 'f')?.choice).toBe('ABSENCE');
+    expect(optionForKey(today, 'F')?.choice).toBe('ABSENCE');
+    expect(optionForKey(today, 'x')).toBeUndefined();
+    expect(optionForKey(today, 'Enter')).toBeUndefined();
+    // Apagar só existe no fim de semana; no dia útil, é o "presente".
+    expect(optionForKey(today, 'Delete')).toBeUndefined();
+  });
+});
+
+describe('o que se pode lançar no fim de semana', () => {
+  const saturday = { weekend: true } as const;
+
+  it('só trabalhou ou folga — o menu não deixa pôr falta num sábado', () => {
+    const options = dayOptions(day({ status: 'WEEKEND', ...saturday }));
+    expect(options.map((option) => [option.key, option.choice])).toEqual([
+      ['P', 'FULL'],
+      ['Delete', 'NONE'],
+    ]);
+    expect(
+      optionForKey(day({ status: 'WEEKEND', ...saturday }), 'F'),
+    ).toBeUndefined();
+  });
+
+  it('Delete e Backspace são a folga', () => {
+    const worked = day({ status: 'WORKED', halfDays: 2, ...saturday });
+    expect(optionForKey(worked, 'Delete')?.choice).toBe('NONE');
+    expect(optionForKey(worked, 'Backspace')?.choice).toBe('NONE');
   });
 });
 
@@ -98,58 +137,12 @@ describe('afastado, férias e sumido, na grade', () => {
     );
   });
 
-  it('o primeiro clique no dia lança que a pessoa veio trabalhar', () => {
+  it('"presente" lança que a pessoa veio trabalhar, e não apaga', () => {
     // O que se lança à mão vence o período: quem estava de férias e veio
-    // trabalhar num dia tem o dia lançado — e o ciclo segue daí.
+    // trabalhar num dia tem o dia lançado. Apagar devolveria o dia ao período.
     for (const status of ['AFASTADO', 'FERIAS', 'SUMIDO'] as const) {
-      expect(nextChoice(day({ status })), status).toBe('FULL');
+      expect(optionForKey(day({ status }), 'P')?.choice, status).toBe('FULL');
     }
-    // No fim da volta, apagar o lançamento devolve o dia ao período.
-    expect(previousChoice(day({ status: 'SUMIDO' }))).toBe('HALF_DAY_WAIVED');
-  });
-});
-
-describe('voltar um passo', () => {
-  const CYCLE = [
-    day({ status: 'WORKED', halfDays: 2 }),
-    day({ status: 'ABSENT' }),
-    day({ status: 'ABSENT', waived: true }),
-    day({ status: 'SICK_NOTE' }),
-    day({ status: 'HALF_DAY', halfDays: 1 }),
-    day({ status: 'HALF_DAY', halfDays: 1, waived: true }),
-  ];
-  /** O que cada escolha vira, na grade, para comparar com o passo de antes. */
-  const CHOICE_OF: readonly string[] = [
-    'NONE',
-    'ABSENCE',
-    'ABSENCE_WAIVED',
-    'SICK_NOTE',
-    'HALF_DAY',
-    'HALF_DAY_WAIVED',
-  ];
-
-  it('desfaz exatamente o passo para a frente, em todo ponto do ciclo', () => {
-    CYCLE.forEach((each, index) => {
-      const before = CHOICE_OF[(index - 1 + CYCLE.length) % CYCLE.length];
-      expect(previousChoice(each), each.status).toBe(before);
-    });
-  });
-
-  it('falta volta a presente, e falta abonada volta a falta', () => {
-    expect(previousChoice(day({ status: 'ABSENT' }))).toBe('NONE');
-    expect(previousChoice(day({ status: 'ABSENT', waived: true }))).toBe(
-      'ABSENCE',
-    );
-  });
-
-  it('no fim de semana continua sem poder pôr falta', () => {
-    const saturday = { weekend: true } as const;
-    expect(previousChoice(day({ status: 'WEEKEND', ...saturday }))).toBe(
-      'FULL',
-    );
-    expect(
-      previousChoice(day({ status: 'WORKED', halfDays: 2, ...saturday })),
-    ).toBe('NONE');
   });
 });
 
@@ -168,8 +161,10 @@ describe('the abono, on the grid', () => {
     ).toBe('20/08/2026 — Meia diária abonada (não zera a gratificação)');
   });
 
-  it('is offered right after the falta, which is the gesture of a holiday', () => {
-    expect(nextChoice(day({ status: 'ABSENT' }))).toBe('ABSENCE_WAIVED');
+  it('tem letra própria no menu, com o mesmo símbolo da grade', () => {
+    const abonada = optionForKey(day({ status: 'ABSENT' }), 'B');
+    expect(abonada?.mark).toBe('⊘');
+    expect(abonada?.label).toBe('Falta abonada');
   });
 });
 
