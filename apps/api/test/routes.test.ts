@@ -50,6 +50,7 @@ const ROTAS = [
   'GET /periodos/:periodId/obras/:siteId/funcionarios/:workerId/recibo',
   'GET /periodos/:periodId/obras/:siteId/funcionarios/:workerId/recibo.pdf',
   'GET /periodos/:periodId/obras/:siteId/recibos.pdf',
+  'GET /periodos/:periodId/obras/:siteId/resumo',
   'GET /periodos/:periodId/relatorio-fechamento',
   'GET /periodos/:periodId/relatorio-fechamento.pdf',
   'GET /periodos/:periodId/relatorio-remuneracao',

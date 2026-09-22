@@ -6,6 +6,7 @@ import type {
   PeriodTallyView,
   ReceiptView,
   SiteDetails,
+  SiteSummaryView,
   SiteSummary,
   CompanyPeriod,
   HistoryLine,
@@ -254,6 +255,10 @@ export const api = {
 
   tally: (periodId: string, siteId: string) =>
     request<PeriodTallyView>(`/periodos/${periodId}/obras/${siteId}/apuracao`),
+
+  /** Os números da obra na quinzena, para o topo da apuração. */
+  summary: (periodId: string, siteId: string) =>
+    request<SiteSummaryView>(`/periodos/${periodId}/obras/${siteId}/resumo`),
 
   calculation: (periodId: string, siteId: string) =>
     request<CalculationView>(`/periodos/${periodId}/obras/${siteId}/calculo`),

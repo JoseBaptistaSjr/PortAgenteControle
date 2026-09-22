@@ -75,6 +75,8 @@ describe('o que o relatório conta', () => {
     const [section] = report.sections;
     expect(section?.totals).toEqual({
       people: 2,
+      // 6 dias de Alfa e 8,5 de Bravo, em meias: 12 + 17.
+      workedHalfDays: 29,
       absentDays: 2,
       waivedDays: 1,
       sickNoteDays: 1,
@@ -84,6 +86,7 @@ describe('o que o relatório conta', () => {
     expect(report.totals).toEqual(section?.totals);
     // As diárias saem no formato do sistema: meia diária é meia.
     expect(section?.lines[1]?.workedDays).toBe('8,5');
+    expect(section?.lines[0]?.workedDays).toBe('6');
   });
 });
 

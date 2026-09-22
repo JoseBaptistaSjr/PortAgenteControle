@@ -621,6 +621,78 @@ withDatabase('the API over a seeded database', () => {
     });
   });
 
+  it('o resumo da obra bate com os dois relatórios, obra por obra', async () => {
+    // O topo da apuração não soma nada: lê as mesmas seções que os papéis
+    // imprimem. Se um dia divergirem, é aqui que aparece.
+    const fechamento = (
+      await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/relatorio-fechamento`,
+      })
+    ).json() as {
+      sections: ReadonlyArray<{
+        siteName: string;
+        totals: Record<string, number>;
+        lines: ReadonlyArray<{ attention: readonly string[] }>;
+      }>;
+    };
+    const sites = (
+      await app.inject({ method: 'GET', url: '/obras' })
+    ).json() as ReadonlyArray<{ id: string; name: string }>;
+
+    for (const site of sites) {
+      const section = fechamento.sections.find(
+        (each) => each.siteName === site.name,
+      );
+      if (section === undefined) continue;
+      const remuneracao = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/relatorio-remuneracao?obra=${site.id}`,
+        })
+      ).json() as {
+        sections: ReadonlyArray<{
+          totals: { people: number; toReceive: { cents: number } };
+        }>;
+      };
+      const resumo = (
+        await app.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/obras/${site.id}/resumo`,
+        })
+      ).json() as Record<string, unknown> & { toReceive: { cents: number } };
+
+      expect(resumo, site.id).toMatchObject({
+        absentDays: section.totals['absentDays'],
+        waivedDays: section.totals['waivedDays'],
+        sickNoteDays: section.totals['sickNoteDays'],
+        partialDays: section.totals['partialDays'],
+        bonusForfeited: section.lines.filter((line) =>
+          line.attention.includes('GRATIFICACAO_PERDIDA'),
+        ).length,
+        people: remuneracao.sections[0]?.totals.people,
+      });
+      expect(resumo.toReceive.cents, site.id).toBe(
+        remuneracao.sections[0]?.totals.toReceive.cents,
+      );
+    }
+  });
+
+  it('o resumo diz quanto falta para fechar, na medida da recusa', async () => {
+    const resumo = (
+      await app.inject({
+        method: 'GET',
+        url: `/periodos/${OPEN_PERIOD}/obras/${SITE}/resumo`,
+      })
+    ).json() as Record<string, unknown>;
+    // Hoje é 26/08: faltam 27, 28 e 31.
+    expect(resumo).toMatchObject({
+      workdaysLeft: 3,
+      closableFrom: '31/08/2026',
+      closableNow: false,
+    });
+  });
+
   it('recusa fechar antes do último dia, e diz quantos faltam', async () => {
     // Um dia que ainda não chegou fica pendente e não paga nada: fechar antes
     // deixaria esses dias sem pagar para sempre.
@@ -631,7 +703,8 @@ withDatabase('the API over a seeded database', () => {
     });
     expect(response.statusCode).toBe(400);
     expect((response.json() as { erro: string }).erro).toMatch(
-      /termina em 31\/08\/2026: faltam 5 dias/,
+      // 27, 28 e 31: a mesma medida que o cabeçalho da apuração mostra.
+      /termina em 31\/08\/2026: faltam 3 dias úteis/,
     );
   });
 

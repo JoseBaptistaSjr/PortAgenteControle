@@ -8,6 +8,7 @@ import type { SiteId, WorkerId } from './ids.js';
 import type { WageBase } from './wage-base.js';
 import type { WorkDate } from './work-date.js';
 import * as WorkDates from './work-date.js';
+import type { HalfDays } from './worked-days.js';
 import * as WorkedDays from './worked-days.js';
 
 /**
@@ -45,6 +46,8 @@ export interface ReportLine {
 
 export interface ReportTotals {
   readonly people: number;
+  /** As diárias apuradas na obra, em meias — só os dias passados nela. */
+  readonly workedHalfDays: HalfDays;
   readonly absentDays: number;
   readonly waivedDays: number;
   readonly sickNoteDays: number;
@@ -133,6 +136,13 @@ function section(period: Period, site: ReportSite): ReportSection {
     lines,
     totals: {
       people: lines.length,
+      workedHalfDays: WorkedDays.sum(
+        site.people.flatMap((person) =>
+          person.tally.days
+            .filter((day) => !day.elsewhere)
+            .map((day) => day.halfDays),
+        ),
+      ),
       absentDays: count(lines, (each) => each.absentDays),
       waivedDays: count(lines, (each) => each.waivedDays),
       sickNoteDays: count(lines, (each) => each.sickNoteDays),
@@ -252,6 +262,7 @@ function count(
 function sum(totals: readonly ReportTotals[]): ReportTotals {
   return {
     people: totals.reduce((all, each) => all + each.people, 0),
+    workedHalfDays: WorkedDays.sum(totals.map((each) => each.workedHalfDays)),
     absentDays: totals.reduce((all, each) => all + each.absentDays, 0),
     waivedDays: totals.reduce((all, each) => all + each.waivedDays, 0),
     sickNoteDays: totals.reduce((all, each) => all + each.sickNoteDays, 0),

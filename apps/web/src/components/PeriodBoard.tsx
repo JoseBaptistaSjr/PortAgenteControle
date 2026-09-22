@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { api } from '../api.js';
 import { AdvancesPanel } from './AdvancesPanel.js';
 import { DayMenu } from './DayMenu.js';
+import { SiteHeader } from './SiteHeader.js';
 import {
   LEGEND,
   canRecord,
@@ -18,6 +19,7 @@ import type {
   CalculationView,
   DayTally,
   PeriodTallyView,
+  SiteSummaryView,
 } from '../types.js';
 
 /**
@@ -89,6 +91,7 @@ export function PeriodBoard({
   const helpId = useId();
   const legendId = useId();
   const [calculation, setCalculation] = useState<CalculationView | undefined>();
+  const [summary, setSummary] = useState<SiteSummaryView | undefined>();
   const [advances, setAdvances] = useState<readonly AdvanceView[]>([]);
   const [busy, setBusy] = useState(false);
   // O dia que o teclado segura: só ele entra na ordem do Tab, e as setas o
@@ -112,6 +115,7 @@ export function PeriodBoard({
       // A conta aparece sempre: aberta, é prévia e diz isso; fechada, é a que
       // vale.
       setCalculation(await api.calculation(periodId, siteId));
+      setSummary(await api.summary(periodId, siteId));
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -301,18 +305,22 @@ export function PeriodBoard({
 
   return (
     <section aria-label="Apuração">
-      <h2>{view.period.site}</h2>
-      <p className="periodo">
-        {view.period.start} a {view.period.end} ·{' '}
-        {closed
-          ? archived
-            ? `fechada e arquivada em ${view.period.archivedOn ?? ''}`
-            : 'fechada'
-          : open
-            ? 'em apuração'
-            : 'não aberta'}{' '}
-        · hoje é {view.today}
-      </p>
+      <SiteHeader
+        siteName={view.period.site}
+        status={view.period.status}
+        archivedOn={view.period.archivedOn}
+        summary={summary}
+        links={{
+          receipts: api.receiptsPdfUrl(periodId, siteId),
+          closingReport: api.closingReportUrl(periodId),
+          wageReport: api.wageReportUrl(periodId, siteId),
+        }}
+        busy={busy}
+        onClose={() => void changeStatus(api.close)}
+        onReopen={reopen}
+        onArchive={() => void changeStatus(api.archive)}
+        onUnarchive={() => void changeStatus(api.unarchive)}
+      />
 
       {open && (
         <p className="ajuda" id={helpId}>
@@ -588,14 +596,6 @@ export function PeriodBoard({
             </a>
             , também como prévia.
           </p>
-          <button
-            type="button"
-            className="fechar"
-            disabled={busy}
-            onClick={() => void changeStatus(api.close)}
-          >
-            Fechar quinzena
-          </button>
         </>
       )}
       {closed && (
@@ -636,38 +636,11 @@ export function PeriodBoard({
             </a>
             .
           </p>
-          {archived ? (
-            <>
-              <p className="ajuda">
-                Arquivada: fora da lista do dia a dia, e fechada em tudo. Para
-                corrigir, desarquive antes — a correção acontece à vista.
-              </p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void changeStatus(api.unarchive)}
-              >
-                Desarquivar
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="reabrir"
-                disabled={busy}
-                onClick={reopen}
-              >
-                Reabrir quinzena
-              </button>{' '}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void changeStatus(api.archive)}
-              >
-                Arquivar
-              </button>
-            </>
+          {archived && (
+            <p className="ajuda">
+              Arquivada: fora da lista do dia a dia, e fechada em tudo. Para
+              corrigir, desarquive antes — a correção acontece à vista.
+            </p>
           )}
         </>
       )}

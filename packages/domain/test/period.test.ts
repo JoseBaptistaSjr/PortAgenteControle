@@ -82,13 +82,38 @@ describe('closing a period', () => {
         fortnight,
         WorkDates.workDate('2026-09-22'),
       ),
-    ).toThrow('A quinzena termina em 25/09/2026: faltam 3 dias.');
+    ).toThrow('A quinzena termina em 25/09/2026: faltam 3 dias úteis.');
     expect(() =>
       Periods.refuseClosingBeforeTheEnd(
         fortnight,
         WorkDates.workDate('2026-09-24'),
       ),
-    ).toThrow(/falta 1 dia\./);
+    ).toThrow(/falta 1 dia útil\./);
+  });
+
+  it('conta dias úteis, a mesma medida que a tela mostra', () => {
+    // Na sexta, 18/09: sete dias corridos até o dia 25, cinco úteis. O
+    // cabeçalho da apuração e a recusa dizem o mesmo número.
+    const friday = WorkDates.workDate('2026-09-18');
+    expect(Periods.workdaysLeft(fortnight, friday)).toBe(5);
+    expect(() => Periods.refuseClosingBeforeTheEnd(fortnight, friday)).toThrow(
+      /faltam 5 dias úteis/,
+    );
+  });
+
+  it('na quinzena que termina num domingo, os dias úteis acabam antes dela', () => {
+    const endsOnSunday = Periods.period(
+      WorkDates.workDate('2026-09-01'),
+      WorkDates.workDate('2026-09-13'),
+      'OPEN',
+    );
+    const friday = WorkDates.workDate('2026-09-11');
+    expect(Periods.workdaysLeft(endsOnSunday, friday)).toBe(0);
+    expect(() =>
+      Periods.refuseClosingBeforeTheEnd(endsOnSunday, friday),
+    ).toThrow(
+      'A quinzena termina em 13/09/2026: os dias úteis já passaram, mas ela só fecha a partir do último dia.',
+    );
   });
 
   it('lets it close on the last day itself, and on any day after', () => {

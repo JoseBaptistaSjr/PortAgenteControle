@@ -767,3 +767,83 @@ tbody th {
   border-radius: 5px;
   font-size: 0.85rem;
 }
+
+/* O topo da apuração: o caminho, a quinzena, as ações e os números da obra.
+   Os números vêm prontos da API — a tela não soma nada. */
+.topo-obra {
+  margin-bottom: 1rem;
+}
+
+.caminho {
+  font-size: 0.85rem;
+  color: #5f5b54;
+}
+
+.topo-obra-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem 1.5rem;
+  margin: 0.3rem 0 0.9rem;
+}
+
+.topo-obra-linha h2 {
+  margin: 0 0 0.2rem;
+}
+
+.topo-obra-linha .periodo {
+  margin: 0;
+}
+
+.topo-obra-linha .selo {
+  margin-right: 0.4rem;
+}
+
+.topo-obra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.topo-obra-acoes .fechar,
+.topo-obra-acoes .reabrir {
+  margin-top: 0;
+}
+
+.numeros-obra {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.numero-obra {
+  padding: 0.6rem 0.8rem;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+}
+
+.numero-obra dt {
+  color: #5f5b54;
+  font-size: 0.8rem;
+}
+
+.numero-obra dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.numero-obra .valor {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.numero-obra .detalhe {
+  color: #5f5b54;
+  font-size: 0.8rem;
+}

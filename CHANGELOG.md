@@ -21,6 +21,25 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A apuração ganhou um topo com os números da obra
+
+**Data:** 2026-09-22
+
+O alto da apuração passou a dizer, de uma vez, de onde se veio (*Obras / obra /
+quinzena*), em que pé a quinzena está (*em apuração · faltam 3 dias úteis*), o
+que se pode fazer com ela — recibos, relatório de fechamento, remuneração da
+obra, fechar, reabrir, arquivar — e os números da obra: pessoas, diárias
+apuradas, faltas, quem perdeu a gratificação e o total a receber. Os números
+são os mesmos que os relatórios de fechamento e de remuneração imprimem: a
+tela não soma nada.
+
+O botão de fechar diz quando libera — *Fechar quinzena · libera em
+31/08/2026* — e a recusa de fechar antes do tempo passou a contar **dias
+úteis**, a mesma medida do topo: antes ela dizia "faltam 5 dias" onde o topo
+diria 3.
+
+---
+
 ## O dia da grade passou a se lançar por menu e por letra
 
 **Data:** 2026-09-21

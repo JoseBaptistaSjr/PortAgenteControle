@@ -78,12 +78,27 @@ export function covers(subject: Period, day: WorkDate): boolean {
 }
 
 /**
+ * Quantos dias úteis faltam até a quinzena poder fechar: os de segunda a
+ * sexta, depois de hoje e até o último dia dela.
+ *
+ * É a medida que a tela mostra e a que a recusa de fechar diz — uma só, para
+ * as duas não darem números diferentes para a mesma pergunta. Feriado não
+ * entra: ele é um abono da obra, e não um dia a menos no calendário.
+ */
+export function workdaysLeft(subject: Period, today: WorkDate): number {
+  if (!WorkDates.isBefore(today, subject.end)) return 0;
+  return WorkDates.range(WorkDates.nextDay(today), subject.end).filter(
+    (day) => !WorkDates.isWeekend(day),
+  ).length;
+}
+
+/**
  * Refuses to close a period whose last day has not come yet.
  *
  * Closing freezes the fortnight, and a day still ahead is a day nobody can
  * have looked at: it tallies as pending and pays nothing. Closing early would
  * leave those days unpaid for good — so the period closes from its last day
- * on, and the refusal says how many are left.
+ * on, and the refusal says how many working days are left.
  */
 export function refuseClosingBeforeTheEnd(
   subject: Period,
@@ -91,9 +106,12 @@ export function refuseClosingBeforeTheEnd(
 ): void {
   if (!WorkDates.isBefore(today, subject.end)) return;
 
-  const left = WorkDates.range(WorkDates.nextDay(today), subject.end).length;
+  const left = workdaysLeft(subject, today);
+  const end = WorkDates.format(subject.end);
   throw new DomainError(
-    `A quinzena termina em ${WorkDates.format(subject.end)}: ${left === 1 ? 'falta 1 dia' : `faltam ${left} dias`}. Feche a partir do último dia, para nenhum dia ficar sem pagar.`,
+    left === 0
+      ? `A quinzena termina em ${end}: os dias úteis já passaram, mas ela só fecha a partir do último dia.`
+      : `A quinzena termina em ${end}: ${left === 1 ? 'falta 1 dia útil' : `faltam ${left} dias úteis`}. Feche a partir do último dia, para nenhum dia ficar sem pagar.`,
   );
 }
 

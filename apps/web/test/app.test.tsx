@@ -339,6 +339,32 @@ const REGISTRATION = [
 const posted: Array<{ url: string; method: string; body: unknown }> = [];
 
 /**
+ * Os números da obra, como a API os manda — prontos. Um teste que precisa de
+ * outro estado troca aqui, e o `beforeEach` devolve o padrão.
+ */
+const SUMMARY_DEFAULT = {
+  dates: '16/08/2026 a 31/08/2026',
+  today: '26/08/2026',
+  people: 3,
+  calculated: 2,
+  outOfCalculation: 1,
+  missingWage: 0,
+  paidElsewhere: 0,
+  workedDays: '17,5',
+  sickNoteDays: 1,
+  absentDays: 2,
+  waivedDays: 1,
+  partialDays: 1,
+  bonusForfeited: 1,
+  toReceive: { cents: 123456, formatted: 'R$ 1.234,56' },
+  advance: { cents: 0, formatted: 'R$ 0,00' },
+  workdaysLeft: 3,
+  closableFrom: '31/08/2026',
+  closableNow: false,
+};
+let summary: Record<string, unknown> = SUMMARY_DEFAULT;
+
+/**
  * O que o painel inteiro lê, e que todo stub atende igual: a agenda, a lista de
  * fechamentos e o histórico. Sem isto, cada stub precisaria saber de cada
  * pedaço novo da tela inicial.
@@ -356,7 +382,9 @@ function shared(url: string): Response | undefined {
             ? WHEREABOUTS
             : url.endsWith('/checkpoints')
               ? CHECKPOINTS
-              : undefined;
+              : url.endsWith('/resumo')
+                ? summary
+                : undefined;
   return body === undefined ? undefined : new Response(JSON.stringify(body));
 }
 
@@ -398,6 +426,7 @@ function stubFetch(overrides: Record<string, unknown> = {}): void {
 }
 
 beforeEach(() => {
+  summary = SUMMARY_DEFAULT;
   posted.length = 0;
   // O endereço é estado global e sobrevive ao unmount: sem zerar, o teste
   // seguinte abriria na tela em que o anterior parou.
@@ -672,7 +701,7 @@ describe('recording, on the screen where the fortnight is lived', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
-    await screen.findByText(/hoje é 2026-08-26/);
+    await screen.findByText(/Hoje é 26\/08\/2026/);
   };
 
   it('abona o dia da obra inteira num gesto, depois de avisar', async () => {
@@ -951,7 +980,7 @@ describe('a observação do período', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
-    await screen.findByText(/hoje é 2026-08-26/);
+    await screen.findByText(/Hoje é 26\/08\/2026/);
   };
 
   it('mostra o recado da quinzena e grava ao sair do campo', async () => {
@@ -993,11 +1022,42 @@ describe('a observação do período', () => {
   });
 });
 
+describe('o topo da apuração', () => {
+  const openBoard = async (): Promise<void> => {
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+    await screen.findByText(/Hoje é 26\/08\/2026/);
+  };
+
+  it('mostra os números da obra como a API os manda, sem somar nada', async () => {
+    await openBoard();
+    const numbers = screen.getByLabelText('Os números da obra');
+    const text = numbers?.textContent ?? '';
+    expect(text).toContain('Pessoas3');
+    expect(text).toContain('2 no cálculo · 1 fora');
+    expect(text).toContain('Diárias apuradas17,5');
+    expect(text).toContain('e 1 atestado');
+    expect(text).toContain('Faltas2');
+    expect(text).toContain('1 abonada · 1 meia diária');
+    expect(text).toContain('Gratificação perdida1');
+    expect(text).toContain('A receber (prévia)R$ 1.234,56');
+    expect(text).toContain('sem adiantamento cobrado');
+  });
+
+  it('diz de onde se veio, e em que pé a quinzena está', async () => {
+    await openBoard();
+    expect(
+      screen.getByRole('navigation', { name: 'Caminho' }).textContent,
+    ).toBe('Obras / Obra Rua Inventada / 16/08/2026 a 31/08/2026');
+    expect(screen.getByText('Em apuração · valores são prévia')).toBeDefined();
+  });
+});
+
 describe('fechar é a revisão, e reabrir é para corrigir', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
-    await screen.findByText(/hoje é 2026-08-26/);
+    await screen.findByText(/Hoje é 26\/08\/2026/);
   };
 
   it('mostra os valores como prévia enquanto a quinzena está aberta', async () => {
@@ -1010,9 +1070,26 @@ describe('fechar é a revisão, e reabrir é para corrigir', () => {
     expect(screen.queryByText('Conferir obra')).toBeNull();
   });
 
-  it('fecha a quinzena com um clique', async () => {
+  it('antes do último dia, o botão diz quando libera — e não fecha', async () => {
     await openBoard();
-    screen.getByText('Fechar quinzena').click();
+    const fechar = screen.getByRole('button', { name: /Fechar quinzena/ });
+    expect(fechar.textContent).toBe('Fechar quinzena · libera em 31/08/2026');
+    expect(fechar.hasAttribute('disabled')).toBe(true);
+    // A mesma medida que a API usa ao recusar: dias úteis.
+    expect(screen.getByText(/faltam 3 dias úteis/)).toBeDefined();
+  });
+
+  it('fecha a quinzena com um clique, a partir do último dia', async () => {
+    summary = {
+      ...SUMMARY_DEFAULT,
+      today: '31/08/2026',
+      workdaysLeft: 0,
+      closableNow: true,
+    };
+    render(<App />);
+    (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
+    await screen.findByText(/já pode fechar/);
+    screen.getByRole('button', { name: 'Fechar quinzena' }).click();
 
     await waitFor(() => {
       expect(posted).toHaveLength(1);
@@ -1470,7 +1547,7 @@ describe('o adiantamento, cobrado por decisão', () => {
   const openBoard = async (): Promise<void> => {
     render(<App />);
     (await screen.findAllByText('16/08/2026 a 31/08/2026'))[0]?.click();
-    await screen.findByText(/hoje é 2026-08-26/);
+    await screen.findByText(/Hoje é 26\/08\/2026/);
   };
 
   it('mostra o que falta ao lado do que está sendo cobrado', async () => {
