@@ -21,6 +21,20 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Os adiantamentos viraram cartões na coluna lateral da apuração
+
+**Data:** 2026-09-22
+
+Os adiantamentos saíram da tabela embaixo da grade e foram para a coluna ao
+lado dela, um cartão por pessoa: o total, uma barra com o que já saiu dele, e
+a conta em três números — cobrado antes, nesta quinzena, e o que falta. A
+parcela desta quinzena se digita no próprio cartão.
+
+Registrar um adiantamento novo passou para o botão **+ Adiantar**, que abre o
+formulário só quando se pede. Na quinzena fechada, o cartão só mostra.
+
+---
+
 ## A apuração ganhou uma coluna lateral, que começa por quem pede atenção
 
 **Data:** 2026-09-22
