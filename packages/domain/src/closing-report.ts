@@ -5,6 +5,7 @@ import * as Employments from './employment.js';
 import type { Cents } from './money.js';
 import * as Money from './money.js';
 import type { Period } from './period.js';
+import * as Periods from './period.js';
 import type { SiteId, WorkerId } from './ids.js';
 import type { WageBase } from './wage-base.js';
 import type { WorkDate } from './work-date.js';
@@ -31,6 +32,19 @@ export interface ReportSection {
   readonly siteName: string;
   readonly lines: readonly ReportLine[];
   readonly totals: ReportTotals;
+  /** A presença da obra dia a dia, do primeiro ao último dia da quinzena. */
+  readonly daily: readonly DailyPresence[];
+}
+
+/**
+ * Um dia da obra: quantas diárias ela apurou nele, em meias — só dos dias
+ * passados nela —, e se é fim de semana ou ainda não chegou.
+ */
+export interface DailyPresence {
+  readonly day: WorkDate;
+  readonly workedHalfDays: HalfDays;
+  readonly weekend: boolean;
+  readonly pending: boolean;
 }
 
 export interface ReportLine {
@@ -160,6 +174,7 @@ function section(period: Period, site: ReportSite): ReportSection {
   return {
     siteName: site.siteName,
     lines,
+    daily: dailyOf(period, site.people),
     totals: {
       people: lines.length,
       workedHalfDays: WorkedDays.sum(
@@ -207,6 +222,29 @@ function line(
       ? Attendance.forfeitedOn(own)
       : undefined,
   };
+}
+
+function dailyOf(
+  period: Period,
+  people: readonly ReportPerson[],
+): readonly DailyPresence[] {
+  return Periods.daysOf(period).map((date) => {
+    const that = people.flatMap((person) =>
+      person.tally.days.filter(
+        (each) => WorkDates.compare(each.date, date) === 0,
+      ),
+    );
+    return {
+      day: date,
+      workedHalfDays: WorkedDays.sum(
+        that.filter((each) => !each.elsewhere).map((each) => each.halfDays),
+      ),
+      weekend: WorkDates.isWeekend(date),
+      // O dia que ainda não chegou é o mesmo para todos; quem está fora do
+      // vínculo ou afastado nele não o faz parecer apurado.
+      pending: that.some((each) => each.status === 'PENDING'),
+    };
+  });
 }
 
 function reasonsFor(

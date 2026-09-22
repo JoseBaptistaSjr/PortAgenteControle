@@ -80,6 +80,7 @@ export type {
   Attention,
   AttentionItem,
   ClosingReport,
+  DailyPresence,
   ReportLine,
   ReportPerson,
   ReportSection,

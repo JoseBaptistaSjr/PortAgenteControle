@@ -167,6 +167,7 @@ describe('o resumo de uma obra na quinzena', () => {
       toReceive: Money.ZERO,
       advance: Money.ZERO,
       attention: [],
+      daily: [],
     });
   });
 });

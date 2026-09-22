@@ -409,4 +409,26 @@ export type CompanyDashboard =
         /** "Charlie Fulano, Foxtrote Beltrano e mais 4". */
         readonly names: string;
       }>;
+      /** Cada obra ativa, com os números dela nesta quinzena. */
+      readonly sites: readonly SiteCardView[];
     };
+
+/** Uma obra no painel: os números do cartão e a presença dia a dia. */
+export interface SiteCardView {
+  readonly siteId: string;
+  readonly people: number;
+  readonly absentDays: number;
+  readonly sickNoteDays: number;
+  readonly toReceive: Amount;
+  readonly daily: ReadonlyArray<{
+    readonly day: string;
+    /** "26/08". */
+    readonly formatted: string;
+    /** As diárias do dia, no formato do sistema: "5,5". */
+    readonly workedDays: string;
+    readonly halfDays: number;
+    readonly weekend: boolean;
+    readonly pending: boolean;
+    readonly today: boolean;
+  }>;
+}

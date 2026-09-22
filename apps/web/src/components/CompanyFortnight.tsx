@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { api } from '../api.js';
 import type { CompanyDashboard } from '../types.js';
 
@@ -6,33 +6,24 @@ import type { CompanyDashboard } from '../types.js';
  * O alto do painel: a quinzena da empresa e o que pede atenção antes de
  * fechá-la.
  *
- * Os números vêm prontos de `/painel` — os relatórios de fechamento e de
+ * Os números vêm prontos de `/painel`, que o painel lê uma vez para o alto e
+ * para os cartões das obras — os relatórios de fechamento e de
  * remuneração da empresa inteira. Fechar daqui é o mesmo fechar da apuração:
  * a quinzena é da empresa, e fecha para todas as obras de uma vez.
  */
 export function CompanyFortnight({
+  dashboard,
   onChanged,
   onError,
 }: {
+  /** Indefinido enquanto carrega. */
+  readonly dashboard: CompanyDashboard | undefined;
   readonly onChanged: () => void;
   readonly onError: (message: string) => void;
 }): React.JSX.Element | null {
-  const [dashboard, setDashboard] = useState<CompanyDashboard | undefined>();
   const [busy, setBusy] = useState(false);
   const titleId = useId();
   const attentionId = useId();
-
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      setDashboard(await api.dashboard());
-    } catch (cause) {
-      onError(cause instanceof Error ? cause.message : String(cause));
-    }
-  }, [onError]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   if (dashboard === undefined) return null;
   if (dashboard.period === null) {
@@ -50,7 +41,6 @@ export function CompanyFortnight({
     setBusy(true);
     try {
       await api.close(periodId);
-      await load();
       onChanged();
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause));

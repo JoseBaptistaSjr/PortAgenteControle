@@ -1,4 +1,8 @@
-import type { ReportLine, ReportSection } from './closing-report.js';
+import type {
+  DailyPresence,
+  ReportLine,
+  ReportSection,
+} from './closing-report.js';
 import type { Cents } from './money.js';
 import * as Money from './money.js';
 import type { WageReportSection } from './wage-report.js';
@@ -33,6 +37,8 @@ export interface SiteSummary {
   readonly advance: Cents;
   /** Quem pede um olhar antes de fechar — as linhas do quadro de atenção. */
   readonly attention: readonly ReportLine[];
+  /** A presença dia a dia — vazia para a obra sem ninguém na quinzena. */
+  readonly daily: readonly DailyPresence[];
 }
 
 /**
@@ -64,5 +70,6 @@ export function siteSummary(
     attention: (happened?.lines ?? []).filter(
       (line) => line.attention.length > 0,
     ),
+    daily: happened?.daily ?? [],
   };
 }

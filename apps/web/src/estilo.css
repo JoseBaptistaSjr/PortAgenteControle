@@ -1414,3 +1414,142 @@ dialog.ficha::backdrop {
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+
+/* As obras em cartões, no painel: três por linha, e menos quando não cabe. */
+.obras-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.obra-cartao h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+}
+
+.etiqueta {
+  padding: 0.05rem 0.45rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--linha) 45%, transparent);
+  color: #5f5b54;
+  font-size: 0.8rem;
+}
+
+.barras {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  align-items: end;
+  height: 2.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barras li {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.barras li span {
+  display: block;
+  width: 100%;
+  min-height: 3px;
+  border-radius: 2px;
+  background: var(--trabalhou);
+}
+
+.barras li.fim-de-semana span,
+.barras li.vazio span {
+  background: var(--linha);
+}
+
+.barras li.por-vir span {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--linha),
+    var(--linha) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+}
+
+.barras li.hoje span {
+  outline: 2px solid var(--atestado);
+  outline-offset: 1px;
+}
+
+.barras-legenda {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.2rem 0 0.6rem;
+  color: #5f5b54;
+  font-size: 0.75rem;
+}
+
+.numeros-cartao {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.numeros-cartao dt {
+  color: #5f5b54;
+  font-size: 0.8rem;
+}
+
+.numeros-cartao dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.numeros-cartao .a-receber {
+  grid-column: 1 / -1;
+}
+
+.numeros-cartao .a-receber dd {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.obra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--linha);
+}
+
+.obra-acoes .principal {
+  border: 2px solid var(--tinta);
+  font-weight: 600;
+}
+
+.obra-quinzenas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.obra-quinzenas li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
