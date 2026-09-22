@@ -82,6 +82,7 @@ describe('o que o relatório conta', () => {
       sickNoteDays: 1,
       partialDays: 1,
       notes: 1,
+      advanceBalance: Money.ZERO,
     });
     expect(report.totals).toEqual(section?.totals);
     // As diárias saem no formato do sistema: meia diária é meia.
@@ -154,6 +155,24 @@ describe('quem trocou de obra dentro da quinzena', () => {
 
   it('e a empresa conta a pessoa e a falta uma vez só', () => {
     expect(report.totals).toMatchObject({ people: 1, absentDays: 1 });
+  });
+
+  it('e o saldo do adiantamento também, que vem igual nas duas obras', () => {
+    const owing = (where: typeof SITE): ReportPerson => ({
+      ...at(where),
+      advanceBalance: Money.brl(300),
+    });
+    const withAdvance = ClosingReports.closingReport(period, [
+      { siteId: SITE, siteName: 'Obra Rua Inventada', people: [owing(SITE)] },
+      {
+        siteId: OTHER,
+        siteName: 'Obra Travessa Fictícia',
+        people: [owing(OTHER)],
+      },
+    ]);
+    // Cada obra mostra o saldo de quem está nela; a empresa, uma vez.
+    expect(withAdvance.sections[0]?.totals.advanceBalance).toBe(Money.brl(300));
+    expect(withAdvance.totals.advanceBalance).toBe(Money.brl(300));
   });
 });
 
@@ -246,6 +265,7 @@ describe('o quadro de atenção', () => {
 
     expect(report.attention).toEqual([
       {
+        workerId: workerId('id-Bravo Beltrano'),
         siteName: 'Obra Rua Inventada',
         workerName: 'Bravo Beltrano',
         reasons: ['ADIANTAMENTO_EM_ABERTO'],

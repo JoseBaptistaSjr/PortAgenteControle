@@ -101,6 +101,11 @@ export function overlaps(
  * as duas não darem números diferentes para a mesma pergunta. Feriado não
  * entra: ele é um abono da obra, e não um dia a menos no calendário.
  */
+/** Os dias úteis da quinzena inteira — de segunda a sexta, feriado incluído. */
+export function workdays(subject: Period): number {
+  return daysOf(subject).filter((day) => !WorkDates.isWeekend(day)).length;
+}
+
 export function workdaysLeft(subject: Period, today: WorkDate): number {
   if (!WorkDates.isBefore(today, subject.end)) return 0;
   return WorkDates.range(WorkDates.nextDay(today), subject.end).filter(

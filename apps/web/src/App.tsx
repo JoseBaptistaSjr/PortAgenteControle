@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import { CompanyFortnight } from './components/CompanyFortnight.js';
 import { PeriodBoard } from './components/PeriodBoard.js';
 import { RegistrationScreen } from './components/RegistrationScreen.js';
 import { CompanyScreen } from './components/CompanyScreen.js';
@@ -100,6 +101,13 @@ export function App(): React.JSX.Element {
             fechar
           </button>
         </p>
+      )}
+
+      {route.name === 'sites' && (
+        <CompanyFortnight
+          onChanged={() => void loadSites()}
+          onError={setError}
+        />
       )}
 
       {route.name === 'sites' && (

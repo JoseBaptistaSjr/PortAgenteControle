@@ -107,6 +107,8 @@ export * as WageReports from './wage-report.js';
 
 export type { SiteSummary } from './site-summary.js';
 export { siteSummary } from './site-summary.js';
+export type { AttentionGroup, CompanySummary } from './company-summary.js';
+export { companySummary } from './company-summary.js';
 
 export type {
   BasketLine,

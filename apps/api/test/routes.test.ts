@@ -43,6 +43,7 @@ const ROTAS = [
   'GET /obras/:siteId/folha-semanal.pdf',
   'GET /obras/:siteId/folhas-da-semana.pdf',
   'GET /obras/:siteId/funcionarios',
+  'GET /painel',
   'GET /periodos',
   'GET /periodos/:periodId/obras/:siteId/adiantamentos',
   'GET /periodos/:periodId/obras/:siteId/apuracao',

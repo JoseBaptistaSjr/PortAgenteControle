@@ -2,6 +2,7 @@ import type {
   BasketLine,
   BasketReport,
   Cents,
+  CompanySummary,
   DayTally,
   MonthlyReport,
   Period,
@@ -20,7 +21,8 @@ import {
   WorkDates,
   WorkedDays,
 } from '@portagentecontrole/domain';
-import { attentionText } from './attention.js';
+import { attentionGroup, attentionText } from './attention.js';
+import { MONTHS } from './pdf/basket-pdf.js';
 import type { RegistrationRecord } from './repository.js';
 
 /**
@@ -325,4 +327,53 @@ export function siteSummary(
       bonusLost: line.attention.includes('GRATIFICACAO_PERDIDA'),
     })),
   };
+}
+
+/**
+ * A quinzena da empresa no painel: as datas, em que pé está, os números e o
+ * quadro de atenção agrupado. `alsoOpen` diz quantas outras quinzenas estão
+ * abertas ao mesmo tempo — o painel mostra a mais antiga, que é a que fecha
+ * primeiro.
+ */
+export function companySummary(
+  record: { readonly id: string; readonly period: Period },
+  subject: CompanySummary,
+  today: WorkDate,
+  alsoOpen: number,
+): Record<string, unknown> {
+  const of = record.period;
+  const workdays = Periods.workdays(of);
+  const left = Periods.workdaysLeft(of, today);
+  return {
+    period: {
+      id: record.id,
+      title: fortnightTitle(of),
+      dates: `${WorkDates.format(of.start)} a ${WorkDates.format(of.end)}`,
+      status: of.status,
+    },
+    alsoOpen,
+    today: WorkDates.format(today),
+    workdays,
+    workdaysPassed: workdays - left,
+    workdaysLeft: left,
+    closableFrom: WorkDates.format(of.end),
+    closableNow: !WorkDates.isBefore(today, of.end),
+    people: subject.people,
+    toReceive: amount(subject.toReceive),
+    advanceBalance: amount(subject.advanceBalance),
+    attention: subject.attention.map(attentionGroup),
+  };
+}
+
+/**
+ * A quinzena por extenso, como o painel a titula: "16 a 31 de agosto", ou
+ * "27 de agosto a 11 de setembro" quando vira o mês.
+ */
+export function fortnightTitle(of: Period): string {
+  const start = WorkDates.partsOf(of.start);
+  const end = WorkDates.partsOf(of.end);
+  const month = (number: number): string => MONTHS[number - 1] ?? '';
+  return start.month === end.month
+    ? `${String(start.day)} a ${String(end.day)} de ${month(end.month)}`
+    : `${String(start.day)} de ${month(start.month)} a ${String(end.day)} de ${month(end.month)}`;
 }

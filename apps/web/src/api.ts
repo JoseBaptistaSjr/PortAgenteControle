@@ -8,6 +8,7 @@ import type {
   SiteDetails,
   SiteSummaryView,
   SiteSummary,
+  CompanyDashboard,
   CompanyPeriod,
   HistoryLine,
   SiteChange,
@@ -111,6 +112,9 @@ export const api = {
 
   /** Todos os fechamentos da empresa, os arquivados inclusive. */
   periods: () => request<readonly CompanyPeriod[]>('/periodos'),
+
+  /** O painel da empresa: a quinzena em apuração e o que pede atenção. */
+  dashboard: () => request<CompanyDashboard>('/painel'),
 
   /** A empresa que emite o recibo. */
   company: () => request<CompanyView>('/empresa'),

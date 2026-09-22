@@ -379,3 +379,34 @@ export interface RegistrationView {
     readonly end: string | null;
   }>;
 }
+
+/** A quinzena da empresa no painel, pronta: a tela não soma nada. */
+export type CompanyDashboard =
+  | { readonly period: null }
+  | {
+      readonly period: {
+        readonly id: string;
+        /** "16 a 31 de agosto". */
+        readonly title: string;
+        readonly dates: string;
+        readonly status: PeriodSummary['status'];
+      };
+      /** Outras quinzenas abertas ao mesmo tempo; o painel mostra a mais antiga. */
+      readonly alsoOpen: number;
+      readonly today: string;
+      readonly workdays: number;
+      readonly workdaysPassed: number;
+      readonly workdaysLeft: number;
+      readonly closableFrom: string;
+      readonly closableNow: boolean;
+      readonly people: number;
+      readonly toReceive: Amount;
+      readonly advanceBalance: Amount;
+      readonly attention: ReadonlyArray<{
+        readonly reason: string;
+        readonly label: string;
+        readonly count: number;
+        /** "Charlie Fulano, Foxtrote Beltrano e mais 4". */
+        readonly names: string;
+      }>;
+    };

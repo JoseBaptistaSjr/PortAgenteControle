@@ -195,3 +195,18 @@ describe('um trecho que toca a quinzena', () => {
     expect(Periods.overlaps(fortnight, d('2026-09-01'), undefined)).toBe(false);
   });
 });
+
+describe('os dias úteis da quinzena', () => {
+  it('conta de segunda a sexta, do primeiro ao último dia', () => {
+    // 16 a 31/08/2026: 17 a 21, 24 a 28 e 31.
+    expect(
+      Periods.workdays(
+        Periods.period(
+          WorkDates.workDate('2026-08-16'),
+          WorkDates.workDate('2026-08-31'),
+          'OPEN',
+        ),
+      ),
+    ).toBe(11);
+  });
+});
