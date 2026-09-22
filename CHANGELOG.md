@@ -21,6 +21,20 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O logo grande passou a ser reduzido na tela, antes de subir
+
+**Data:** 2026-09-21
+
+Uma foto usada como logo — uma imagem de celular de 3000 × 2000, com mais de
+1 MB — era recusada pela API, e a pessoa tinha de reduzir a imagem por fora.
+Agora a tela reduz sozinha para até 300 pixels de altura — o dobro do que o
+recibo usa para imprimir o logo nítido — e diz de quanto para quanto reduziu.
+PNG continua PNG, com a transparência; JPEG continua JPEG; o logo que já cabe
+sobe intacto. O limite de tamanho continua sendo o da API, que recusa com a
+mesma frase de antes o que ainda passar dele.
+
+---
+
 ## A grade ganhou uma legenda dos símbolos
 
 **Data:** 2026-09-21
