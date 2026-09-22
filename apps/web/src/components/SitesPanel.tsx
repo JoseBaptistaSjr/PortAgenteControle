@@ -1,16 +1,11 @@
-import type { CompanyPeriod, SiteSummary } from '../types.js';
+import type { CompanyDashboard, CompanyPeriod, SiteSummary } from '../types.js';
 
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { defaultMonth } from '../basket-month.js';
 import { Agenda } from './Agenda.js';
+import { SiteCard } from './SiteCard.js';
 import { NewSite } from './SiteForm.js';
-
-const PERIOD_LABEL: Record<string, string> = {
-  NOT_OPENED: 'não aberta',
-  OPEN: 'em apuração',
-  CLOSED: 'fechada',
-};
 
 /**
  * Criar um fechamento.
@@ -243,12 +238,15 @@ function Archived({
 
 export function SitesPanel({
   sites,
+  dashboard,
   onOpen,
   onRegistration,
   onChanged,
   onError,
 }: {
   readonly sites: readonly SiteSummary[] | undefined;
+  /** O painel da empresa: a quinzena em apuração e os números de cada obra. */
+  readonly dashboard: CompanyDashboard | undefined;
   readonly onOpen: (periodId: string, siteId: string) => void;
   readonly onRegistration: (siteId: string) => void;
   readonly onChanged: () => void;
@@ -261,6 +259,12 @@ export function SitesPanel({
   }
 
   const active = sites.filter((site) => site.active);
+  const current =
+    dashboard !== undefined && dashboard.period !== null
+      ? dashboard
+      : undefined;
+  const currentPeriodId = current?.period.id;
+  const cards = current?.sites;
   const inactive = sites.filter((site) => !site.active);
 
   const open = async (periodId: string): Promise<void> => {
@@ -281,70 +285,22 @@ export function SitesPanel({
       <Sheets sites={sites} day={sheetDay} onDay={setSheetDay} />
       {sites.length > 0 && <Month sites={sites} />}
       {sites.length === 0 && <p>Nenhuma obra cadastrada.</p>}
-      {active.map((site) => (
-        <article key={site.id} className="obra">
-          <h2>
-            {site.name}
-            <button
-              type="button"
-              className="ver-cadastro"
-              onClick={() => onRegistration(site.id)}
-            >
-              cadastro
-            </button>
-            {site.sheetType === 'SEMANAL' && (
-              <a
-                className="ver-cadastro"
-                href={api.weeklySheetUrl(site.id, sheetDay)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                folha da semana
-              </a>
-            )}
-            {site.sheetType === 'DIARIA' && (
-              <>
-                <a
-                  className="ver-cadastro"
-                  href={api.dailySheetUrl(site.id, sheetDay)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  folha do dia
-                </a>
-                <a
-                  className="ver-cadastro"
-                  href={api.weekOfDailySheetsUrl(site.id, sheetDay)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  semana inteira
-                </a>
-              </>
-            )}
-          </h2>
-          <ul>
-            {site.periods.map((period) => (
-              <li key={period.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(period.id, site.id)}
-                >
-                  {period.formatted}
-                </button>
-                <span className={`selo selo-${period.status.toLowerCase()}`}>
-                  {PERIOD_LABEL[period.status] ?? period.status}
-                </span>
-                {period.status === 'NOT_OPENED' && (
-                  <button type="button" onClick={() => void open(period.id)}>
-                    Abrir
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
+      {active.length > 0 && (
+        <section className="obras-cartoes" aria-label="Obras ativas">
+          {active.map((site) => (
+            <SiteCard
+              key={site.id}
+              site={site}
+              card={cards?.find((each) => each.siteId === site.id)}
+              currentPeriodId={currentPeriodId}
+              sheetDay={sheetDay}
+              onOpen={onOpen}
+              onOpenPeriod={(periodId) => void open(periodId)}
+              onRegistration={onRegistration}
+            />
+          ))}
+        </section>
+      )}
       {inactive.length > 0 && (
         <section className="inativas" aria-label="Obras inativas">
           <h3>Obras inativas</h3>

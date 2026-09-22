@@ -21,6 +21,22 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## As obras do painel viraram cartões, com a presença de cada dia
+
+**Data:** 2026-09-22
+
+Cada obra ativa é um cartão no painel: o tipo de folha e como a frequência
+chega; uma barra por dia da quinzena em apuração, da altura das diárias
+apuradas — o fim de semana baixo, o dia vazio em cinza, o que ainda não chegou
+tracejado e hoje contornado —; as pessoas, as faltas e os atestados, e o total
+a receber. São os mesmos números do topo da apuração da obra.
+
+**Apurar** abre a quinzena em apuração daquela obra. O cadastro e as folhas
+continuam no cartão, e as outras quinzenas da obra, no pé dele — a fechada é
+onde estão os recibos. A obra sem ninguém na quinzena diz isso, sem zeros.
+
+---
+
 ## O painel abre com a quinzena da empresa e o que pede atenção antes de fechar
 
 **Data:** 2026-09-22

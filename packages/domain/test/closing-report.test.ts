@@ -91,6 +91,86 @@ describe('o que o relatório conta', () => {
   });
 });
 
+describe('a presença da obra dia a dia', () => {
+  // 01 a 12/09: o relógio está em 30/09, então nenhum dia está por vir.
+  const report = ClosingReports.closingReport(period, [
+    site([
+      person('Alfa Fulano', {
+        entries: [Entries.absence(WORKER, day('2026-09-02'))],
+      }),
+      person('Bravo Beltrano', {
+        entries: [Entries.halfDay(WORKER, day('2026-09-02'))],
+      }),
+    ]),
+  ]);
+  const daily = report.sections[0]?.daily ?? [];
+
+  it('tem um dia para cada dia da quinzena', () => {
+    expect(daily).toHaveLength(12);
+    expect(daily[0]?.day).toEqual(day('2026-09-01'));
+  });
+
+  it('soma as diárias do dia, em meias', () => {
+    // 01/09: dois dias inteiros. 02/09: a falta e a meia diária.
+    expect(daily[0]?.workedHalfDays).toBe(4);
+    expect(daily[1]?.workedHalfDays).toBe(1);
+  });
+
+  it('marca o fim de semana, e nada está por vir depois do relógio', () => {
+    // 05/09 é sábado.
+    expect(daily[4]).toMatchObject({ weekend: true, workedHalfDays: 0 });
+    expect(daily.some((each) => each.pending)).toBe(false);
+  });
+
+  it('o dia por vir para todo mundo vem marcado', () => {
+    const early = ClosingReports.closingReport(period, [
+      site([
+        {
+          ...person('Alfa Fulano'),
+          tally: Attendance.tallyPeriod(
+            Periods.sitePeriod(period, SITE),
+            WORKER,
+            [],
+            fixedClock(day('2026-09-08')),
+            Employments.hire(day('2026-01-05'), SITE),
+          ),
+        },
+      ]),
+    ]);
+    const days = early.sections[0]?.daily ?? [];
+    expect(days[7]).toMatchObject({ pending: false, workedHalfDays: 2 });
+    expect(days[8]).toMatchObject({ pending: true, workedHalfDays: 0 });
+  });
+
+  it('e continua por vir quando alguém já saiu antes dele', () => {
+    // O dia ainda não chegou é o mesmo para todos: quem saiu no dia 03 tem os
+    // dias seguintes fora do vínculo, e não deixa o dia 09 parecer apurado.
+    const clock8 = fixedClock(day('2026-09-08'));
+    const left = Employments.dismiss(
+      Employments.hire(day('2026-01-05'), SITE),
+      day('2026-09-03'),
+    );
+    const tallyWith = (history: Employments.EmploymentHistory) =>
+      Attendance.tallyPeriod(
+        Periods.sitePeriod(period, SITE),
+        WORKER,
+        [],
+        clock8,
+        history,
+      );
+    const mixed = ClosingReports.closingReport(period, [
+      site([
+        {
+          ...person('Alfa Fulano'),
+          tally: tallyWith(Employments.hire(day('2026-01-05'), SITE)),
+        },
+        { ...person('Bravo Beltrano'), tally: tallyWith(left) },
+      ]),
+    ]);
+    expect(mixed.sections[0]?.daily[8]?.pending).toBe(true);
+  });
+});
+
 describe('o dia que custou a gratificação', () => {
   it('é o primeiro que zerou, e diz o que foi', () => {
     const report = ClosingReports.closingReport(period, [

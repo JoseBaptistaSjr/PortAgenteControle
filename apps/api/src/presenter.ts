@@ -377,3 +377,30 @@ export function fortnightTitle(of: Period): string {
     ? `${String(start.day)} a ${String(end.day)} de ${month(end.month)}`
     : `${String(start.day)} de ${month(start.month)} a ${String(end.day)} de ${month(end.month)}`;
 }
+
+/**
+ * Uma obra no painel: os números do cartão e a presença dia a dia, para as
+ * barras. A altura de cada barra é a tela que desenha; o número é daqui.
+ */
+export function siteCard(
+  siteId: string,
+  subject: SiteSummary,
+  today: WorkDate,
+): Record<string, unknown> {
+  return {
+    siteId,
+    people: subject.people,
+    absentDays: subject.absentDays,
+    sickNoteDays: subject.sickNoteDays,
+    toReceive: amount(subject.toReceive),
+    daily: subject.daily.map((each) => ({
+      day: each.day,
+      formatted: WorkDates.format(each.day).slice(0, 5),
+      workedDays: WorkedDays.format(each.workedHalfDays),
+      halfDays: each.workedHalfDays,
+      weekend: each.weekend,
+      pending: each.pending,
+      today: WorkDates.compare(each.day, today) === 0,
+    })),
+  };
+}

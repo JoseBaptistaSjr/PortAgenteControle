@@ -11,7 +11,7 @@ import { WhereaboutsScreen } from './components/WhereaboutsScreen.js';
 import { SitesPanel } from './components/SitesPanel.js';
 import { parseRoute, toHash } from './route.js';
 import type { Route } from './route.js';
-import type { SiteSummary } from './types.js';
+import type { CompanyDashboard, SiteSummary } from './types.js';
 
 export function App(): React.JSX.Element {
   const [sites, setSites] = useState<readonly SiteSummary[] | undefined>();
@@ -20,17 +20,24 @@ export function App(): React.JSX.Element {
   );
   const [error, setError] = useState<string | undefined>();
 
+  const [dashboard, setDashboard] = useState<CompanyDashboard | undefined>();
+
   const loadSites = useCallback(async () => {
     try {
       setSites(await api.sites());
+      // O painel e os cartões das obras mudam com as mesmas escritas.
+      setDashboard(await api.dashboard());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     }
   }, []);
 
+  // Ao voltar à porta da frente, relê: os números do painel mudam com o que
+  // se lançou na apuração.
+  const onFront = route.name === 'sites';
   useEffect(() => {
     void loadSites();
-  }, [loadSites]);
+  }, [loadSites, onFront]);
 
   // O botão de voltar do navegador tem de funcionar: numa tela de apuração,
   // voltar é o gesto mais repetido depois de clicar.
@@ -105,6 +112,7 @@ export function App(): React.JSX.Element {
 
       {route.name === 'sites' && (
         <CompanyFortnight
+          dashboard={dashboard}
           onChanged={() => void loadSites()}
           onError={setError}
         />
@@ -113,6 +121,7 @@ export function App(): React.JSX.Element {
       {route.name === 'sites' && (
         <SitesPanel
           sites={sites}
+          dashboard={dashboard}
           onOpen={(periodId, siteId) =>
             go({ name: 'period', periodId, siteId })
           }

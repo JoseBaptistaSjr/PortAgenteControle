@@ -4,6 +4,8 @@ import type {
   DayTally,
   MonthlyNote,
   MonthlyPerson,
+  Period,
+  SiteSummary,
 } from '@portagentecontrole/domain';
 import {
   Advances,
@@ -198,27 +200,35 @@ export function registerReports(
    * remuneração —, juntas pelo domínio: a tela não soma nada, e o que ela
    * mostra bate com os papéis. Obra sem ninguém na quinzena tem resumo zero.
    */
+  const siteSummaryOf = async (
+    periodId: string,
+    site: string,
+  ): Promise<{ summary: SiteSummary; period: Period }> => {
+    const record = await repository.sitePeriod(periodId, site);
+    const period = record.sitePeriod.period;
+    const happened = await closingSections(record.id, site);
+    const money = await wageSections(record.id, site);
+    return {
+      period,
+      summary: siteSummary(
+        happened.length === 0
+          ? undefined
+          : ClosingReports.closingReport(period, happened).sections[0],
+        money.length === 0
+          ? undefined
+          : WageReports.wageReport(period, money).sections[0],
+      ),
+    };
+  };
+
   app.get<{ Params: { periodId: string; siteId: string } }>(
     '/periodos/:periodId/obras/:siteId/resumo',
     async (request) => {
-      const { periodId, siteId: site } = request.params;
-      const record = await repository.sitePeriod(periodId, site);
-      const period = record.sitePeriod.period;
-      const happened = await closingSections(record.id, site);
-      const money = await wageSections(record.id, site);
-
-      return present.siteSummary(
-        siteSummary(
-          happened.length === 0
-            ? undefined
-            : ClosingReports.closingReport(period, happened).sections[0],
-          money.length === 0
-            ? undefined
-            : WageReports.wageReport(period, money).sections[0],
-        ),
-        period,
-        clock.today(),
+      const { summary, period } = await siteSummaryOf(
+        request.params.periodId,
+        request.params.siteId,
       );
+      return present.siteSummary(summary, period, clock.today());
     },
   );
 
@@ -241,12 +251,23 @@ export function registerReports(
       current.period,
       await wageSections(current.id, undefined),
     );
-    return present.companySummary(
-      current,
-      companySummary(happened, money),
-      clock.today(),
-      open.length - 1,
-    );
+    // Cada obra ativa, com os números dela na quinzena — o mesmo resumo do
+    // topo da apuração, para o cartão bater com a tela que ele abre.
+    const sites = [];
+    for (const site of await repository.sites()) {
+      if (!site.active) continue;
+      const { summary } = await siteSummaryOf(current.id, site.id);
+      sites.push(present.siteCard(site.id, summary, clock.today()));
+    }
+    return {
+      ...present.companySummary(
+        current,
+        companySummary(happened, money),
+        clock.today(),
+        open.length - 1,
+      ),
+      sites,
+    };
   });
 
   app.get<{ Params: { periodId: string }; Querystring: { obra?: string } }>(

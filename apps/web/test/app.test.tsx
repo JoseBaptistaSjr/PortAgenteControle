@@ -166,6 +166,53 @@ const DASHBOARD_DEFAULT = {
       names: 'Quilo Fulano',
     },
   ],
+  // Só a primeira obra tem números: a segunda ficou sem ninguém.
+  sites: [
+    {
+      siteId: 'obra-1',
+      people: 7,
+      absentDays: 2,
+      sickNoteDays: 1,
+      toReceive: { cents: 620440, formatted: 'R$ 6.204,40' },
+      daily: [
+        {
+          day: '2026-08-22',
+          formatted: '22/08',
+          workedDays: '0',
+          halfDays: 0,
+          weekend: true,
+          pending: false,
+          today: false,
+        },
+        {
+          day: '2026-08-26',
+          formatted: '26/08',
+          workedDays: '6,5',
+          halfDays: 13,
+          weekend: false,
+          pending: false,
+          today: true,
+        },
+        {
+          day: '2026-08-27',
+          formatted: '27/08',
+          workedDays: '0',
+          halfDays: 0,
+          weekend: false,
+          pending: true,
+          today: false,
+        },
+      ],
+    },
+    {
+      siteId: 'obra-2',
+      people: 0,
+      absentDays: 0,
+      sickNoteDays: 0,
+      toReceive: { cents: 0, formatted: 'R$ 0,00' },
+      daily: [],
+    },
+  ],
 };
 let dashboard: Record<string, unknown> = DASHBOARD_DEFAULT;
 
@@ -1195,6 +1242,48 @@ describe('o painel da empresa', () => {
     expect(posted[0]).toMatchObject({
       url: '/api/periodos/quinzena-2/fechamento',
       method: 'POST',
+    });
+  });
+
+  it('cada obra ativa é um cartão, com os números dela na quinzena', async () => {
+    render(<App />);
+    const card = await screen.findByRole('article', {
+      name: 'Obra Rua Inventada',
+    });
+    expect(
+      [...card.querySelectorAll('dl div')].map((each) => each.textContent),
+    ).toEqual([
+      'Pessoas7',
+      'Faltas · atestados2 · 1',
+      'A receber (prévia)R$ 6.204,40',
+    ]);
+    // Uma barra por dia, e cada uma diz o número — não só a altura.
+    const bars = within(
+      within(card).getByRole('list', { name: 'Presença dia a dia' }),
+    ).getAllByRole('listitem');
+    expect(bars.map((each) => each.getAttribute('aria-label'))).toEqual([
+      '22/08: 0 diárias',
+      '26/08: 6,5 diárias, hoje',
+      '27/08: ainda não chegou',
+    ]);
+    expect(bars[1]?.getAttribute('aria-current')).toBe('date');
+
+    // A obra sem ninguém na quinzena diz isso, e não mostra zeros.
+    const empty = screen.getByRole('article', {
+      name: 'Obra Travessa Fictícia',
+    });
+    expect(empty.textContent).toContain('Ninguém nesta obra na quinzena.');
+    expect(empty.querySelector('dl')).toBeNull();
+  });
+
+  it('Apurar abre a quinzena em apuração daquela obra', async () => {
+    render(<App />);
+    const card = await screen.findByRole('article', {
+      name: 'Obra Travessa Fictícia',
+    });
+    fireEvent.click(within(card).getByRole('button', { name: 'Apurar' }));
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/periodo/quinzena-2/obra/obra-2');
     });
   });
 

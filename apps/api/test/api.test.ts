@@ -757,6 +757,59 @@ withDatabase('the API over a seeded database', () => {
       count: 1,
       names: 'Quilo Fulano',
     });
+
+    // Um cartão por obra ativa, com os números do topo da apuração dela.
+    const active = (
+      (
+        await seedOnly.inject({ method: 'GET', url: '/obras' })
+      ).json() as Array<{
+        id: string;
+        active: boolean;
+      }>
+    ).filter((each) => each.active);
+    const cards = painel['sites'] as ReadonlyArray<{
+      siteId: string;
+      people: number;
+      absentDays: number;
+      sickNoteDays: number;
+      toReceive: unknown;
+      daily: ReadonlyArray<{
+        formatted: string;
+        halfDays: number;
+        weekend: boolean;
+        pending: boolean;
+        today: boolean;
+      }>;
+    }>;
+    expect(cards.map((each) => each.siteId).sort()).toEqual(
+      active.map((each) => each.id).sort(),
+    );
+    for (const card of cards) {
+      const resumo = (
+        await seedOnly.inject({
+          method: 'GET',
+          url: `/periodos/${OPEN_PERIOD}/obras/${card.siteId}/resumo`,
+        })
+      ).json() as Record<string, unknown>;
+      expect(card).toMatchObject({
+        people: resumo['people'],
+        absentDays: resumo['absentDays'],
+        sickNoteDays: resumo['sickNoteDays'],
+        toReceive: resumo['toReceive'],
+      });
+    }
+    // Os dezesseis dias, hoje marcado, e o que vem depois ainda por vir.
+    const daily = cards[0]?.daily ?? [];
+    expect(daily).toHaveLength(16);
+    expect(
+      daily.filter((each) => each.today).map((each) => each.formatted),
+    ).toEqual(['26/08']);
+    expect(daily.find((each) => each.formatted === '27/08')?.pending).toBe(
+      true,
+    );
+    expect(daily.find((each) => each.formatted === '22/08')?.weekend).toBe(
+      true,
+    );
   });
 
   it('o cálculo explica a conta de cada um em frases, para a ficha da pessoa', async () => {
