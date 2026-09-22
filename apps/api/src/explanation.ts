@@ -1,8 +1,4 @@
-import type {
-  PeriodTally,
-  WageBase,
-  WageBreakdown,
-} from '@portagentecontrole/domain';
+import type { WageBase, WageBreakdown } from '@portagentecontrole/domain';
 import { Money, WorkDates, WorkedDays } from '@portagentecontrole/domain';
 import { FORFEITED_BY } from './attention.js';
 import { WEEKDAYS } from './weekdays.js';
@@ -26,7 +22,6 @@ export interface ExplanationView {
  */
 export function explanation(
   base: WageBase,
-  tally: PeriodTally,
   breakdown: WageBreakdown,
 ): ExplanationView | null {
   if (breakdown.outOfCalculation || base.dailyWage === undefined) return null;
@@ -48,16 +43,12 @@ export function explanation(
     rounding: breakdown.roundedHalfCent
       ? `A conta dá ${Money.format(Money.subtract(breakdown.wages, Money.cents(1)))}5. Meio centavo arredonda para cima — ADR 0002.`
       : null,
-    bonus: bonusText(base, tally, breakdown),
+    bonus: bonusText(base, breakdown),
     bonusLost: breakdown.bonusForfeited,
   };
 }
 
-function bonusText(
-  base: WageBase,
-  tally: PeriodTally,
-  breakdown: WageBreakdown,
-): string {
+function bonusText(base: WageBase, breakdown: WageBreakdown): string {
   if (base.regime === 'SEM_GRATIFICACAO') return 'Sem gratificação no regime';
   const lost = breakdown.forfeitedOn;
   if (breakdown.bonusForfeited) {
@@ -65,6 +56,6 @@ function bonusText(
       ? 'Perdida'
       : `Perdida — ${FORFEITED_BY[lost.status]} em ${WEEKDAYS[WorkDates.dayOfWeek(lost.day)] ?? ''}, ${WorkDates.format(lost.day).slice(0, 5)}`;
   }
-  // Por dia inteiro trabalhado: nem o atestado nem a meia diária entram.
-  return `${String(tally.fullWorkedDays)} × ${Money.format(base.bonusPerDay)} — dias inteiros trabalhados`;
+  // Os dias que o cálculo pagou: nem o atestado nem a meia diária entram.
+  return `${String(breakdown.bonusDays)} × ${Money.format(base.bonusPerDay)} — dias inteiros trabalhados`;
 }

@@ -21,6 +21,18 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O recibo conta a gratificação pelos dias que ela pagou
+
+**Data:** 2026-09-22
+
+Numa quinzena com meia diária abonada, a linha da gratificação no recibo dizia
+*9,5 × R$ 10,00* ao lado de R$ 90,00 — a conta não fechava no papel. O valor
+sempre esteve certo: a meia diária não gera gratificação, e a conta usa só os
+dias inteiros. Agora o texto também usa: *9 × R$ 10,00*. Detalhes em
+[`docs/retrabalhos.md`](docs/retrabalhos.md).
+
+---
+
 ## A ficha da pessoa ganhou a observação e onde a pessoa esteve
 
 **Data:** 2026-09-22

@@ -55,6 +55,12 @@ export interface WageBreakdown {
   readonly roundedHalfCent: boolean;
   readonly bonus: Cents;
   /**
+   * How many full days the bonus was paid for — zero when there is none. The
+   * paper says "days × bonus per day", and the days have to be these: the
+   * days worked also count half days, which earn no bonus.
+   */
+  readonly bonusDays: number;
+  /**
    * True when an unexcused absence wiped the bonus for the whole period.
    *
    * A zero bonus alone does not say why: a base with no bonus and a period
@@ -150,6 +156,7 @@ export function calculate(
       wages: ZERO,
       roundedHalfCent: false,
       bonus: ZERO,
+      bonusDays: 0,
       bonusForfeited: false,
       forfeitedOn: undefined,
       allowance: ZERO,
@@ -178,10 +185,11 @@ export function calculate(
   // continua falso aqui — não há o que ter sido perdido.
   const bonusForfeited =
     base.regime !== 'SEM_GRATIFICACAO' && tally.forfeitingDays > 0;
-  const bonus =
+  const bonusDays =
     base.regime === 'SEM_GRATIFICACAO' || bonusForfeited
-      ? ZERO
-      : Money.scale(base.bonusPerDay, tally.fullWorkedDays, 1);
+      ? 0
+      : tally.fullWorkedDays;
+  const bonus = Money.scale(base.bonusPerDay, bonusDays, 1);
 
   const gross = Money.sum([wages, bonus, base.allowance]);
 
@@ -196,6 +204,7 @@ export function calculate(
     // um produto ímpar deixa meio centavo para arredondar.
     roundedHalfCent: (base.dailyWage * paidHalfDays) % 2 !== 0,
     bonus,
+    bonusDays,
     bonusForfeited,
     forfeitedOn: bonusForfeited
       ? Attendance.forfeitedOn(tally.days)
