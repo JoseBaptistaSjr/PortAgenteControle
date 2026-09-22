@@ -79,6 +79,28 @@ export interface DayTally {
   readonly elsewhere: boolean;
 }
 
+/** O dia que custou a gratificação da quinzena, e o que houve nele. */
+export interface ForfeitedOn {
+  readonly day: WorkDate;
+  readonly status: 'ABSENT' | 'HALF_DAY' | 'SUMIDO';
+}
+
+/**
+ * O primeiro dia que zera a gratificação — o que a custou, porque um só
+ * basta (ADR 0004). Indefinido quando nenhum dia zera.
+ */
+export function forfeitedOn(
+  days: readonly DayTally[],
+): ForfeitedOn | undefined {
+  const first = days.find((day) => day.forfeits);
+  return first !== undefined &&
+    (first.status === 'ABSENT' ||
+      first.status === 'HALF_DAY' ||
+      first.status === 'SUMIDO')
+    ? { day: first.date, status: first.status }
+    : undefined;
+}
+
 export interface PeriodTally {
   readonly days: readonly DayTally[];
   readonly workedHalfDays: HalfDays;

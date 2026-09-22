@@ -2,6 +2,7 @@ import type { Timesheet } from '@portagentecontrole/domain';
 import { WorkDates } from '@portagentecontrole/domain';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import type { PDFFont, PDFPage } from 'pdf-lib';
+import { WEEKDAYS } from '../weekdays.js';
 import { toWinAnsi, wrap } from './layout.js';
 
 /**
@@ -18,9 +19,6 @@ const MARGIN = 40;
 const INK = rgb(0.11, 0.11, 0.11);
 const FADED = rgb(0.42, 0.4, 0.37);
 const RULE = rgb(0.6, 0.58, 0.55);
-
-/** Nomes curtos dos dias, na ordem em que a semana é impressa. */
-const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
 
 interface Fonts {
   readonly regular: PDFFont;

@@ -9,6 +9,7 @@ import {
 } from '@portagentecontrole/domain';
 import type { Repository, SitePeriodRecord } from '../repository.js';
 import * as present from '../presenter.js';
+import { explanation } from '../explanation.js';
 import { receiptsPdf } from '../pdf/receipt-pdf.js';
 
 /**
@@ -53,6 +54,15 @@ export function registerWages(
               paidAt: siteNames.get(input.worker.siteId) ?? input.worker.siteId,
             };
           }
+          const tally = Attendance.tallyPeriod(
+            record.sitePeriod,
+            input.worker.id,
+            input.entries,
+            clock,
+            input.history,
+            input.leaves,
+          );
+          const calculated = Wages.calculate(base, tally, input.advance);
           return {
             id: input.worker.id,
             name: input.worker.name,
@@ -61,20 +71,9 @@ export function registerWages(
               base.dailyWage === undefined
                 ? null
                 : present.amount(base.dailyWage),
-            breakdown: present.breakdown(
-              Wages.calculate(
-                base,
-                Attendance.tallyPeriod(
-                  record.sitePeriod,
-                  input.worker.id,
-                  input.entries,
-                  clock,
-                  input.history,
-                  input.leaves,
-                ),
-                input.advance,
-              ),
-            ),
+            breakdown: present.breakdown(calculated),
+            // A mesma conta, aberta em frases para a ficha da pessoa.
+            explanation: explanation(base, tally, calculated),
           };
         }),
       };

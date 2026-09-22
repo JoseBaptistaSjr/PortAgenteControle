@@ -19,12 +19,14 @@ export const REASONS: Readonly<Record<Attention, string>> = {
   SUMIDO: 'sumido, sem informação',
 };
 
-const FORFEITED_BY: Readonly<Record<'ABSENT' | 'HALF_DAY' | 'SUMIDO', string>> =
-  {
-    ABSENT: 'falta',
-    HALF_DAY: 'meia diária',
-    SUMIDO: 'sumiço',
-  };
+/** O que houve no dia que custou a gratificação, numa palavra. */
+export const FORFEITED_BY: Readonly<
+  Record<'ABSENT' | 'HALF_DAY' | 'SUMIDO', string>
+> = {
+  ABSENT: 'falta',
+  HALF_DAY: 'meia diária',
+  SUMIDO: 'sumiço',
+};
 
 /**
  * Uma linha do quadro de atenção numa frase: os motivos, e, quando a

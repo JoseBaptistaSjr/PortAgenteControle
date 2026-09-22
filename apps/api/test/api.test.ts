@@ -678,6 +678,44 @@ withDatabase('the API over a seeded database', () => {
     }
   });
 
+  it('o cálculo explica a conta de cada um em frases, para a ficha da pessoa', async () => {
+    const explain = async (site: string): Promise<Map<string, unknown>> =>
+      new Map(
+        (
+          (
+            await app.inject({
+              method: 'GET',
+              url: `/periodos/${OPEN_PERIOD}/obras/${site}/calculo`,
+            })
+          ).json() as {
+            workers: ReadonlyArray<{ name: string; explanation: unknown }>;
+          }
+        ).workers.map((each) => [each.name, each.explanation] as const),
+      );
+    const obra3 = await explain('obra-3');
+    const obra1 = await explain(SITE);
+
+    // 7,5 × R$ 164,35 = R$ 1.232,625: o meio centavo sobe, e a ficha diz.
+    expect(obra3.get('Charlie Fulano')).toEqual({
+      wages: '7,5 × R$ 164,35 — 5,5 trabalhadas + 2 de atestado',
+      rounding:
+        'A conta dá R$ 1.232,625. Meio centavo arredonda para cima — ADR 0002.',
+      bonus: 'Sem gratificação no regime',
+      bonusLost: false,
+    });
+    expect(obra3.get('Lima Fulano')).toMatchObject({
+      rounding: null,
+      bonus: 'Perdida — falta em ter, 25/08',
+      bonusLost: true,
+    });
+    expect(obra1.get('Golfe Sicrano')).toMatchObject({
+      bonus: '6 × R$ 30,00 — dias inteiros trabalhados',
+      bonusLost: false,
+    });
+    // Fora do cálculo não tem conta a explicar.
+    expect(obra3.get('Índia Sicrano')).toBeNull();
+  });
+
   it('o resumo diz quem pede atenção, e o dia que custou a gratificação', async () => {
     const resumo = (
       await app.inject({

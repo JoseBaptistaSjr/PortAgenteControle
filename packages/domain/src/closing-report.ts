@@ -1,4 +1,5 @@
-import type { DayTally, PeriodTally } from './attendance.js';
+import type { DayTally, ForfeitedOn, PeriodTally } from './attendance.js';
+import * as Attendance from './attendance.js';
 import type { EmploymentHistory } from './employment.js';
 import * as Employments from './employment.js';
 import type { Cents } from './money.js';
@@ -48,12 +49,7 @@ export interface ReportLine {
    * primeiro: "perdeu a gratificação" sem dizer onde manda procurar na grade.
    * Só existe quando a gratificação foi perdida.
    */
-  readonly forfeitedOn:
-    | {
-        readonly day: WorkDate;
-        readonly status: 'ABSENT' | 'HALF_DAY' | 'SUMIDO';
-      }
-    | undefined;
+  readonly forfeitedOn: ForfeitedOn | undefined;
 }
 
 export interface ReportTotals {
@@ -174,7 +170,6 @@ function line(
   // contaria a mesma falta nas duas obras, e duas vezes na empresa.
   const own = person.tally.days.filter((day) => !day.elsewhere);
   const attention = reasonsFor(period, site.siteId, person);
-  const first = own.find((day) => day.forfeits);
   return {
     workerName: person.name,
     workedDays: WorkedDays.format(
@@ -186,14 +181,9 @@ function line(
     partialDays: countOf(own, (day) => day.status === 'HALF_DAY'),
     note: person.note,
     attention,
-    forfeitedOn:
-      attention.includes('GRATIFICACAO_PERDIDA') &&
-      first !== undefined &&
-      (first.status === 'ABSENT' ||
-        first.status === 'HALF_DAY' ||
-        first.status === 'SUMIDO')
-        ? { day: first.date, status: first.status }
-        : undefined,
+    forfeitedOn: attention.includes('GRATIFICACAO_PERDIDA')
+      ? Attendance.forfeitedOn(own)
+      : undefined,
   };
 }
 

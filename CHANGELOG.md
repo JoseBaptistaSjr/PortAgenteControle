@@ -21,6 +21,25 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## A ficha da pessoa mostra como a conta chega ao valor
+
+**Data:** 2026-09-22
+
+A ficha ganhou a conta aberta linha por linha: as diárias pagas, de onde
+saíram os dias — *7,5 × R$ 164,35 — 5,5 trabalhadas + 2 de atestado* —, a
+gratificação, o auxílio, o adiantamento cobrado nesta quinzena e o valor a
+receber, marcado como prévia enquanto a quinzena estiver aberta.
+
+Duas coisas que o recibo não diz, e que quem confere à mão precisa saber.
+Quando a diária arredonda meio centavo, a ficha mostra a conta exata: *A conta
+dá R$ 1.232,625. Meio centavo arredonda para cima.* E a gratificação perdida
+vem riscada, com o dia que a custou: *Perdida — falta em ter, 25/08*.
+
+Quem está fora do cálculo, ou é pago em outra obra, tem a ficha dizendo isso,
+sem R$ 0,00.
+
+---
+
 ## A apuração ganhou a ficha da pessoa, com os dias da quinzena
 
 **Data:** 2026-09-22

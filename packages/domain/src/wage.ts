@@ -1,4 +1,5 @@
-import type { PeriodTally } from './attendance.js';
+import type { ForfeitedOn, PeriodTally } from './attendance.js';
+import * as Attendance from './attendance.js';
 import { DomainError } from './errors.js';
 import type { Cents } from './money.js';
 import { ZERO } from './money.js';
@@ -46,6 +47,12 @@ export interface WageBreakdown {
   readonly outOfCalculation: boolean;
 
   readonly wages: Cents;
+  /**
+   * True when the wages lost half a cent to rounding: daily wage × half days
+   * ÷ 2 ended in half a cent, and it went up (ADR 0002). Whoever checks by hand
+   * gets the other cent, and needs to be told why the paper differs.
+   */
+  readonly roundedHalfCent: boolean;
   readonly bonus: Cents;
   /**
    * True when an unexcused absence wiped the bonus for the whole period.
@@ -55,6 +62,8 @@ export interface WageBreakdown {
    * need to tell one from the other, so the reason travels with the number.
    */
   readonly bonusForfeited: boolean;
+  /** The first day that wiped the bonus. Only when `bonusForfeited`. */
+  readonly forfeitedOn: ForfeitedOn | undefined;
   readonly allowance: Cents;
   /** Wages plus bonus plus allowance, before the advance comes off. */
   readonly gross: Cents;
@@ -139,8 +148,10 @@ export function calculate(
       paidHalfDays,
       waivedPaidHalfDays,
       wages: ZERO,
+      roundedHalfCent: false,
       bonus: ZERO,
       bonusForfeited: false,
+      forfeitedOn: undefined,
       allowance: ZERO,
       gross: ZERO,
       advance: ZERO,
@@ -181,8 +192,14 @@ export function calculate(
     paidHalfDays,
     waivedPaidHalfDays,
     wages,
+    // A diária é inteira em centavos; só a meia diária divide por dois, e só
+    // um produto ímpar deixa meio centavo para arredondar.
+    roundedHalfCent: (base.dailyWage * paidHalfDays) % 2 !== 0,
     bonus,
     bonusForfeited,
+    forfeitedOn: bonusForfeited
+      ? Attendance.forfeitedOn(tally.days)
+      : undefined,
     allowance: base.allowance,
     gross,
     advance: advance.now,
