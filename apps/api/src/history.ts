@@ -227,7 +227,7 @@ export function details(
   );
 }
 
-function asObject(value: unknown): Record<string, unknown> {
+export function asObject(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
@@ -255,4 +255,37 @@ function valueOf(key: string, value: unknown): string {
     return KINDS[value] ?? value;
   }
   return JSON.stringify(value);
+}
+
+/**
+ * A mesma linha, em uma frase curta, para quem olha uma obra: "Lançou um dia —
+ * Alfa Fulano, 21/08, falta abonada". O funcionário sai pelo nome, e não pelo
+ * identificador, e só o que diz o que aconteceu entra: pessoa, dia, lançamento
+ * e valor.
+ */
+export function brief(
+  record: Pick<HistoryRecord, 'label' | 'params' | 'body'>,
+  nameOf: (
+    record: Pick<HistoryRecord, 'params' | 'body'>,
+  ) => string | undefined,
+): string {
+  const body = asObject(record.body);
+  const day = text(asObject(record.params)['day']) ?? text(body['day']);
+  const kind = text(body['kind']);
+  const amount = body['amountCents'] ?? body['totalCents'];
+  const parts = [
+    nameOf(record),
+    day === undefined ? undefined : valueOf('day', day).slice(0, 5),
+    kind === undefined
+      ? undefined
+      : `${valueOf('kind', kind)}${body['waived'] === true ? ' abonada' : ''}`,
+    typeof amount === 'number' ? valueOf('amountCents', amount) : undefined,
+  ].filter((part): part is string => part !== undefined);
+  return parts.length === 0
+    ? record.label
+    : `${record.label} — ${parts.join(', ')}`;
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
 }

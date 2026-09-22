@@ -1039,3 +1039,19 @@ main.apuracao {
   flex: 1;
   min-width: 0;
 }
+
+/* As últimas alterações da obra: poucas linhas, a hora primeiro. */
+.alteracoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.alteracoes time {
+  color: #5f5b54;
+  font-variant-numeric: tabular-nums;
+}

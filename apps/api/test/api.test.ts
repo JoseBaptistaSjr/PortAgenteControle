@@ -2482,6 +2482,57 @@ withDatabase('the API over a seeded database', () => {
       });
     });
 
+    it('o da obra na quinzena traz só o que é dela, numa frase com o nome', async () => {
+      const escreve = async (
+        method: 'POST' | 'DELETE' | 'PUT',
+        url: string,
+        payload: Record<string, unknown> = {},
+      ): Promise<void> => {
+        const response = await app.inject({ method, url, payload });
+        expect(response.statusCode).toBeLessThan(300);
+      };
+      const obra1 = `/periodos/${OPEN_PERIOD}/obras/${SITE}`;
+      const obra2 = `/periodos/${OPEN_PERIOD}/obras/${SPARE_SITE}`;
+
+      await escreve('POST', `${obra1}/lancamentos`, {
+        workerId: WORKER,
+        day: '2026-08-21',
+        kind: 'ABSENCE',
+        waived: true,
+      });
+      await escreve('DELETE', `${obra1}/lancamentos/${WORKER}/2026-08-21`);
+      // Da outra obra: nem o lançamento, que diz a obra no endereço, nem a
+      // observação, que só diz a pessoa.
+      await escreve('POST', `${obra2}/lancamentos`, {
+        workerId: 'func-08',
+        day: '2026-08-21',
+        kind: 'SICK_NOTE',
+      });
+      await escreve('DELETE', `${obra2}/lancamentos/func-08/2026-08-21`);
+      const nota = (
+        (
+          await app.inject({ method: 'GET', url: `${obra2}/apuracao` })
+        ).json() as { workers: ReadonlyArray<{ id: string; note: string }> }
+      ).workers.find((each) => each.id === 'func-08')?.note;
+      const observacao = `/periodos/${OPEN_PERIOD}/funcionarios/func-08/observacao`;
+      await escreve('PUT', observacao, { text: 'conferir o atestado' });
+      await escreve('PUT', observacao, { text: nota ?? '' });
+
+      const linhas = (
+        await app.inject({ method: 'GET', url: `${obra1}/historico?limite=2` })
+      ).json() as ReadonlyArray<{ id: number; at: string; text: string }>;
+      expect(linhas.map((linha) => linha.text)).toEqual([
+        'Apagou o lançamento de um dia — Alfa Fulano, 21/08',
+        'Lançou um dia — Alfa Fulano, 21/08, falta abonada',
+      ]);
+
+      const errado = await app.inject({
+        method: 'GET',
+        url: `${obra1}/historico?limite=51`,
+      });
+      expect(errado.statusCode).toBe(400);
+    });
+
     it('sai do mais recente para o mais antigo, uma página por vez', async () => {
       const primeira = await historyOf('?limite=2');
       expect(primeira).toHaveLength(2);
