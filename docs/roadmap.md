@@ -410,6 +410,10 @@ escritório; a tela de celular continua fora (abaixo).
 - [x] **Pessoas, Fechamentos e Documentos** no menu do topo — com Painel,
       Obras e Histórico, cada um com endereço próprio; Pessoas lista a
       empresa inteira, com a obra de cada um e quem saiu.
+- [x] **o recibo três por folha** — no formato do recibo de papel que ele
+      substitui, com o texto corrido do `dominio.md` §8. O logo vai só no
+      recibo de quem é do regime próprio. Pedido no uso real: uma folha por
+      pessoa gastava o triplo de papel.
 
 ---
 

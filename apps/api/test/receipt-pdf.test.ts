@@ -3,9 +3,13 @@ import { PDFDocument } from 'pdf-lib';
 import type { Receipt } from '@portagentecontrole/domain';
 import { Money, WorkDates } from '@portagentecontrole/domain';
 import { inventedLogo } from '../seed/logo.js';
-import { receiptsPdf } from '../src/pdf/receipt-pdf.js';
+import { pack, receiptsPdf } from '../src/pdf/receipt-pdf.js';
 
-const receipt = (worker: string, withAdvance = false): Receipt =>
+const receipt = (
+  worker: string,
+  withAdvance = false,
+  withLogo = true,
+): Receipt =>
   ({
     companyName: 'Construtora Exemplo Ltda',
     place: 'CIDADE INVENTADA, 20/08/2026',
@@ -22,7 +26,8 @@ const receipt = (worker: string, withAdvance = false): Receipt =>
     total: withAdvance ? Money.brl(1239, 28) : Money.brl(1539, 28),
     totalInWords: 'mil duzentos e trinta e nove reais e vinte e oito centavos',
     statement:
-      'Recebi de Obra Rua Inventada a importância de R$ 1.239,28 (mil duzentos e trinta e nove reais e vinte e oito centavos), referente às diárias apuradas no período de 01/08/2026 a 15/08/2026, pelo que firmo o presente recibo.',
+      'RECEBI DE CONSTRUTORA EXEMPLO LTDA O VALOR DE R$ 1.444,28 (MIL QUATROCENTOS E QUARENTA E QUATRO REAIS E VINTE E OITO CENTAVOS) REFERENTE A 10,5 DIÁRIAS ENTRE OS DIAS 01/08/2026 A 15/08/2026. E O VALOR DE R$ 95,00 (NOVENTA E CINCO REAIS) COMO GRATIFICAÇÃO. RESULTANDO NO TOTAL DE R$ 1.539,28 (MIL QUINHENTOS E TRINTA E NOVE REAIS E VINTE E OITO CENTAVOS).',
+    withLogo,
     notice:
       'Documento de conferência: apuração de diárias, sem encargos, tributos ou retenções. Não substitui folha de pagamento nem documento legal.',
   }) satisfies Receipt;
@@ -37,14 +42,29 @@ describe('the receipt as a sheet', () => {
     expect(bytes.byteLength).toBeGreaterThan(500);
   });
 
-  it('gives each person a page of their own, in the order handed over', async () => {
-    // Um maço por obra, uma folha por pessoa: é assim que são assinados.
-    const bytes = await receiptsPdf([
-      receipt('Alfa Fulano'),
-      receipt('Bravo Beltrano', true),
-      receipt('Charlie Sicrano'),
-    ]);
-    expect(await pageCount(bytes)).toBe(3);
+  it('põe três recibos por folha, na ordem em que vieram', async () => {
+    // O recibo de papel que este substitui cabe três numa A4: uma folha por
+    // pessoa gastava o triplo de papel para dizer a mesma coisa.
+    const bytes = await receiptsPdf(
+      [
+        receipt('Alfa Fulano'),
+        receipt('Bravo Beltrano', true),
+        receipt('Charlie Sicrano'),
+      ],
+      { bytes: inventedLogo(), type: 'image/png' },
+    );
+    expect(await pageCount(bytes)).toBe(1);
+
+    const four = await receiptsPdf(
+      [
+        receipt('Alfa Fulano'),
+        receipt('Bravo Beltrano'),
+        receipt('Charlie Sicrano'),
+        receipt('Delta Fulano'),
+      ],
+      { bytes: inventedLogo(), type: 'image/png' },
+    );
+    expect(await pageCount(four)).toBe(2);
   });
 
   it('writes Portuguese without choking on the accents', async () => {
@@ -68,22 +88,39 @@ describe('the receipt as a sheet', () => {
     expect(await pageCount(bytes)).toBe(1);
   });
 
-  it('imprime o logo da empresa quando há um', async () => {
-    // O logo é embutido uma vez e usado nas páginas; sem ele, a folha sai
-    // igual, e continua sendo recibo.
-    const logo = inventedLogo();
-    const comLogo = await receiptsPdf([receipt('Alfa Fulano')], {
-      bytes: logo,
-      type: 'image/png',
-    });
+  it('imprime o logo só no recibo de quem o leva', async () => {
+    // O logo é embutido uma vez e usado nos recibos do regime próprio; quem
+    // não leva sai sem ele, e continua sendo recibo.
+    const logo = { bytes: inventedLogo(), type: 'image/png' };
+    const comLogo = await receiptsPdf([receipt('Alfa Fulano')], logo);
     const semLogo = await receiptsPdf([receipt('Alfa Fulano')]);
+    const quemNaoLeva = await receiptsPdf(
+      [receipt('Alfa Fulano', false, false)],
+      logo,
+    );
 
     expect(await pageCount(comLogo)).toBe(1);
     expect(comLogo.byteLength).toBeGreaterThan(semLogo.byteLength);
+    expect(quemNaoLeva.byteLength).toBeLessThan(comLogo.byteLength);
   });
 
   it('says there is nothing to sign instead of handing over an empty file', async () => {
     const bytes = await receiptsPdf([]);
     expect(await pageCount(bytes)).toBe(1);
+  });
+});
+
+describe('onde cada recibo cai', () => {
+  it('enche a folha e passa para a próxima', () => {
+    expect(pack([200, 200, 200, 200], 700, 30)).toEqual([0, 0, 0, 1]);
+  });
+
+  it('nunca parte um recibo entre duas folhas', () => {
+    // O terceiro cabia pela metade no que sobrou: vai inteiro para a próxima.
+    expect(pack([300, 300, 300], 700, 30)).toEqual([0, 0, 1]);
+  });
+
+  it('põe na folha, sozinho, o recibo maior que ela', () => {
+    expect(pack([800, 100], 700, 30)).toEqual([0, 1]);
   });
 });

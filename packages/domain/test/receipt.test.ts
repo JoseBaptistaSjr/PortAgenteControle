@@ -14,6 +14,7 @@ import { company } from '../src/company.js';
 import { site } from '../src/site.js';
 import * as WorkDates from '../src/work-date.js';
 import { wageBase } from '../src/wage-base.js';
+import type { WageRegime } from '../src/wage-base.js';
 import * as Wages from '../src/wage.js';
 import { worker } from '../src/worker.js';
 import * as Employments from '../src/employment.js';
@@ -60,6 +61,7 @@ const build = (options: {
   readonly from?: string;
   readonly to?: string;
   readonly bond?: Bond;
+  readonly regime?: WageRegime;
 }) => {
   const status = options.status ?? 'CLOSED';
   const period =
@@ -77,7 +79,7 @@ const build = (options: {
     Money.brl(137, 55),
     options.bonusPerDay ?? Money.brl(0),
     options.allowance ?? Money.brl(0),
-    'PROPRIO',
+    options.regime ?? 'PROPRIO',
     options.bond ?? 'NAO_INFORMADO',
   );
   const tally = Attendance.tallyPeriod(
@@ -294,13 +296,12 @@ describe('the wording', () => {
     // The ordinary fortnight: closed, nothing written down, ten workdays paid.
     const receipt = build({});
 
-    // Quem paga é a empresa, e é o nome dela que abre a frase; a obra diz de
-    // onde vieram as diárias.
+    // Quem paga é a empresa, e é o nome dela que abre a frase. Em
+    // maiúsculas, como o recibo de papel que este substitui.
     expect(receipt.statement).toBe(
-      'Recebi de Construtora Exemplo Ltda a importância de R$ 1.375,50 ' +
-        '(mil trezentos e setenta e cinco reais e cinquenta centavos), ' +
-        'referente às diárias apuradas na obra Obra Rua Inventada no período ' +
-        'de 01/08/2026 a 15/08/2026, pelo que firmo o presente recibo.',
+      'RECEBI DE CONSTRUTORA EXEMPLO LTDA O VALOR DE R$ 1.375,50 ' +
+        '(MIL TREZENTOS E SETENTA E CINCO REAIS E CINQUENTA CENTAVOS) ' +
+        'REFERENTE A 10 DIÁRIAS ENTRE OS DIAS 01/08/2026 A 15/08/2026.',
     );
     expect(receipt.companyName).toBe('Construtora Exemplo Ltda');
     // A praça e a data fecham o documento, e a cidade vai em maiúsculas.
@@ -320,7 +321,81 @@ describe('the wording', () => {
     expect(text).toContain('Período: 03/08/2026 a 04/08/2026');
     expect(text).toContain('Total bruto: R$ 275,10');
     expect(text).toContain('Adiantamento: -R$ 20,00');
-    expect(text).toContain('duzentos e cinquenta e cinco reais e dez centavos');
+    expect(text).toContain('DUZENTOS E CINQUENTA E CINCO REAIS E DEZ CENTAVOS');
     expect(text).toContain('Assinatura: ');
+  });
+
+  it('diz uma diária, no singular, e a meia como ela é contada', () => {
+    expect(build({ from: '2026-08-03' }).statement).toContain(
+      'REFERENTE A 1 DIÁRIA ENTRE OS DIAS 03/08/2026 A 03/08/2026.',
+    );
+    const half = build({
+      from: '2026-08-03',
+      to: '2026-08-04',
+      entries: [Entries.halfDay(WORKER_ID, day('2026-08-04'))],
+    });
+    expect(half.statement).toContain('REFERENTE A 1,5 DIÁRIAS');
+  });
+
+  it('dá a cada parcela o seu extenso, e fecha com o total quando há mais de uma', () => {
+    // O extenso é o que vale. Com diárias, gratificação e auxílio na mesma
+    // frase, o total que a pessoa recebe precisa do dele — senão nenhum
+    // extenso do papel diz quanto ela levou.
+    const receipt = build({
+      from: '2026-08-03',
+      to: '2026-08-04',
+      bonusPerDay: Money.brl(10),
+      allowance: Money.brl(50),
+    });
+
+    expect(receipt.statement).toBe(
+      'RECEBI DE CONSTRUTORA EXEMPLO LTDA O VALOR DE R$ 275,10 ' +
+        '(DUZENTOS E SETENTA E CINCO REAIS E DEZ CENTAVOS) REFERENTE A 2 ' +
+        'DIÁRIAS ENTRE OS DIAS 03/08/2026 A 04/08/2026. E O VALOR DE R$ 20,00 ' +
+        '(VINTE REAIS) COMO GRATIFICAÇÃO. E O VALOR DE R$ 50,00 (CINQUENTA ' +
+        'REAIS) COMO AUXÍLIO. RESULTANDO NO TOTAL DE R$ 345,10 (TREZENTOS E ' +
+        'QUARENTA E CINCO REAIS E DEZ CENTAVOS).',
+    );
+  });
+
+  it('diz o adiantamento descontado, e o total é o que a pessoa recebe', () => {
+    // No recibo de papel o desconto era escrito à mão. Aqui ele vem no texto,
+    // como o `dominio.md` §8 manda, e o total que fecha o texto é o mesmo
+    // número que vai no alto.
+    const receipt = build({
+      from: '2026-08-03',
+      to: '2026-08-04',
+      advance: Money.brl(20),
+    });
+
+    expect(receipt.statement).toBe(
+      'RECEBI DE CONSTRUTORA EXEMPLO LTDA O VALOR DE R$ 275,10 ' +
+        '(DUZENTOS E SETENTA E CINCO REAIS E DEZ CENTAVOS) REFERENTE A 2 ' +
+        'DIÁRIAS ENTRE OS DIAS 03/08/2026 A 04/08/2026. E TIVE UM DESCONTO DE ' +
+        'R$ 20,00 (VINTE REAIS) REFERENTE A UM ADIANTAMENTO SALARIAL. ' +
+        'RESULTANDO NO TOTAL DE R$ 255,10 (DUZENTOS E CINQUENTA E CINCO REAIS ' +
+        'E DEZ CENTAVOS).',
+    );
+    expect(Money.format(receipt.total)).toBe('R$ 255,10');
+  });
+
+  it('diz o valor zero com o extenso, em vez de uma frase sem valor', () => {
+    const receipt = build({ from: '2026-08-01', to: '2026-08-02' });
+    expect(receipt.statement).toBe(
+      'RECEBI DE CONSTRUTORA EXEMPLO LTDA O VALOR DE R$ 0,00 (ZERO REAIS) ' +
+        'REFERENTE ÀS DIÁRIAS ENTRE OS DIAS 01/08/2026 A 02/08/2026.',
+    );
+  });
+});
+
+describe('a logo da empresa', () => {
+  it('vai só no recibo de quem é do regime próprio', () => {
+    // Decidido com o dono do produto: o regime, e não o vínculo. Um
+    // terceirizado do regime próprio leva a logo; um registrado sem
+    // gratificação, não.
+    expect(build({ bond: 'TERCEIRIZADO' }).withLogo).toBe(true);
+    expect(
+      build({ regime: 'SEM_GRATIFICACAO', bond: 'COM_CARTEIRA' }).withLogo,
+    ).toBe(false);
   });
 });

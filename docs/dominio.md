@@ -400,7 +400,7 @@ lançamento — e leva o **rodapé** da obra no pé.
 | Relatório mensal | agrega as quinzenas no mês do calendário, com a cesta de cada pessoa |
 | Relatório de cesta básica | elegíveis e não elegíveis, com motivo |
 | Relatório de remuneração | a fórmula da seção 5, por funcionário |
-| **Recibo** | um por funcionário, em PDF, agrupado por obra |
+| **Recibo** | um por funcionário, em PDF, agrupado por obra, três por folha |
 
 ### O relatório de fechamento
 
@@ -454,27 +454,37 @@ totais são a soma dos relatórios de fechamento delas.
 
 ### O recibo
 
-Esqueleto fixo com três cláusulas opcionais:
+Esqueleto fixo com quatro cláusulas opcionais:
 
 ```
                     RECIBO
                   R$ 1.500,00
 
-RECEBI DA CONSTRUTORA <EMPRESA> O VALOR DE R$ 1.500,00 (MIL E QUINHENTOS
-REAIS) REFERENTE A 10 DIÁRIAS ENTRE OS DIAS 17/08/2026 A 28/08/2026.
+RECEBI DE <EMPRESA> O VALOR DE R$ 1.500,00 (MIL E QUINHENTOS REAIS)
+REFERENTE A 10 DIÁRIAS ENTRE OS DIAS 17/08/2026 A 28/08/2026.
    ├─ opcional: E O VALOR DE R$ 300,00 (TREZENTOS REAIS) COMO GRATIFICAÇÃO.
-   └─ opcional: E TIVE UM DESCONTO DE R$ 340,00 (…) REFERENTE A UM
-      ADIANTAMENTO SALARIAL. RESULTANDO NO TOTAL DE R$ 260,00 (…).
+   ├─ opcional: E O VALOR DE R$ 50,00 (CINQUENTA REAIS) COMO AUXÍLIO.
+   ├─ opcional: E TIVE UM DESCONTO DE R$ 340,00 (…) REFERENTE A UM
+   │  ADIANTAMENTO SALARIAL.
+   └─ com qualquer uma das anteriores: RESULTANDO NO TOTAL DE R$ 1.510,00 (…).
 
-<CIDADE>, 28/08/2026.
+<CIDADE>, 28/08/2026
 _______________________________
 NOME DO FUNCIONÁRIO
 ```
 
 **Quem emite é a empresa**, e não a obra: o nome dela abre o texto — *"Recebi
-de …"* —, a cidade é a praça que fecha o documento ao lado da data de emissão, e
-o logo, quando houver, vai no alto. A obra aparece no corpo, porque diz de onde
-vieram as diárias.
+de …"* — e a cidade é a praça que fecha o documento ao lado da data de emissão.
+O valor no alto é o que a pessoa leva, e o extenso dele está sempre no texto:
+sozinho, quando só há diárias; no fecho, quando há mais de uma parcela.
+
+**Três por folha A4**, como o recibo de papel que este substitui: o texto
+corrido, sem a conta detalhada, que mora na tela e no relatório de
+remuneração. Um recibo nunca é partido entre duas folhas. O aviso de que o
+papel é de conferência vai uma vez por folha, no pé.
+
+**O logo da empresa vai só no recibo de quem é do regime `proprio`**. Pelo
+regime, e não pelo vínculo — decidido com o dono do produto em 2026-09-29.
 
 **Três recusas obrigatórias, e uma marca:**
 
