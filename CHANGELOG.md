@@ -21,6 +21,23 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## O recibo sai três por folha, e o logo só vai para o regime próprio
+
+**Data:** 2026-09-29
+
+O PDF de recibos põe três por folha A4, em vez de um, no formato do recibo de
+papel que o sistema substitui: logo, "RECIBO", o valor, o texto corrido em
+maiúsculas, a praça com a data e a assinatura. O texto é o esqueleto do
+`dominio.md` — gratificação, auxílio e o desconto do adiantamento entram como
+frases, cada uma com o seu extenso, e o total fecha o texto quando há mais de
+uma parcela. A obra e a conta detalhada saíram do papel e continuam na tela.
+
+O logo da empresa vai só no recibo de quem é do regime próprio. Recibo de
+quinzena aberta continua saindo como prévia, e o aviso de conferência vai uma
+vez por folha, no pé.
+
+---
+
 ## Pessoas ganhou tela própria no menu do topo
 
 **Data:** 2026-09-22

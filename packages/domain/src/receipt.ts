@@ -35,6 +35,8 @@ export interface Receipt {
   readonly statement: string;
   /** A praça e a data: "CIDADE INVENTADA, 19/09/2026". */
   readonly place: string;
+  /** Só o recibo de quem é do regime próprio leva a logo da empresa. */
+  readonly withLogo: boolean;
   readonly notice: string;
   /**
    * Present while the period is still open: the figures are a preview and can
@@ -124,8 +126,9 @@ export function receipt(input: ReceiptInput): Receipt {
     ...(Money.isZero(breakdown.advance) ? {} : { advance: breakdown.advance }),
     total,
     totalInWords: Words.spellAmount(total),
-    statement: statementOf(company, site, period, total),
+    statement: statementOf(company, period, breakdown),
     place: `${company.city.toLocaleUpperCase('pt-BR')}, ${WorkDates.format(issuedOn)}`,
+    withLogo: base.regime === 'PROPRIO',
     notice: NOTICE,
     ...(period.status === 'OPEN' ? { provisional: PROVISIONAL } : {}),
   };
@@ -167,23 +170,47 @@ function linesOf(
 }
 
 /**
- * O texto que a pessoa assina.
+ * O texto que a pessoa assina — o esqueleto do `dominio.md` §8, em maiúsculas
+ * como o recibo de papel que ele substitui.
  *
- * Quem paga é a empresa, e é o nome dela que abre a frase — a obra entra
- * porque diz de onde vieram as diárias, e o período porque diz quais.
+ * Quem paga é a empresa, e é o nome dela que abre a frase. Cada parcela vem
+ * com o seu extenso; quando há mais de uma, ou adiantamento a descontar, o
+ * total fecha o texto com o dele — é o extenso que vale, e o do total é o que
+ * a pessoa leva.
  */
 function statementOf(
   company: Company,
-  site: Site,
   period: Period,
-  total: Cents,
+  breakdown: WageBreakdown,
 ): string {
-  return (
-    `Recebi de ${company.name} a importância de ${Money.format(total)} ` +
-    `(${Words.spellAmount(total)}), referente às diárias apuradas na obra ` +
-    `${site.name} no período de ${WorkDates.format(period.start)} a ` +
-    `${WorkDates.format(period.end)}, pelo que firmo o presente recibo.`
-  );
+  const valued = (amount: Cents): string =>
+    `${Money.format(amount)} (${Words.spellAmount(amount)})`;
+  const days = `entre os dias ${WorkDates.format(period.start)} a ${WorkDates.format(period.end)}`;
+  const count = WorkedDays.format(breakdown.paidHalfDays);
+
+  const sentences = [
+    breakdown.paidHalfDays > 0
+      ? `Recebi de ${company.name} o valor de ${valued(breakdown.wages)} referente a ${count} ${count === '1' ? 'diária' : 'diárias'} ${days}.`
+      : `Recebi de ${company.name} o valor de ${valued(breakdown.wages)} referente às diárias ${days}.`,
+  ];
+  if (!Money.isZero(breakdown.bonus)) {
+    sentences.push(
+      `E o valor de ${valued(breakdown.bonus)} como gratificação.`,
+    );
+  }
+  if (!Money.isZero(breakdown.allowance)) {
+    sentences.push(`E o valor de ${valued(breakdown.allowance)} como auxílio.`);
+  }
+  if (!Money.isZero(breakdown.advance)) {
+    sentences.push(
+      `E tive um desconto de ${valued(breakdown.advance)} referente a um adiantamento salarial.`,
+    );
+  }
+  if (sentences.length > 1) {
+    sentences.push(`Resultando no total de ${valued(breakdown.toReceive)}.`);
+  }
+
+  return sentences.join(' ').toLocaleUpperCase('pt-BR');
 }
 
 /** The receipt as plain text. The PDF of phase 4 renders this same content. */

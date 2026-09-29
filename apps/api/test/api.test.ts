@@ -1340,7 +1340,7 @@ withDatabase('the API over a seeded database', () => {
     );
   });
 
-  it('hands over one PDF per site, with a page per person', async () => {
+  it('hands over one PDF per site, three people to a sheet', async () => {
     const response = await app.inject({
       method: 'GET',
       url: `/periodos/${CLOSED_PERIOD}/obras/${SITE}/recibos.pdf`,
@@ -1351,8 +1351,8 @@ withDatabase('the API over a seeded database', () => {
     expect(response.headers['content-disposition']).toContain('inline');
     expect(response.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
 
-    // Uma folha por pessoa **com recibo a assinar**: quem está fora do cálculo
-    // não tem, e por isso não entra no maço — continua aparecendo na apuração,
+    // Três por folha, de quem **tem recibo a assinar**: quem está fora do
+    // cálculo não tem, e por isso não entra no maço — continua aparecendo na apuração,
     // que é onde o sistema não esquece ninguém.
     const workers = {
       workers: (
@@ -1369,7 +1369,7 @@ withDatabase('the API over a seeded database', () => {
       ).workers.filter((each) => !each.breakdown.outOfCalculation),
     };
     const document = await PDFDocument.load(response.rawPayload);
-    expect(document.getPageCount()).toBe(workers.workers.length);
+    expect(document.getPageCount()).toBe(Math.ceil(workers.workers.length / 3));
   });
 
   it('hands over a single receipt as its own file', async () => {
@@ -3399,7 +3399,7 @@ withDatabase('the API over a seeded database', () => {
         })
       ).json() as { text: string; place: string };
       // Quem paga abre a frase, e a praça fecha o documento.
-      expect(recibo.text).toContain('Recebi de Construtora Exemplo Ltda');
+      expect(recibo.text).toContain('RECEBI DE CONSTRUTORA EXEMPLO LTDA');
       expect(recibo.place).toBe('CIDADE INVENTADA, 26/08/2026');
     });
 
