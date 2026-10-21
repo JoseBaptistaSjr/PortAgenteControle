@@ -6,6 +6,7 @@ import { registerAttendance } from './attendance.js';
 import { registerCheckpoints } from './checkpoints.js';
 import { registerCompany } from './company.js';
 import { registerHistoryReading } from './history.js';
+import { registerManualReceipts } from './manual-receipts.js';
 import { registerNicknames } from './nicknames.js';
 import { registerPeriods } from './periods.js';
 import { registerReminders } from './reminders.js';
@@ -52,6 +53,7 @@ export function registerRoutes(
   registerPeriods(app, repository, clock);
   registerAttendance(app, repository, clock);
   registerWages(app, repository, clock);
+  registerManualReceipts(app, repository);
   registerReports(app, repository, clock);
   registerTimesheets(app, repository, clock);
   registerAdvances(app, repository, clock);

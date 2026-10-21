@@ -21,6 +21,25 @@ Cada entrada diz **o que mudou de verdade** e por quê, não a lista de arquivos
 
 ---
 
+## Recibos manuais, com o valor digitado
+
+**Data:** 2026-10-21
+
+A tela de Documentos ganhou **Recibos manuais**: escolhida a obra e a data de
+recebimento, cada pessoa que trabalha nela tem um campo de valor, e o PDF sai
+com um recibo por valor digitado, três por folha. O recibo diz só o valor, com
+o extenso derivado do número, a cidade da empresa com a data do recebimento, e
+a assinatura — sem período, sem conta, sem logo e sem o aviso de conferência.
+
+Quem é do regime próprio tem uma caixinha para um **recibo de gratificação**,
+em papel próprio, com valor também digitado; ele sai logo depois do recibo do
+salário da mesma pessoa. O regime é o do cadastro, conferido de novo na API.
+
+Nada é gravado: a tabela vira o PDF e some ao sair da tela. O recibo
+calculado da quinzena continua igual.
+
+---
+
 ## O recibo sai três por folha, e o logo só vai para o regime próprio
 
 **Data:** 2026-09-29

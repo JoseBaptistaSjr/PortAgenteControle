@@ -4,6 +4,7 @@ import type { Receipt } from '@portagentecontrole/domain';
 import { Money, WorkDates } from '@portagentecontrole/domain';
 import { inventedLogo } from '../seed/logo.js';
 import { pack, receiptsPdf } from '../src/pdf/receipt-pdf.js';
+import type { PrintedReceipt } from '../src/pdf/receipt-pdf.js';
 
 const receipt = (
   worker: string,
@@ -102,6 +103,26 @@ describe('the receipt as a sheet', () => {
     expect(await pageCount(comLogo)).toBe(1);
     expect(comLogo.byteLength).toBeGreaterThan(semLogo.byteLength);
     expect(quemNaoLeva.byteLength).toBeLessThan(comLogo.byteLength);
+  });
+
+  it('imprime o recibo manual três por folha, sem o aviso no pé', async () => {
+    // O recibo manual não vem da apuração: não diz que é documento de
+    // conferência, e a folha sai sem rodapé.
+    const manual = (worker: string): PrintedReceipt => ({
+      workerName: worker,
+      total: Money.brl(1200),
+      statement: 'RECEBI O VALOR DE R$ 1.200,00 (MIL E DUZENTOS REAIS).',
+      place: 'CIDADE INVENTADA, 09/10/2026.',
+    });
+    const three = ['Alfa Fulano', 'Bravo Beltrano', 'Charlie Sicrano'];
+
+    const semAviso = await receiptsPdf(three.map(manual));
+    const comAviso = await receiptsPdf(
+      three.map((each) => ({ ...manual(each), notice: receipt(each).notice })),
+    );
+
+    expect(await pageCount(semAviso)).toBe(1);
+    expect(semAviso.byteLength).toBeLessThan(comAviso.byteLength);
   });
 
   it('says there is nothing to sign instead of handing over an empty file', async () => {

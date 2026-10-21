@@ -34,10 +34,21 @@ interface Fonts {
   readonly bold: PDFFont;
 }
 
+/**
+ * O que vai para o papel. O recibo calculado tem tudo; o manual não tem logo,
+ * prévia nem aviso de conferência — só o valor, a praça e a assinatura.
+ */
+export type PrintedReceipt = Pick<
+  Receipt,
+  'total' | 'statement' | 'place' | 'workerName'
+> &
+  Partial<Pick<Receipt, 'withLogo' | 'provisional' | 'notice'>>;
+
 /** Um recibo já medido: a altura que ocupa e como se desenha a partir do topo. */
 interface Block {
   readonly height: number;
-  readonly notice: string;
+  /** O aviso do pé da folha. Ausente, a folha sai sem rodapé. */
+  readonly notice: string | undefined;
   readonly draw: (page: PDFPage, top: number) => void;
 }
 
@@ -46,7 +57,7 @@ interface Block {
  * comum, como o recibo de papel que este substitui.
  */
 export async function receiptsPdf(
-  receipts: readonly Receipt[],
+  receipts: readonly PrintedReceipt[],
   logo?: { readonly bytes: Uint8Array; readonly type: string },
 ): Promise<Uint8Array> {
   const document = await PDFDocument.create();
@@ -66,14 +77,14 @@ export async function receiptsPdf(
   // O logo é embutido uma vez e reaproveitado em todos os recibos que o
   // levam — e nem é embutido quando nenhum leva.
   const mark =
-    logo === undefined || !receipts.some((each) => each.withLogo)
+    logo === undefined || !receipts.some((each) => each.withLogo === true)
       ? undefined
       : logo.type === 'image/png'
         ? await document.embedPng(logo.bytes)
         : await document.embedJpg(logo.bytes);
 
   const blocks = receipts.map((receipt) =>
-    receiptBlock(fonts, receipt, receipt.withLogo ? mark : undefined),
+    receiptBlock(fonts, receipt, receipt.withLogo === true ? mark : undefined),
   );
   const sheets = pack(
     blocks.map((block) => block.height),
@@ -86,7 +97,7 @@ export async function receiptsPdf(
   blocks.forEach((block, index) => {
     if (page === undefined || sheets[index] !== sheets[index - 1]) {
       page = document.addPage([A4.width, A4.height]);
-      drawNotice(page, fonts, block.notice);
+      if (block.notice !== undefined) drawNotice(page, fonts, block.notice);
       top = TOP;
     }
     block.draw(page, top);
@@ -126,7 +137,7 @@ export function pack(
 /** Mede o recibo e guarda o desenho para quando se souber onde ele cai. */
 function receiptBlock(
   fonts: Fonts,
-  receipt: Receipt,
+  receipt: PrintedReceipt,
   logo: PDFImage | undefined,
 ): Block {
   const width = A4.width - MARGIN * 2;

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { api } from '../api.js';
 import { defaultMonth } from '../basket-month.js';
 import type { SiteSummary } from '../types.js';
+import { ManualReceipts } from './ManualReceipts.js';
 
 /**
  * Os papéis que o escritório imprime, num lugar só: os do mês, as folhas de
@@ -44,22 +45,34 @@ export function Documents({
   );
 }
 
-/** Os documentos na tela deles, com o dia das folhas guardado aqui. */
+/**
+ * Os documentos na tela deles, com o dia das folhas guardado aqui. Os
+ * recibos manuais moram só nesta tela: são uma tabela para preencher, e não
+ * cabem na coluna do painel.
+ */
 export function DocumentsScreen({
   sites,
   currentPeriodId,
+  onError,
 }: {
   readonly sites: readonly SiteSummary[];
   readonly currentPeriodId: string | undefined;
+  readonly onError: (message: string) => void;
 }): React.JSX.Element {
   const [sheetDay, setSheetDay] = useState('');
   return (
-    <Documents
-      sites={sites}
-      sheetDay={sheetDay}
-      onSheetDay={setSheetDay}
-      currentPeriodId={currentPeriodId}
-    />
+    <>
+      <Documents
+        sites={sites}
+        sheetDay={sheetDay}
+        onSheetDay={setSheetDay}
+        currentPeriodId={currentPeriodId}
+      />
+      <ManualReceipts
+        sites={sites.filter((each) => each.active)}
+        onError={onError}
+      />
+    </>
   );
 }
 

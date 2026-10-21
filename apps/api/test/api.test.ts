@@ -1386,6 +1386,71 @@ withDatabase('the API over a seeded database', () => {
     expect(document.getPageCount()).toBe(1);
   });
 
+  describe('o recibo manual', () => {
+    /** Uma pessoa de cada lado da gratificação, pelo regime do cadastro. */
+    const someoneIn = async (regime: string): Promise<string> => {
+      const people = (
+        await app.inject({ method: 'GET', url: '/funcionarios' })
+      ).json() as ReadonlyArray<{ id: string; regime: string }>;
+      const found = people.find((each) => each.regime === regime);
+      if (found === undefined)
+        throw new Error(`Seed sem ninguém em ${regime}.`);
+      return found.id;
+    };
+
+    it('gera o PDF com os valores digitados, a gratificação em recibo próprio', async () => {
+      const proprio = await someoneIn('PROPRIO');
+      const outro = await someoneIn('SEM_GRATIFICACAO');
+      const response = await app.inject({
+        method: 'GET',
+        url: `/recibos-manuais.pdf?dia=2026-10-09&linhas=${proprio}:120000:30000,${outro}:90000`,
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-type']).toBe('application/pdf');
+      expect(response.headers['content-disposition']).toContain(
+        'recibos-manuais-2026-10-09.pdf',
+      );
+      // Três recibos — salário e gratificação de um, salário do outro —
+      // cabem numa folha.
+      const document = await PDFDocument.load(response.rawPayload);
+      expect(document.getPageCount()).toBe(1);
+    });
+
+    it('recusa gratificação para quem o cadastro diz não ter', async () => {
+      const outro = await someoneIn('SEM_GRATIFICACAO');
+      const response = await app.inject({
+        method: 'GET',
+        url: `/recibos-manuais.pdf?dia=2026-10-09&linhas=${outro}:90000:30000`,
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect((response.json() as { erro: string }).erro).toMatch(
+        /não é do regime próprio/,
+      );
+    });
+
+    it('recusa sem a data do recebimento, e sem ninguém na tabela', async () => {
+      const semDia = await app.inject({
+        method: 'GET',
+        url: `/recibos-manuais.pdf?linhas=${WORKER}:90000`,
+      });
+      expect(semDia.statusCode).toBe(400);
+      expect((semDia.json() as { erro: string }).erro).toMatch(
+        /Informe a data do recebimento/,
+      );
+
+      const vazia = await app.inject({
+        method: 'GET',
+        url: '/recibos-manuais.pdf?dia=2026-10-09',
+      });
+      expect(vazia.statusCode).toBe(400);
+      expect((vazia.json() as { erro: string }).erro).toMatch(
+        /Nenhum recibo a gerar/,
+      );
+    });
+  });
+
   describe('o cadastro de obra', () => {
     const nova = {
       name: 'Obra Teste Inventada',

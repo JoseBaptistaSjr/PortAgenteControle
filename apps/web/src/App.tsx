@@ -208,6 +208,7 @@ export function App(): React.JSX.Element {
                 ? dashboard.period.id
                 : undefined
             }
+            onError={setError}
           />
         ))}
 

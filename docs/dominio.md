@@ -401,6 +401,7 @@ lançamento — e leva o **rodapé** da obra no pé.
 | Relatório de cesta básica | elegíveis e não elegíveis, com motivo |
 | Relatório de remuneração | a fórmula da seção 5, por funcionário |
 | **Recibo** | um por funcionário, em PDF, agrupado por obra, três por folha |
+| **Recibo manual** | o valor digitado por pessoa, sem apuração, com a data de recebimento; gratificação em recibo próprio, só do regime próprio |
 
 ### O relatório de fechamento
 

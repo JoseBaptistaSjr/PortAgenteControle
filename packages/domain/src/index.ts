@@ -136,3 +136,10 @@ export * as Words from './amount-in-words.js';
 
 export type { Receipt, ReceiptLine, ReceiptInput } from './receipt.js';
 export * as Receipts from './receipt.js';
+
+export type {
+  ManualReceipt,
+  ManualReceiptInput,
+  ManualReceiptLine,
+} from './manual-receipt.js';
+export { manualReceipts } from './manual-receipt.js';

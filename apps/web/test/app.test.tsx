@@ -2120,6 +2120,89 @@ describe('o menu do topo', () => {
   });
 });
 
+describe('os recibos manuais', () => {
+  const open = async (): Promise<HTMLElement> => {
+    window.location.hash = '#/documentos';
+    render(<App />);
+    const section = await screen.findByRole('region', {
+      name: 'Recibos manuais',
+    });
+    await within(section).findByRole('table');
+    return section;
+  };
+  const generate = (section: HTMLElement): HTMLElement | null =>
+    within(section).queryByRole('link', { name: /Gerar PDF/ });
+
+  it('lista quem trabalha na obra, sem quem saiu, e monta o PDF com o que se digitou', async () => {
+    const section = await open();
+    const rows = within(section).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.querySelector('th')?.textContent)).toEqual([
+      'Alfa Fulano',
+    ]);
+
+    fireEvent.change(within(section).getByLabelText('Valor de Alfa Fulano'), {
+      target: { value: '1.200,00' },
+    });
+    // Sem a data do recebimento, não há o que gerar.
+    expect(generate(section)).toBeNull();
+    fireEvent.change(within(section).getByLabelText('Data de recebimento'), {
+      target: { value: '2026-10-09' },
+    });
+    expect(generate(section)?.textContent).toBe('Gerar PDF — 1 recibo');
+
+    fireEvent.click(
+      within(section).getByLabelText('Recibo de gratificação de Alfa Fulano'),
+    );
+    fireEvent.change(
+      within(section).getByLabelText('Gratificação de Alfa Fulano'),
+      { target: { value: '300' } },
+    );
+
+    const link = generate(section);
+    expect(link?.textContent).toBe('Gerar PDF — 2 recibos');
+    expect(link?.getAttribute('href')).toBe(
+      '/api/recibos-manuais.pdf?dia=2026-10-09&linhas=func-01:120000:30000',
+    );
+  });
+
+  it('só quem é do regime próprio tem a caixinha da gratificação', async () => {
+    const section = await open();
+    fireEvent.change(
+      within(section).getByLabelText('Obra dos recibos manuais'),
+      { target: { value: 'obra-2' } },
+    );
+
+    expect(within(section).getByText('Bravo Beltrano')).toBeDefined();
+    expect(
+      within(section).queryByLabelText(
+        'Recibo de gratificação de Bravo Beltrano',
+      ),
+    ).toBeNull();
+  });
+
+  it('diz de quem é o valor que não se entendeu, e não gera o PDF', async () => {
+    const section = await open();
+    fireEvent.change(within(section).getByLabelText('Data de recebimento'), {
+      target: { value: '2026-10-09' },
+    });
+    fireEvent.change(within(section).getByLabelText('Valor de Alfa Fulano'), {
+      target: { value: 'mil' },
+    });
+
+    expect(within(section).getByRole('status').textContent).toMatch(
+      /Valor de Alfa Fulano: "mil" não é um valor em reais/,
+    );
+    expect(generate(section)).toBeNull();
+
+    fireEvent.change(within(section).getByLabelText('Valor de Alfa Fulano'), {
+      target: { value: '0' },
+    });
+    expect(within(section).getByRole('status').textContent).toMatch(
+      /maior que zero/,
+    );
+  });
+});
+
 describe('a tela de pessoas', () => {
   const open = async (): Promise<HTMLElement> => {
     window.location.hash = '#/pessoas';
