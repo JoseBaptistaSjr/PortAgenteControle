@@ -382,6 +382,11 @@ O que apareceu com a instância real em uso, pedido pelo dono do produto.
 - [x] **afastado, férias e sumido** — períodos da pessoa que tiram a presença
       do dia vazio; nenhum paga, só o sumido zera a gratificação, e afastado e
       sumido tiram a cesta ([ADR 0020](adr/0020-afastado-ferias-sumido.md)).
+- [x] **recibos manuais** — o valor digitado por pessoa, sem apuração, numa
+      tabela por obra em Documentos, com a data de recebimento. O papel diz só
+      o valor, por extenso, a cidade e a data; quem é do regime próprio pode
+      ter um segundo recibo, de gratificação. Não grava nada. Pedido pelo dono
+      do produto em 2026-10-21.
 
 ### A nova interface
 

@@ -1667,6 +1667,22 @@ dialog.ficha::backdrop {
   font-size: 0.8rem;
 }
 
+/* Os recibos manuais: um cartão abaixo dos documentos, com a tabela. */
+.recibos-manuais {
+  margin-top: 1rem;
+}
+
+.recibos-manuais h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.recibo-gratificacao {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* A agenda na coluna do painel: um cartão como os outros, e o calendário na
    largura da coluna, sem passar dela. */
 .painel-lateral .agenda {

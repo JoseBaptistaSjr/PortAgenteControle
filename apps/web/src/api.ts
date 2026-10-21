@@ -349,6 +349,29 @@ export const api = {
   receiptPdfUrl: (periodId: string, siteId: string, workerId: string) =>
     `/api/periodos/${periodId}/obras/${siteId}/funcionarios/${workerId}/recibo.pdf`,
 
+  /**
+   * Os recibos manuais: o valor digitado, sem apuração por trás. Não grava
+   * nada, e por isso é endereço, como os outros documentos — cada linha é
+   * `pessoa:salário:gratificação`, em centavos, e o vazio fica vazio.
+   */
+  manualReceiptsUrl: (
+    day: string,
+    lines: ReadonlyArray<{
+      readonly workerId: string;
+      readonly amountCents: number | null;
+      readonly bonusCents: number | null;
+    }>,
+  ) =>
+    `/api/recibos-manuais.pdf?dia=${day}&linhas=${lines
+      .map((line) =>
+        [
+          encodeURIComponent(line.workerId),
+          line.amountCents ?? '',
+          line.bonusCents ?? '',
+        ].join(':'),
+      )
+      .join(',')}`,
+
   /** Todas as pessoas da empresa, com a obra de cada uma. */
   people: () => request<readonly PersonView[]>('/funcionarios'),
 

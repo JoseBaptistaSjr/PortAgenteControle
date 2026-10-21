@@ -177,3 +177,60 @@ export function leaveKindOf(
   }
   return found;
 }
+
+/** Uma linha da tabela de recibos manuais, ainda sem o cadastro da pessoa. */
+export interface ManualLineRequest {
+  readonly workerId: string;
+  readonly amount: Cents | undefined;
+  readonly bonus: Cents | undefined;
+}
+
+/**
+ * As linhas dos recibos manuais, como vêm no endereço:
+ * `func-01:120000:30000,func-02:90000` — a pessoa, o salário e a
+ * gratificação, em centavos. O salário vazio (`func-01::30000`) pede só a
+ * gratificação.
+ *
+ * Vai no endereço, e não num corpo, porque gerar o PDF não grava nada: é uma
+ * leitura, aberta pelo navegador como os outros documentos.
+ */
+export function manualLinesOf(
+  text: string | undefined,
+): readonly ManualLineRequest[] {
+  const seen = new Set<string>();
+  return (text ?? '')
+    .split(',')
+    .filter((each) => each.trim() !== '')
+    .map((each) => {
+      const [workerId = '', amount, bonus, ...rest] = each.split(':');
+      if (workerId === '' || rest.length > 0) {
+        throw new DomainError(
+          `"${each}" não é uma linha de recibo: use pessoa:salário:gratificação, em centavos.`,
+        );
+      }
+      if (seen.has(workerId)) {
+        throw new DomainError(
+          `A pessoa ${workerId} aparece duas vezes na tabela de recibos.`,
+        );
+      }
+      seen.add(workerId);
+      return {
+        workerId,
+        amount: optionalCentsOf(amount, workerId),
+        bonus: optionalCentsOf(bonus, workerId),
+      };
+    });
+}
+
+function optionalCentsOf(
+  text: string | undefined,
+  workerId: string,
+): Cents | undefined {
+  if (text === undefined || text === '') return undefined;
+  if (!/^\d+$/.test(text)) {
+    throw new DomainError(
+      `O valor "${text}" de ${workerId} precisa ser em centavos, só com dígitos.`,
+    );
+  }
+  return Money.cents(Number(text));
+}
