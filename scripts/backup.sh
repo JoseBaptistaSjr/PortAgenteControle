@@ -54,7 +54,7 @@ if [ -z "${BACKUP_RECIPIENT+definida}" ] && [ -f "$raiz/.env" ]; then
 fi
 case "${BACKUP_RECIPIENT:-}" in
     age1*) ;;
-    '') falha 'falta a chave pública do age em BACKUP_RECIPIENT, no .env da raiz. Sem ela o backup sairia em claro, e isso não se grava. O passo a passo está no README, em "Backup e restauração".' ;;
+    '') falha 'falta a chave pública do age em BACKUP_RECIPIENT, no .env da raiz. Sem ela o backup sairia em claro, e isso não se grava. O passo a passo está em docs/operacao.md, em "Backup e restauração".' ;;
     *) falha 'BACKUP_RECIPIENT não parece uma chave pública do age: ela começa com age1.' ;;
 esac
 

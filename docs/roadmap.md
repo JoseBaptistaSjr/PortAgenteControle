@@ -262,7 +262,7 @@ item 6.
 
 **Os quatro itens estão feitos: a instância real pode receber dado real.** O
 backup não é agendado pelo sistema — uma linha de `crontab` na máquina da
-instância, no README —, e uma cópia fora da máquina continua sendo
+instância, em [`operacao.md`](operacao.md) —, e uma cópia fora da máquina continua sendo
 responsabilidade de quem opera.
 
 **Autenticação não está nesta lista, e tem gatilho escrito:** vira
