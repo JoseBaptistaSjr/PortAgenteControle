@@ -58,7 +58,7 @@ tarefa só.
 ## Consequências
 
 **Perder a chave privada é perder todos os backups cifrados.** Não há
-recuperação. O README pede que, depois do primeiro backup, a chave guardada
+recuperação. A [operação](../operacao.md) pede que, depois do primeiro backup, a chave guardada
 seja testada contra ele — uma vez, e de novo sempre que ela mudar de lugar.
 
 A máquina da instância precisa do `age` instalado. O teste de backup gera um
